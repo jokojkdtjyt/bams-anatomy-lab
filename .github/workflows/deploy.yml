@@ -16,9 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Restore prototype source
-        run: |
-          base64 -d prototype-source.zip.b64 > /tmp/prototype.zip
-          unzip -q /tmp/prototype.zip
+        run: unzip -q BAMS_Anatomy_Lab_Prototype.zip
       - uses: actions/setup-node@v4
         with:
           node-version: 22
