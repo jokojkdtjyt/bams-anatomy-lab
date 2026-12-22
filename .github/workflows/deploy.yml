@@ -28,6 +28,21 @@ jobs:
       - name: Generate OrganUI components
         working-directory: bams-anatomy-lab
         run: npx shadcn@4.22.1 add @organui/lungs @organui/intestines @organui/vessels --yes
+      - name: Normalize generated component paths
+        working-directory: bams-anatomy-lab
+        run: |
+          mkdir -p src/components
+          for candidate in components '@/components'; do
+            if [ -d "$candidate" ]; then
+              cp -R "$candidate/." src/components/
+            fi
+          done
+          echo "Generated anatomy components:"
+          find . -type f \( -name 'organ-viewer.tsx' -o -name 'intestines.tsx' -o -name 'lungs.tsx' -o -name 'vessels.tsx' \) -not -path './node_modules/*' -print
+          test -f src/components/organ-viewer.tsx
+          test -f src/components/intestines.tsx
+          test -f src/components/lungs.tsx
+          test -f src/components/vessels.tsx
       - name: Build
         working-directory: bams-anatomy-lab
         run: npm run build
