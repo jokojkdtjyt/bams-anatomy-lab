@@ -374,7 +374,13 @@ export function ZAnatomyLessonViewer({
           const anchor = objectBounds.getCenter(new THREE.Vector3());
           modelRoot.worldToLocal(anchor);
           const element = document.createElement("div");
-          element.className = "z-anatomy-name-tag";
+          const labelTone = item.group === "Vascularisation" ? "tone-vessel"
+            : item.group === "Jejuno-ileum" ? "tone-intestine"
+            : item.group === "Peritoneal relations" ? "tone-peritoneal"
+            : item.group === "Mesenteric root relations" ? "tone-root"
+            : item.group === "Posterior relations" ? "tone-posterior"
+            : "tone-neighbour";
+          element.className = "z-anatomy-name-tag " + labelTone;
           element.textContent = item.label;
           element.title = item.description;
           const label = new CSS2DObject(element);
