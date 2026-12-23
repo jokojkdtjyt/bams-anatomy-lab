@@ -15,6 +15,6 @@ The optional mapping file is JSON with integer label IDs as keys and anatomical 
 
 Without a mapping file, names are emitted as `label_1`, `label_2`, etc. Do not assume those IDs correspond to TotalSegmentator class names: use the label lookup supplied with the specific merged segmentation. The script also accepts a separate mapping generated from the exact segmentation export.
 
-In the app, choose the matching CT, load `study_labels.json`, then open the study. The optional segmentation file is only for the Highlight mode. Pins currently render in the axial view; coronal and sagittal views are available without pin overlays.
+In the app, choose the matching CT, load `study_labels.json`, then open the study. Pins currently render in the axial view; coronal and sagittal views are available without pin overlays. Highlight mode isolates a single callout rather than displaying segmentation colours.
 
 **Important:** this first implementation stores normalised voxel-index coordinates. Verify left/right and anterior/posterior alignment against the scan before using the pins as teaching labels. A production-ready exporter should use NIfTI affine/world coordinates and the viewer's slice-to-screen transform, especially for oblique scans and pan/zoom.
