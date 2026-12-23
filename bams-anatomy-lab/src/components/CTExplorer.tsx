@@ -11,7 +11,7 @@ export default function CTExplorer(){
  const [sliceView,setSliceView]=useState("multi"); const [identified,setIdentified]=useState("Load a CT and its segmentation to identify structures.");
  const [status,setStatus]=useState("Waiting for CT and segmentation files"); const [loading,setLoading]=useState(false);
  useEffect(()=>{languageRef.current=language;},[language]);
- useEffect(()=>{if(!canvasRef.current)return; const nv=new NiiVue({backgroundColor:[0.035,0.045,0.065,1],show3Dcrosshair:true,isColorbarVisible:false,isOrientCube:true,crosshairColor:[0.2,0.85,0.8,1]}); viewerRef.current=nv; let active=true;
+ useEffect(()=>{if(!canvasRef.current)return; const nv=new NiiVue({backgroundColor:[0.035,0.045,0.065,1]}); nv.is3DCrosshairVisible=true; nv.isColorbarVisible=false; nv.isOrientCubeVisible=true; nv.crosshairColor=[0.2,0.85,0.8,1]; viewerRef.current=nv; let active=true;
  void nv.attachToCanvas(canvasRef.current).then(()=>{if(active)setStatus("Viewer ready · load a paired NIfTI dataset");}).catch((e:unknown)=>setStatus(e instanceof Error?e.message:"Viewer could not initialise"));
  const onLocation=(event:Event)=>{const detail=(event as CustomEvent).detail;const label=detail?.values?.[1]?.label||detail?.values?.[0]?.label;if(label){const key=String(label).toLowerCase().replace(/[_-]+/g," ").trim();setIdentified(LABEL_TRANSLATIONS[key]?.[languageRef.current]||String(label).replace(/[_-]+/g," "));}};
  nv.addEventListener("locationChange",onLocation);
