@@ -5,14 +5,15 @@ const LABEL_TRANSLATIONS: Record<string, Record<Language, string>> = {
  "liver":{en:"Liver",fr:"Foie",ar:"الكبد"},"spleen":{en:"Spleen",fr:"Rate",ar:"الطحال"},"pancreas":{en:"Pancreas",fr:"Pancréas",ar:"البنكرياس"},"stomach":{en:"Stomach",fr:"Estomac",ar:"المعدة"},"kidney right":{en:"Right kidney",fr:"Rein droit",ar:"الكلية اليمنى"},"kidney left":{en:"Left kidney",fr:"Rein gauche",ar:"الكلية اليسرى"},"aorta":{en:"Aorta",fr:"Aorte",ar:"الأبهر"},"inferior vena cava":{en:"Inferior vena cava",fr:"Veine cave inférieure",ar:"الوريد الأجوف السفلي"},"portal vein":{en:"Portal vein",fr:"Veine porte",ar:"الوريد البابي"},"small bowel":{en:"Small bowel",fr:"Intestin grêle",ar:"الأمعاء الدقيقة"},"colon":{en:"Colon",fr:"Côlon",ar:"القولون"},"duodenum":{en:"Duodenum",fr:"Duodénum",ar:"الاثنا عشر"},"urinary bladder":{en:"Urinary bladder",fr:"Vessie",ar:"المثانة"},"esophagus":{en:"Esophagus",fr:"Œsophage",ar:"المريء"},"heart":{en:"Heart",fr:"Cœur",ar:"القلب"}
 };
 export default function CTExplorer(){
- const canvasRef=useRef<HTMLCanvasElement>(null); const viewerRef=useRef<NiiVue|null>(null);
+ const canvasRef=useRef<HTMLCanvasElement>(null); const viewerRef=useRef<NiiVue|null>(null); const languageRef=useRef<Language>(language);
  const [ctFile,setCtFile]=useState<File|null>(null); const [labelFile,setLabelFile]=useState<File|null>(null);
  const [language,setLanguage]=useState<Language>("en"); const [preset,setPreset]=useState("mediastinum");
  const [sliceView,setSliceView]=useState("multi"); const [identified,setIdentified]=useState("Load a CT and its segmentation to identify structures.");
  const [status,setStatus]=useState("Waiting for CT and segmentation files"); const [loading,setLoading]=useState(false);
+ useEffect(()=>{languageRef.current=language;},[language]);
  useEffect(()=>{if(!canvasRef.current)return; const nv=new NiiVue({backgroundColor:[0.035,0.045,0.065,1],show3Dcrosshair:true,isColorbarVisible:false,isOrientCube:true,crosshairColor:[0.2,0.85,0.8,1]}); viewerRef.current=nv; let active=true;
  void nv.attachToCanvas(canvasRef.current).then(()=>{if(active)setStatus("Viewer ready · load a paired NIfTI dataset");}).catch((e:unknown)=>setStatus(e instanceof Error?e.message:"Viewer could not initialise"));
- const onLocation=(event:Event)=>{const detail=(event as CustomEvent).detail;const label=detail?.values?.[1]?.label||detail?.values?.[0]?.label;if(label){const key=String(label).toLowerCase().replace(/[_-]+/g," ").trim();setIdentified(LABEL_TRANSLATIONS[key]?.[language]||String(label).replace(/[_-]+/g," "));}};
+ const onLocation=(event:Event)=>{const detail=(event as CustomEvent).detail;const label=detail?.values?.[1]?.label||detail?.values?.[0]?.label;if(label){const key=String(label).toLowerCase().replace(/[_-]+/g," ").trim();setIdentified(LABEL_TRANSLATIONS[key]?.[languageRef.current]||String(label).replace(/[_-]+/g," "));}};
  nv.addEventListener("locationChange",onLocation);
  return()=>{active=false;nv.removeEventListener("locationChange",onLocation);nv.destroy();viewerRef.current=null;};
  },[]);
