@@ -2641,3 +2641,71 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(76,139,208,.
 .l7-model-caption strong { font-size: 13px; }
 .l7-reader-selected h3 { font-size: 14px; }
 .l7-feedback.revealed-answer strong { font-size: 13px; }
+
+
+/* Minimal learning overlay: let the anatomy canvas remain visible behind the controls. */
+.l7-play-screen {
+  background: radial-gradient(ellipse at 50% 42%, rgba(235,242,247,.16), transparent 55%), #fbfcfd;
+}
+.l7-play-model {
+  background: radial-gradient(ellipse at 50% 46%, rgba(255,255,255,.16), transparent 72%);
+}
+.l7-answer-area {
+  width: min(760px, calc(100% - 36px));
+  padding: 3px 8px 7px;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+.l7-question-context { margin-bottom: 5px; }
+.l7-question-prompt { margin-bottom: 5px; }
+.l7-type-form {
+  width: min(560px, 100%);
+  margin: 0 auto;
+  padding: 0;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.l7-type-form input {
+  height: 43px;
+  padding: 2px 8px 5px;
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(115,137,158,.42) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  outline: none;
+}
+.l7-type-form input:focus {
+  border-bottom-color: rgba(65,119,170,.8) !important;
+  box-shadow: none !important;
+}
+.l7-choice-list {
+  width: min(620px, 100%);
+  margin-top: 7px;
+  gap: 0 24px;
+}
+.l7-choice-list button {
+  min-height: 35px;
+  padding: 4px 2px;
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(130,150,170,.2) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.l7-choice-list button:hover { background: rgba(80,130,180,.045) !important; }
+.l7-feedback,
+.l7-hint,
+.l7-feedback.revealed-answer {
+  background: transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.l7-hint { min-height: 0; padding-top: 3px; padding-bottom: 3px; }
+.l7-answer-bottom { margin-top: 5px; }
+.l7-bottom-progress { margin-top: 5px; }
