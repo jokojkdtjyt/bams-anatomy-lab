@@ -5,6 +5,7 @@ import {
   Search, Settings, Sparkles, Tags, Volume2, VolumeX, X, Zap, Eye, EyeOff, Hand, LibraryBig, BookOpen, Network, GitBranch, BrainCircuit
 } from "lucide-react";
 import { LESSON7_STRUCTURES, ZAnatomyLessonViewer } from "@/components/ZAnatomyLessonViewer";
+import CTExplorer from "@/components/CTExplorer";
 
 type Level = "Basics" | "Detailed" | "Advanced";
 type Mode = "type" | "find" | "choose";
@@ -111,10 +112,28 @@ const RELATION_CHALLENGES = [
  { prompt:"What does the root of the mesentery cross after D3?", options:["Left ureter, then aorta","IVC, right ureter, right gonadal vessels","Portal vein, then pancreas","Sigmoid colon, then bladder"], answer:1, why:"The course sequence is uncinate process → D3 → IVC → right ureter → right gonadal vessels." }
 ];
 const ANATOMICAL_PATHWAYS = [
- { id:"arterial", title:"Arterial supply", subtitle:"SMA to intestinal wall", steps:["Superior mesenteric artery (SMA)","Intestinal branches","First-, second- and third-order arterial arcades","Terminal arcades","Vasa recta","Jejuno-ileal wall"], note:"The branches and arcades travel between the two leaves of the mesentery." },
- { id:"venous", title:"Venous drainage", subtitle:"Intestinal capillaries toward the liver", steps:["Jejuno-ileal venous tributaries","Superior mesenteric vein (SMV)","Spleno-mesenteric venous trunk","Hepatic portal vein","Liver"], note:"Venous drainage broadly follows the arterial arrangement and reaches the portal system." },
- { id:"lymph", title:"Lymphatic drainage", subtitle:"Progressive nodal stations", steps:["Juxta-intestinal nodes","Intermediate mesenteric nodes","Central mesenteric nodes","Mesenteric and pre-/lateral-aortic nodes","Cisterna chyli"], note:"The sequence follows the nodal stations listed in the lesson." },
- { id:"nerve", title:"Autonomic innervation", subtitle:"Superior mesenteric plexus", steps:["Celiac plexus","Superior mesenteric plexus","Autonomic fibres accompanying the mesenteric vessels","Jejuno-ileal wall"], note:"The lesson describes sympathetic and parasympathetic fibres arriving through the superior mesenteric plexus." }
+ { id:"arterial", title:"Arterial supply", subtitle:"SMA → intestinal branches → bowel", color:"#d94b45", steps:[
+  {label:"Superior mesenteric artery (SMA)",structureId:"sma"},
+  {label:"Ileal branch of ileocolic artery",structureId:"ileal-branch"},
+  {label:"Jejunal and ileal arterial branches",structureId:null},
+  {label:"Arterial arcades (1st–3rd order)",structureId:null},
+  {label:"Terminal arcades",structureId:null},
+  {label:"Vasa recta",structureId:null},
+  {label:"Jejuno-ileal wall",structureId:null}
+ ], note:"Only the SMA and the ileal branch have individually mapped meshes in this model. The remaining steps are named study stages, not falsely highlighted anatomy." },
+ { id:"venous", title:"Venous drainage", subtitle:"Intestinal tributaries → SMV → portal vein", color:"#3979c6", steps:[
+  {label:"Jejuno-ileal venous tributaries",structureId:null},
+  {label:"Superior mesenteric vein (SMV)",structureId:"smv"},
+  {label:"Confluence with splenic vein",structureId:null},
+  {label:"Hepatic portal vein",structureId:"portal-vein"},
+  {label:"Liver",structureId:null}
+ ], note:"The SMV and portal vein are separate named segments. The intestinal tributaries and splenic vein are not individually mapped in the current surface model." },
+ { id:"lymph", title:"Lymphatic drainage", subtitle:"Juxta-intestinal → central mesenteric → cisterna chyli", color:"#29966b", steps:[
+  {label:"Juxta-intestinal nodes",structureId:null},{label:"Intermediate mesenteric nodes",structureId:null},{label:"Central mesenteric nodes",structureId:null},{label:"Mesenteric and pre-/lateral-aortic nodes",structureId:null},{label:"Cisterna chyli",structureId:null}
+ ], note:"This is currently a labelled learning sequence only. The surface model has no verified lymphatic meshes to highlight." },
+ { id:"nerve", title:"Autonomic innervation", subtitle:"Celiac / superior mesenteric plexuses → bowel", color:"#d69a32", steps:[
+  {label:"Celiac plexus",structureId:null},{label:"Superior mesenteric plexus",structureId:null},{label:"Autonomic fibres accompanying mesenteric vessels",structureId:null},{label:"Jejuno-ileal wall",structureId:null}
+ ], note:"This is currently a labelled learning sequence only. The surface model has no verified autonomic nerve meshes to highlight." }
 ];
 const TEACH_BACK_POINTS = [
  "Jejunum is proximal and ileum is distal, with no sharp boundary.",
@@ -200,6 +219,8 @@ export default function Lesson7Experience() {
   const [relationIndex, setRelationIndex] = useState(0);
   const [relationChoice, setRelationChoice] = useState<number | null>(null);
   const [pathwayId, setPathwayId] = useState("arterial");
+  const [pathwaySegmentIndex, setPathwaySegmentIndex] = useState(0);
+  const [viewerMode, setViewerMode] = useState<"surface" | "ct">("surface");
   const [teachBackText, setTeachBackText] = useState("");
   const [reviewState, setReviewState] = useState<Record<string, { due: number; interval: number; reviews: number }>>({});
   const [reviewSaved, setReviewSaved] = useState(false);
@@ -214,6 +235,8 @@ export default function Lesson7Experience() {
   const selectedMeta = LESSON7_STRUCTURES.find((item) => item.id === selectedStructure) || LESSON7_STRUCTURES[0];
   const currentRelation = RELATION_CHALLENGES[relationIndex % RELATION_CHALLENGES.length];
   const currentPathway = ANATOMICAL_PATHWAYS.find((item) => item.id === pathwayId) || ANATOMICAL_PATHWAYS[0];
+  const currentPathwayStep = currentPathway.steps[pathwaySegmentIndex] || currentPathway.steps[0];
+  const pathwayMeshId = currentPathwayStep?.structureId || null;
   const reviewDueCount = Object.values(reviewState).filter((item) => item.due <= Date.now()).length;
 
   const filteredStructures = useMemo(() => {
@@ -422,6 +445,8 @@ export default function Lesson7Experience() {
             </header>
 
             <section className="l7-model-stage">
+              <div className="l7-viewer-switch"><button className={viewerMode === "surface" ? "active" : ""} onClick={() => setViewerMode("surface")}>3D anatomy</button><button className={viewerMode === "ct" ? "active" : ""} onClick={() => setViewerMode("ct")}>CT Explorer <span>NEW</span></button></div>
+              {viewerMode === "surface" ? <>
               <div className="l7-model-topline"><span className="l7-load-dot" />{viewerStatus}</div>
               <div className="l7-model-tools">
                 <button className={handMode ? "active" : ""} onClick={() => setHandMode((value) => !value)} aria-pressed={handMode}><Hand size={14} />{handMode ? "Hand: move" : "Hand"}</button>
@@ -429,8 +454,9 @@ export default function Lesson7Experience() {
                 <button onClick={() => setHiddenStructures([])} disabled={hiddenStructures.length === 0}><Eye size={14} />Show all{hiddenStructures.length ? " (" + hiddenStructures.length + ")" : ""}</button>
                 <button className={showLabels ? "active" : ""} onClick={() => setShowLabels((value) => !value)} aria-pressed={showLabels}><Tags size={14} />{showLabels ? "Hide names" : "Show names"}</button>
               </div>
-              <ZAnatomyLessonViewer focusId={selectedStructure} mode="explore" showLabels={showLabels} handMode={handMode} hiddenIds={hiddenStructures} highlightIds={activeTool === "pathways" ? (pathwayId === "arterial" ? ["sma", "ileal-branch", "jejunum"] : pathwayId === "venous" ? ["smv", "portal-vein", "jejunum"] : []) : []} highlightColor={pathwayId === "arterial" ? "#d94b45" : pathwayId === "venous" ? "#3979c6" : pathwayId === "lymph" ? "#29966b" : "#d69a32"} onPick={handleModelPick} onStatus={setViewerStatus} className="l7-viewer-explore" />
+              <ZAnatomyLessonViewer focusId={activeTool === "pathways" && pathwayMeshId ? pathwayMeshId : selectedStructure} mode="explore" showLabels={showLabels} handMode={handMode} hiddenIds={hiddenStructures} highlightIds={activeTool === "pathways" && pathwayMeshId ? [pathwayMeshId] : []} highlightColor={currentPathway.color} onPick={handleModelPick} onStatus={setViewerStatus} className="l7-viewer-explore" />
               <div className="l7-model-help">Drag to turn · Scroll to zoom · Select a structure to inspect</div>
+              </> : <CTExplorer />}
             </section>
 
             <div className="l7-model-caption">
@@ -493,10 +519,11 @@ export default function Lesson7Experience() {
               </div>}
               {activeTool === "pathways" && <div className="anatomy-tool-panel">
                 <div className="anatomy-tool-panel-head"><strong>Anatomical pathways</strong><span>Jejuno-ileum</span></div>
-                <div className="anatomy-pathway-tabs">{ANATOMICAL_PATHWAYS.map(item => <button className={pathwayId === item.id ? "active" : ""} key={item.id} onClick={() => setPathwayId(item.id)}>{item.title.split(" ")[0]}</button>)}</div>
+                <div className="anatomy-pathway-tabs">{ANATOMICAL_PATHWAYS.map(item => <button className={pathwayId === item.id ? "active" : ""} key={item.id} onClick={() => {setPathwayId(item.id);setPathwaySegmentIndex(0);}}>{item.title.split(" ")[0]}</button>)}</div>
                 <h4>{currentPathway.title}</h4><small>{currentPathway.subtitle}</small>
-                <ol className="anatomy-pathway-steps">{currentPathway.steps.map((step,index)=><li key={step}><span>{index+1}</span><strong>{step}</strong></li>)}</ol>
-                <p className="anatomy-pathway-note">{currentPathway.note}</p>{(pathwayId === "lymph" || pathwayId === "nerve") && <p className="anatomy-pathway-note">This route is shown as a study sequence only. The current 3D model does not contain mapped lymphatic or autonomic nerve meshes yet.</p>}
+                <ol className="anatomy-pathway-steps">{currentPathway.steps.map((step,index)=><li key={step.label}><button className={pathwaySegmentIndex === index ? "selected" : ""} onClick={() => {setPathwaySegmentIndex(index);if(step.structureId)setSelectedStructure(step.structureId);}}><span>{index+1}</span><strong>{step.label}</strong><em>{step.structureId ? "3D mapped" : "Study step"}</em></button></li>)}</ol>
+                <p className="anatomy-pathway-note">{currentPathway.note}</p>
+                <p className="anatomy-pathway-active" style={{borderColor:currentPathway.color}}>{pathwayMeshId ? "Highlighted on model: " + currentPathwayStep.label : "Not separately mapped in the current 3D model: " + currentPathwayStep.label}</p>
               </div>}
               {activeTool === "teachback" && <div className="anatomy-tool-panel">
                 <div className="anatomy-tool-panel-head"><strong>Teach-back</strong><span>Recall without looking</span></div>
