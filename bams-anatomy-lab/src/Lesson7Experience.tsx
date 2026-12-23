@@ -292,7 +292,7 @@ export default function Lesson7Experience() {
                 </button>
               ))}
             </div>
-            <div className="l7-section-detail"><span className="l7-caption-kicker">COURSE NOTES</span><h3>{SECTIONS[activeSection].title}</h3><p>{SECTIONS[activeSection].detail}</p></div>
+            <div className={"l7-section-detail tone-" + (activeSection + 1)}><span className="l7-caption-kicker">COURSE NOTES</span><h3>{SECTIONS[activeSection].title}</h3><p>{SECTIONS[activeSection].detail}</p></div>
             <div className="l7-practice-panel"><div className="l7-practice-title"><strong>Test your anatomy</strong><span>Choose a challenge</span></div>
               <div className="l7-mode-buttons"><button onClick={() => openPractice("type", level)}><span>TYPE IT</span><small>Recall the name</small></button><button onClick={() => openPractice("find", level)}><span>FIND IT</span><small>Click the model</small></button><button onClick={() => openPractice("choose", level)}><span>TEST IT</span><small>Choose the answer</small></button></div>
             </div>
