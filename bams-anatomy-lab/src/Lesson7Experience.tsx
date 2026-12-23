@@ -188,6 +188,7 @@ export default function Lesson7Experience() {
     if (feedback === "correct" || answerRevealed) return;
     if (nextTimer.current !== null) window.clearTimeout(nextTimer.current);
     setFeedback(null);
+    setTyped("");
     setAnswerRevealed(true);
     setHintLevel(0);
     setStreak(0);
@@ -227,7 +228,7 @@ export default function Lesson7Experience() {
 
   const handleModelPick = (id: string) => {
     setSelectedStructure(id);
-    if (page === "play" && mode === "find" && feedback !== "correct") {
+    if (page === "play" && mode === "find" && feedback !== "correct" && !answerRevealed) {
       if (id === question.targetId) markCorrect();
       else markWrong();
     }
@@ -286,7 +287,7 @@ export default function Lesson7Experience() {
             <div className="l7-right-heading"><span>LESSON 7</span><h2>Small intestine</h2><p>6 learning sections · Based on your anatomy course</p></div>
             <div className="l7-section-list">
               {SECTIONS.map((section, index) => (
-                <button className={activeSection === index ? "l7-section-row selected" : "l7-section-row"} key={section.title} onClick={() => setActiveSection(index)}>
+                <button className={(activeSection === index ? "l7-section-row selected" : "l7-section-row") + " tone-" + (index + 1)} key={section.title} onClick={() => setActiveSection(index)}>
                   <span className="l7-section-number">{String(index + 1).padStart(2, "0")}</span><span className="l7-section-copy"><strong>{section.title}</strong><small>{section.summary}</small></span><ChevronRight size={15} />
                 </button>
               ))}
@@ -315,11 +316,11 @@ export default function Lesson7Experience() {
             <div className="l7-question-prompt">{mode === "type" ? question.prompt : mode === "find" ? "Find the " + question.answer : question.targetId ? "Which structure is highlighted?" : question.prompt}</div>
             {mode === "type" && (
               <form className="l7-type-form" onSubmit={checkTyped}>
-                <input ref={inputRef} value={typed} onChange={(e) => { setTyped(e.target.value); if (feedback === "wrong") setFeedback(null); }} placeholder="Type the anatomical name" autoComplete="off" autoCapitalize="none" spellCheck={false} disabled={feedback === "correct"} />
-                <button type="submit" disabled={!typed.trim() || feedback === "correct"} aria-label="Check answer"><ArrowRight size={18} /></button>
+                <input ref={inputRef} value={typed} onChange={(e) => { setTyped(e.target.value); if (feedback === "wrong") setFeedback(null); }} placeholder="Type the anatomical name" autoComplete="off" autoCapitalize="none" spellCheck={false} disabled={feedback === "correct" || answerRevealed} />
+                <button type="submit" disabled={!typed.trim() || feedback === "correct" || answerRevealed} aria-label="Check answer"><ArrowRight size={18} /></button>
               </form>
             )}
-            {mode === "choose" && <div className="l7-choice-list">{(question.options || currentOptions).slice(0, 4).map((option) => <button key={option} onClick={() => chooseAnswer(option)} disabled={feedback === "correct"}>{option}</button>)}</div>}
+            {mode === "choose" && <div className="l7-choice-list">{(question.options || currentOptions).slice(0, 4).map((option) => <button key={option} onClick={() => chooseAnswer(option)} disabled={feedback === "correct" || answerRevealed}>{option}</button>)}</div>}
             {mode === "find" && <div className="l7-find-line"><Focus size={16} /><span>Click the requested structure in the floating model.</span></div>}
             {feedback && <div className={feedback === "correct" ? "l7-feedback good" : "l7-feedback bad"}>{feedback === "correct" ? <Check size={16} /> : <X size={16} />}<div><strong>{feedback === "correct" ? "Correct!" : "Not quite. Try again."}</strong>{feedback === "correct" && <p>{question.explanation}</p>}</div></div>}
             {answerRevealed && <div className="l7-feedback revealed-answer"><Eye size={18} /><div><strong>Answer: {question.answer}</strong><p>{question.explanation}</p><small>This question was revealed, not counted as a correct answer.</small></div></div>}
