@@ -322,6 +322,8 @@ export default function Lesson7Experience() {
             </div>
             <div className="l7-reader-footer"><span>LEARN BY LOOKING. REMEMBER BY DOING.</span><Sparkles size={13} /></div>
           </aside>
+        </div>
+      ) : (
         <div className="l7-play-screen" data-mode={mode}>
           <header className="l7-play-header">
             <button className="l7-exit" onClick={() => { setPage("explore"); setFeedback(null); }}><X size={17} /><span>Exit</span></button>
