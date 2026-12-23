@@ -289,9 +289,13 @@ export function ZAnatomyLessonViewer({
               mesh.visible = false;
               mesh.castShadow = true;
               mesh.frustumCulled = true;
-              const sourceMaterials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-              mesh.userData.lessonMaterials = sourceMaterials.map((material) => material.clone());
-              mesh.material = sourceMaterials.map((material) => material.clone());
+              const hadMaterialArray = Array.isArray(mesh.material);
+              const sourceMaterials = hadMaterialArray ? mesh.material : [mesh.material];
+              const clonedMaterials = sourceMaterials.map((material) => material.clone());
+              mesh.userData.lessonMaterials = clonedMaterials;
+              // Preserve Three.js's single-material shape. Turning every
+              // single material into an array makes ungrouped GLTF geometry invisible.
+              mesh.material = hadMaterialArray ? clonedMaterials : clonedMaterials[0];
               meshes.push(mesh);
               if (entry.name === "visceral") visceralMeshes.push(mesh);
             }
