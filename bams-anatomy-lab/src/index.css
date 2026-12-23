@@ -3187,3 +3187,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(76,139,208,.
   .ct-scan-stage { height: 360px; min-height: 360px; }
   .ct-scan-footer { flex-wrap: wrap; gap: 5px 12px; }
 }
+
+/* Keep the 3D status and manipulation controls below the viewer switch. */
+.l7-model-topline { top: 57px; }
+.l7-model-tools { top: 54px; }
