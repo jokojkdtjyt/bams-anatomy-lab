@@ -218,10 +218,6 @@ function App() {
   const canClick = Boolean(question.targetId && question.clickSupported);
   const desiredView = question.targetId ? "Focus:" + question.targetId : (question.model === "vessels" ? "Abdomen and pelvis" : model.defaultView);
   const structures = model.structures;
-  const isolatedVisibility = useMemo(() => {
-    if (screen !== "practice" || mode !== "write" || !question.targetId) return undefined;
-    return Object.fromEntries(model.structures.map((structure) => [structure.id, structure.id === question.targetId]));
-  }, [screen, mode, question.targetId, model]);
 
   useEffect(() => {
     try { window.localStorage.setItem("bams-anatomy-sound", soundEnabled ? "on" : "off"); } catch { /* storage may be unavailable */ }
@@ -403,7 +399,6 @@ function App() {
       selectedId={selectedId}
       onSelectionChange={onModelSelection}
       onViewChange={handleViewChange}
-      visibility={isolatedVisibility}
       controls={false}
       attribution={true}
       label={MODEL_TITLES[question.model]}
@@ -522,9 +517,9 @@ function App() {
         <div className="practice-stage"><div className="practice-stage-halo" /><div className="practice-stage-label"><span className="live-pulse" />{question.targetId ? (mode === "write" ? "IDENTIFY THE HIGHLIGHTED STRUCTURE" : "STRUCTURE IN FOCUS") : "ANATOMICAL RELATIONSHIP"}</div>{renderViewer(true)}<div className="practice-stage-foot"><span>Drag to rotate</span><span>Scroll to zoom</span><button onClick={() => viewerRef.current?.reset()}><RotateCcw size={13} /> Reset view</button></div></div>
         <section className="challenge-tray">
           <div className="question-meta"><span>{track === "digestive" ? "DIGESTIVE ANATOMY" : "RESPIRATORY ANATOMY"}</span><span>QUESTION {index + 1} OF {questions.length}</span></div>
-          <div className="question-body"><div className="question-copy"><div className="question-icon"><Target size={19} /></div><div><h1>{mode === "write" ? "Name the highlighted structure." : mode === "click" && question.targetId ? "Find the " + question.answer : question.prompt}</h1><p>{mode === "click" ? "The model shows the full anatomy. Click the requested structure." : mode === "write" ? "One structure is isolated in the 3D model. Type its anatomical name below." : "Choose the best answer. The next question appears automatically when you're correct."}</p></div></div>
+          <div className="question-body">{mode !== "write" && <div className="question-copy"><div className="question-icon"><Target size={19} /></div><div><h1>{mode === "click" && question.targetId ? "Find the " + question.answer : question.prompt}</h1><p>{mode === "click" ? "The target is coloured; the rest of the anatomy stays visible as context. Click the matching structure." : "Choose the best answer. The next structure appears automatically when you're correct."}</p></div></div>}
             {mode === "choose" && <div className="practice-options">{question.options.map((option, i) => <button key={option} className={selectedOption === option ? "practice-option selected" : "practice-option"} onClick={() => { setSelectedOption(option); checkAnswer(option); }} disabled={feedback === "correct"}><span>{String.fromCharCode(65 + i)}</span>{option}<i>{selectedOption === option && <CheckCircle2 size={16} />}</i></button>)}</div>}
-            {mode === "write" && <form className="type-answer" onSubmit={(event) => { event.preventDefault(); checkAnswer(typedAnswer); }}><input value={typedAnswer} onChange={(event) => { setTypedAnswer(event.target.value); if (feedbackRef.current !== "correct") { feedbackRef.current = null; setFeedback(null); } }} placeholder="Name this structure…" autoFocus/><button className="button-primary" type="submit" disabled={!typedAnswer.trim() || feedback === "correct"}>Check <ArrowRight size={15} /></button></form>}
+            {mode === "write" && <div className="type-challenge"><form className="type-answer" onSubmit={(event) => { event.preventDefault(); checkAnswer(typedAnswer); }}><input value={typedAnswer} onChange={(event) => { setTypedAnswer(event.target.value); if (feedbackRef.current !== "correct") { feedbackRef.current = null; setFeedback(null); } }} placeholder="Type the anatomical name…" autoComplete="off" autoFocus/><button className="type-submit" type="submit" disabled={!typedAnswer.trim() || feedback === "correct"} aria-label="Check answer"><ArrowRight size={18} /></button></form><div className="type-subtitle">{question.section}</div><div className="type-progress"><span style={{ width: ((index + 1) / questions.length * 100) + "%" }} /></div></div>}
             {mode === "click" && <div className="find-instruction"><Focus size={18} /><span>Click the matching structure in the model above. If your selection is wrong, you'll get another attempt.</span></div>}
           </div>
           {feedback && <div className={feedback === "correct" ? "answer-feedback correct-feedback" : "answer-feedback incorrect-feedback"}>{feedback === "correct" ? <CheckCircle2 size={18} /> : <X size={18} />}<div><strong>{feedback === "correct" ? "Exactly right!" : "Not quite — try again."}</strong><p>{feedback === "correct" ? question.explanation : "Take another look at the highlighted area and try once more."}</p></div>{feedback === "correct" && <span className="xp-earned">+12 XP</span>}</div>}
