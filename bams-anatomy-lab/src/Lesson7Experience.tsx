@@ -1,0 +1,298 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  ArrowLeft, ArrowRight, Check, ChevronDown, ChevronRight, CircleHelp,
+  Clock3, Flame, Focus, Home, Layers3, Menu, Pause, Play, RotateCcw,
+  Search, Settings, Sparkles, Volume2, VolumeX, X, Zap
+} from "lucide-react";
+import { LESSON7_STRUCTURES, ZAnatomyLessonViewer } from "@/components/ZAnatomyLessonViewer";
+
+type Level = "Basics" | "Detailed" | "Advanced";
+type Mode = "type" | "find" | "choose";
+type Page = "explore" | "play";
+
+type Question = {
+  id: string;
+  targetId?: string;
+  prompt: string;
+  answer: string;
+  accepted?: string[];
+  context: string;
+  explanation: string;
+  hint: string;
+  options?: string[];
+};
+
+const BASIC: Question[] = [
+  { id: "jejunum", targetId: "jejunum", prompt: "Name the highlighted structure.", answer: "Jejunum", accepted: ["jejunum"], context: "Proximal part of the jejuno-ileum", explanation: "The jejunum is the proximal part of the jejuno-ileum. It begins at the duodenojejunal angle.", hint: "It is the proximal segment, on the left side in the usual loop arrangement." },
+  { id: "duodenum", targetId: "duodenum", prompt: "Name the highlighted structure.", answer: "Duodenum", accepted: ["duodenum"], context: "The segment before the jejuno-ileum", explanation: "The jejuno-ileum follows the duodenum at the duodenojejunal angle.", hint: "It is the fixed first part of the small intestine." },
+  { id: "pancreas", targetId: "pancreas", prompt: "Name the highlighted organ.", answer: "Pancreas", accepted: ["pancreas"], context: "Mesenteric root relations", explanation: "The root of the mesentery crosses the region of the uncinate process of the pancreas.", hint: "Think of the digestive gland behind the stomach." },
+  { id: "omentum", targetId: "greater-omentum", prompt: "Name the highlighted peritoneal structure.", answer: "Greater omentum", accepted: ["greater omentum", "great omentum"], context: "Anterior relation of the jejuno-ileum", explanation: "The greater omentum and anterior abdominal wall are anterior relations of the jejuno-ileum.", hint: "A large apron-like peritoneal fold." },
+  { id: "transverse", targetId: "transverse-colon", prompt: "Name the highlighted part of the large intestine.", answer: "Transverse colon", accepted: ["transverse colon"], context: "Superior relation of the jejuno-ileum", explanation: "The transverse colon and its mesocolon lie superior to the jejuno-ileum.", hint: "The colon segment that crosses the abdomen horizontally." },
+  { id: "sigmoid", targetId: "sigmoid-colon", prompt: "Name the highlighted part of the large intestine.", answer: "Sigmoid colon", accepted: ["sigmoid colon", "sigmoid"], context: "Inferior relation of the jejuno-ileum", explanation: "The sigmoid colon and pelvic organs are inferior relations of the jejuno-ileum.", hint: "The S-shaped segment leading to the rectum." },
+];
+
+const DETAILED: Question[] = [
+  { id: "aorta", targetId: "aorta", prompt: "Name the highlighted retroperitoneal vessel.", answer: "Abdominal aorta", accepted: ["aorta", "abdominal aorta"], context: "Posterior relation of the jejuno-ileum", explanation: "The abdominal aorta is listed among the posterior retroperitoneal relations.", hint: "The large arterial trunk in front of the vertebral column." },
+  { id: "ivc", targetId: "ivc", prompt: "Name the highlighted large vein.", answer: "Inferior vena cava", accepted: ["inferior vena cava", "ivc", "vena cava"], context: "Structure crossed by the root of the mesentery", explanation: "The root of the mesentery crosses the inferior vena cava after passing the third part of the duodenum.", hint: "The large vein returning blood to the right atrium." },
+  { id: "ureter", targetId: "right-ureter", prompt: "Name the highlighted retroperitoneal tube.", answer: "Right ureter", accepted: ["right ureter", "ureter"], context: "Structure crossed by the mesenteric root", explanation: "The right ureter is one of the structures crossed by the root of the mesentery.", hint: "It carries urine from the kidney to the bladder." },
+  { id: "sma", targetId: "sma", prompt: "Name the artery supplying the jejuno-ileum.", answer: "Superior mesenteric artery", accepted: ["superior mesenteric artery", "sma"], context: "Main arterial supply", explanation: "The intestinal branches of the superior mesenteric artery pass between the two leaves of the mesentery.", hint: "Its abbreviation is SMA." },
+  { id: "smv", targetId: "smv", prompt: "Name the vein draining the jejuno-ileum.", answer: "Superior mesenteric vein", accepted: ["superior mesenteric vein", "smv"], context: "Venous drainage", explanation: "The venous drainage follows the arterial arrangement and returns through the superior mesenteric vein toward the portal system.", hint: "The venous companion of the SMA." },
+  { id: "portal", targetId: "portal-vein", prompt: "Name the highlighted vein of the portal system.", answer: "Hepatic portal vein", accepted: ["portal vein", "hepatic portal vein"], context: "Final destination of intestinal venous blood", explanation: "The mesenteric venous drainage joins the splenic venous trunk to form the portal vein.", hint: "It carries nutrient-rich blood toward the liver." },
+  { id: "ileal-branch", targetId: "ileal-branch", prompt: "Name the highlighted arterial branch.", answer: "Ileal branch of the ileocolic artery", accepted: ["ileal branch of ileocolic artery", "ileal branch"], context: "Terminal ileal vascularisation", explanation: "The ileal branch of the ileocolic artery is represented in the model. The full arcade pattern is taught separately.", hint: "It is the ileal branch arising from the ileocolic artery." },
+];
+
+const ADVANCED: Question[] = [
+  { id: "mesentery", targetId: "jejunum", prompt: "What is the double-layered peritoneal fold that connects the loops to the posterior abdominal wall?", answer: "Mesentery", accepted: ["the mesentery", "mesentery proper"], context: "Peritoneal relations · custom course concept", explanation: "The mesentery is a double-layered peritoneal fold connecting the jejuno-ileal loops to the posterior wall and carrying their vasculonervous pedicle. The current Z-Anatomy-derived pack does not provide it as a separate mesh, so the model shows the attached intestinal region rather than pretending it is selectable.", hint: "It has a fan shape and carries vessels, nerves and lymphatics." },
+  { id: "root-length", targetId: "jejunum", prompt: "Approximately how long is the root of the mesentery?", answer: "15 cm", accepted: ["15cm", "15 centimetres", "15 centimeters", "about 15 cm"], context: "Mesenteric root", explanation: "The root is about 15 cm long, extending obliquely from the duodenojejunal angle to the ileocecal junction.", hint: "A short root compared with the long free border of the mesentery." },
+  { id: "root-sequence", targetId: "pancreas", prompt: "Which structure does the root cross immediately after the uncinate process?", answer: "Third part of the duodenum", accepted: ["d3", "third part of duodenum", "third part of the duodenum", "3rd part of the duodenum"], context: "Mesenteric root · crossing sequence", explanation: "The sequence is: uncinate process → D3 → inferior vena cava → right ureter → right gonadal vessels.", hint: "It is the horizontal third portion of the duodenum." },
+  { id: "loops", targetId: "jejunum", prompt: "How many intestinal loops are described in the course, approximately?", answer: "16", accepted: ["16 anses", "about 16", "approximately 16"], context: "External anatomy", explanation: "The course describes approximately 16 small-intestinal loops, with a left transverse jejunal group and a right vertical ileal group.", hint: "A number in the mid-teens." },
+  { id: "length", targetId: "jejunum", prompt: "What is the approximate total length of the jejuno-ileum?", answer: "5 to 6 metres", accepted: ["5 6 m", "5-6 m", "5 to 6 m", "5 6 metres", "5 to 6 meters", "5-6 metres"], context: "General features", explanation: "The entire jejuno-ileum measures about 5–6 metres and has an average diameter of approximately 3 cm.", hint: "The course gives a range, not one exact value." },
+  { id: "arcades", targetId: "sma", prompt: "The intestinal branches form arcades of how many successive orders in the course?", answer: "Three", accepted: ["3", "three orders", "three"], context: "Arterial vascularisation · course concept", explanation: "The jejuno-ileal branches form first-, second- and third-order arcades. The last arcades give rise to the straight vessels.", hint: "First, second, then one more order." },
+  { id: "vasa-recta", targetId: "sma", prompt: "What are the straight terminal vessels supplying the intestinal loops called?", answer: "Vasa recta", accepted: ["vasa recta", "straight vessels"], context: "Arterial vascularisation · course concept", explanation: "The terminal arcades give rise to the vasa recta, which divide into anterior and posterior branches for the intestinal loops.", hint: "Latin for straight vessels." },
+  { id: "innervation", targetId: "sma", prompt: "Which plexus provides the sympathetic and parasympathetic fibres to the jejuno-ileum?", answer: "Superior mesenteric plexus", accepted: ["superior mesenteric plexus"], context: "Innervation", explanation: "The nerves arise from the superior mesenteric plexus, an extension of the celiac plexus, and travel alongside the vessels.", hint: "The plexus shares its name with the main artery." },
+  { id: "lymph", targetId: "jejunum", prompt: "Which lymph-node groups receive lymph from the jejuno-ileum first?", answer: "Juxta-intestinal, intermediate and central nodes", accepted: ["juxta intestinal intermediate and central lymph nodes", "juxta intestinal intermediate central nodes", "juxta-intestinal intermediate central"], context: "Lymphatic drainage", explanation: "The course lists juxta-intestinal, intermediate and central lymph-node groups, then mesenteric and pre-/lateral-aortic nodes.", hint: "Three groups arranged from near the intestine toward the centre." },
+];
+
+const SETS: Record<Level, Question[]> = { Basics: BASIC, Detailed: DETAILED, Advanced: ADVANCED };
+
+const SECTIONS = [
+  { title: "General features", summary: "Second part of the small intestine · 5–6 m · absorption", detail: "The jejunum is proximal and the ileum distal. There is no clear anatomical border between them. The jejuno-ileum follows the duodenum at the duodenojejunal angle and ends at the ileocecal valve. It is mobile and occupies the inframesocolic compartment." },
+  { title: "External anatomy & fixation", summary: "About 16 loops · jejunum left/transverse · ileum right/vertical", detail: "The loops are U-shaped. Each has two convex faces and two borders: a free convex border and a mesenteric concave border. Fixity is provided by the duodenojejunal angle, the ileocecal junction and the mesentery. The Meckel diverticulum is a 4–8 cm remnant on the free ileal border, about 80 cm from the ileocecal angle." },
+  { title: "Mesentery & root", summary: "Double peritoneal fold · fan-shaped · root about 15 cm", detail: "The mesentery links the loops to the posterior abdominal wall and carries their vasculonervous pedicle. Its root runs obliquely from the duodenojejunal angle to the ileocecal junction. It crosses the uncinate process, D3, IVC, right ureter and right gonadal vessels, in that order." },
+  { title: "Anatomical relations", summary: "Anterior, posterior, superior, inferior, right and left", detail: "Posterior: posterior abdominal wall, aorta, IVC, kidneys, ureters and inframesocolic duodeno-pancreatic block. Anterior: greater omentum and anterior abdominal wall. Superior: transverse colon and mesocolon. Inferior: sigmoid colon and pelvic organs. Right: ascending colon and caecum. Left: descending colon." },
+  { title: "Vascularisation", summary: "SMA → intestinal branches → arcades → vasa recta", detail: "The superior mesenteric artery gives intestinal branches that travel within the mesentery and form first-, second- and third-order arcades. Terminal arcades give parallel vessels and vasa recta. Venous drainage follows the arteries, reaches the superior mesenteric vein and joins the spleno-mesenteric trunk to form the portal vein." },
+  { title: "Lymphatics & innervation", summary: "Juxta-intestinal → intermediate → central nodes · superior mesenteric plexus", detail: "Lymph passes through juxta-intestinal, intermediate and central nodes, then mesenteric and pre-/lateral-aortic nodes before reaching the cisterna chyli. Sympathetic and parasympathetic fibres arrive from the superior mesenteric plexus, an extension of the celiac plexus." },
+];
+
+function normalizeAnswer(value: string) {
+  return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
+}
+function formatTime(value: number) {
+  return Math.floor(value / 60).toString().padStart(2, "0") + ":" + (value % 60).toString().padStart(2, "0");
+}
+function playTone(success: boolean, enabled: boolean) {
+  if (!enabled || typeof window === "undefined" || !window.AudioContext) return;
+  try {
+    const ctx = new window.AudioContext();
+    const notes = success ? [587.33, 739.99, 880] : [220, 196];
+    notes.forEach((hz, index) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const at = ctx.currentTime + index * (success ? 0.09 : 0.07);
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(hz, at);
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.exponentialRampToValueAtTime(success ? 0.045 : 0.022, at + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.17);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(at); osc.stop(at + 0.18);
+    });
+    window.setTimeout(() => void ctx.close(), 600);
+  } catch { /* Audio is optional. */ }
+}
+
+export default function Lesson7Experience() {
+  const [page, setPage] = useState<Page>("explore");
+  const [selectedStructure, setSelectedStructure] = useState("jejunum");
+  const [level, setLevel] = useState<Level>("Basics");
+  const [mode, setMode] = useState<Mode>("type");
+  const [questionIndex, setQuestionIndex] = useState(0);
+  const [typed, setTyped] = useState("");
+  const [feedback, setFeedback] = useState<"correct" | "wrong" | null>(null);
+  const [hintOpen, setHintOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [sound, setSound] = useState(true);
+  const [elapsed, setElapsed] = useState(0);
+  const [streak, setStreak] = useState(0);
+  const [correct, setCorrect] = useState(0);
+  const [search, setSearch] = useState("");
+  const [activeSection, setActiveSection] = useState(0);
+  const [viewerStatus, setViewerStatus] = useState("Loading model…");
+  const inputRef = useRef<HTMLInputElement>(null);
+  const nextTimer = useRef<number | null>(null);
+  const questions = SETS[level];
+  const question = questions[questionIndex] || questions[0];
+  const selectedMeta = LESSON7_STRUCTURES.find((item) => item.id === selectedStructure) || LESSON7_STRUCTURES[0];
+
+  const filteredStructures = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return LESSON7_STRUCTURES.filter((item) => !q || (item.label + " " + item.group).toLowerCase().includes(q));
+  }, [search]);
+
+  useEffect(() => {
+    if (page !== "play") return;
+    const timer = window.setInterval(() => setElapsed((v) => v + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [page]);
+
+  useEffect(() => () => {
+    if (nextTimer.current !== null) window.clearTimeout(nextTimer.current);
+  }, []);
+
+  const openPractice = (nextMode: Mode, nextLevel: Level = level) => {
+    if (nextTimer.current !== null) window.clearTimeout(nextTimer.current);
+    setMode(nextMode);
+    setLevel(nextLevel);
+    setQuestionIndex(0);
+    setTyped("");
+    setFeedback(null);
+    setHintOpen(false);
+    setElapsed(0);
+    setStreak(0);
+    setCorrect(0);
+    setPage("play");
+    window.setTimeout(() => inputRef.current?.focus(), 100);
+  };
+
+  const moveNext = () => {
+    if (questionIndex + 1 >= questions.length) {
+      setPage("explore");
+      setTyped("");
+      setFeedback(null);
+      return;
+    }
+    setQuestionIndex((v) => v + 1);
+    setTyped("");
+    setFeedback(null);
+    setHintOpen(false);
+    window.setTimeout(() => inputRef.current?.focus(), 80);
+  };
+
+  const markCorrect = () => {
+    if (feedback === "correct") return;
+    setFeedback("correct");
+    setCorrect((v) => v + 1);
+    setStreak((v) => v + 1);
+    playTone(true, sound);
+    if (nextTimer.current !== null) window.clearTimeout(nextTimer.current);
+    nextTimer.current = window.setTimeout(moveNext, 850);
+  };
+
+  const markWrong = () => {
+    setFeedback("wrong");
+    setStreak(0);
+    playTone(false, sound);
+  };
+
+  const checkTyped = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!typed.trim() || feedback === "correct") return;
+    const acceptable = [question.answer, ...(question.accepted || [])].map(normalizeAnswer);
+    if (acceptable.includes(normalizeAnswer(typed))) markCorrect();
+    else markWrong();
+  };
+
+  const chooseAnswer = (answer: string) => {
+    setTyped(answer);
+    const acceptable = [question.answer, ...(question.accepted || [])].map(normalizeAnswer);
+    if (acceptable.includes(normalizeAnswer(answer))) markCorrect();
+    else markWrong();
+  };
+
+  const handleModelPick = (id: string) => {
+    setSelectedStructure(id);
+    if (page === "play" && mode === "find" && !feedback) {
+      if (id === question.targetId) markCorrect();
+      else markWrong();
+    }
+  };
+
+  const currentOptions = question.options || [
+    question.answer,
+    ...LESSON7_STRUCTURES.filter((item) => item.id !== question.targetId).slice(0, 3).map((item) => item.label),
+  ].sort((a, b) => (a === question.answer ? -1 : b === question.answer ? 1 : a.localeCompare(b)));
+
+  const practiceTarget = question.targetId || null;
+  const viewerMode = page === "explore" ? "explore" : mode === "find" ? "find" : question.targetId ? "type" : "explore";
+
+  return (
+    <div className="l7-app">
+      {page === "explore" ? (
+        <div className="l7-explore-shell">
+          <aside className="l7-sidebar">
+            <div className="l7-brand"><div className="l7-brand-mark">B</div><span>BAMS</span><small>ANATOMY LAB</small></div>
+            <label className="l7-search"><Search size={15} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find a part" /></label>
+            <div className="l7-level-select"><span>Level</span><select value={level} onChange={(e) => setLevel(e.target.value as Level)}><option>Basics</option><option>Detailed</option><option>Advanced</option></select><ChevronDown size={14} /></div>
+            <nav className="l7-nav">
+              <button className="active"><Home size={16} />Home</button>
+              <button onClick={() => openPractice("type", "Basics")}><Flame size={16} />Daily</button>
+              <button onClick={() => openPractice("find", "Detailed")}><Focus size={16} />Games</button>
+              <button onClick={() => openPractice("choose", "Advanced")}><Zap size={16} />Challenges</button>
+              <div className="l7-nav-caption">EXPLORE</div>
+              <button className="active"><Layers3 size={16} />Systems</button>
+              <button onClick={() => setActiveSection(2)}><ChevronRight size={16} />Mesenteric root</button>
+              <button onClick={() => setActiveSection(3)}><ChevronRight size={16} />Relations</button>
+              <button onClick={() => setActiveSection(4)}><ChevronRight size={16} />Vascularisation</button>
+            </nav>
+            <div className="l7-sidebar-foot"><div className="l7-credit-mini">Z-Anatomy-derived anatomy models</div><div className="l7-profile"><span>G</span><div><strong>Guest</strong><small>Progress saved locally</small></div><ChevronRight size={14} /></div></div>
+          </aside>
+
+          <main className="l7-explore-main">
+            <header className="l7-explore-header">
+              <div><div className="l7-crumb">Anatomy <ChevronRight size={12} /> Digestive <ChevronRight size={12} /> Lesson 7</div><h1>Jejuno-ileum & mesentery</h1><p>Small intestine · Anatomical description, relations and vascularisation</p></div>
+              <div className="l7-header-actions"><button className="l7-icon-action" onClick={() => setSettingsOpen((v) => !v)} aria-label="Settings"><Settings size={17} /></button><button className="l7-primary" onClick={() => openPractice("type", level)}>Start learning <ArrowRight size={15} /></button></div>
+            </header>
+
+            <section className="l7-model-stage">
+              <div className="l7-model-topline"><span className="l7-load-dot" />{viewerStatus}</div>
+              <ZAnatomyLessonViewer focusId={selectedStructure} mode="explore" onPick={handleModelPick} onStatus={setViewerStatus} className="l7-viewer-explore" />
+              <div className="l7-model-help">Drag to turn · Scroll to zoom · Select a structure to inspect</div>
+            </section>
+
+            <div className="l7-model-caption">
+              <div><span className="l7-caption-kicker">SELECTED STRUCTURE</span><strong>{selectedMeta.label}</strong><p>{selectedMeta.description}</p></div>
+              <button onClick={() => openPractice("type", level)}>Practice this part <ArrowRight size={14} /></button>
+            </div>
+          </main>
+
+          <aside className="l7-right-panel">
+            <div className="l7-right-heading"><span>LESSON 7</span><h2>Small intestine</h2><p>6 learning sections · Based on your anatomy course</p></div>
+            <div className="l7-section-list">
+              {SECTIONS.map((section, index) => (
+                <button className={activeSection === index ? "l7-section-row selected" : "l7-section-row"} key={section.title} onClick={() => setActiveSection(index)}>
+                  <span className="l7-section-number">{String(index + 1).padStart(2, "0")}</span><span className="l7-section-copy"><strong>{section.title}</strong><small>{section.summary}</small></span><ChevronRight size={15} />
+                </button>
+              ))}
+            </div>
+            <div className="l7-section-detail"><span className="l7-caption-kicker">COURSE NOTES</span><h3>{SECTIONS[activeSection].title}</h3><p>{SECTIONS[activeSection].detail}</p></div>
+            <div className="l7-practice-panel"><div className="l7-practice-title"><strong>Test your anatomy</strong><span>Choose a challenge</span></div>
+              <div className="l7-mode-buttons"><button onClick={() => openPractice("type", level)}><span>TYPE IT</span><small>Recall the name</small></button><button onClick={() => openPractice("find", level)}><span>FIND IT</span><small>Click the model</small></button><button onClick={() => openPractice("choose", level)}><span>TEST IT</span><small>Choose the answer</small></button></div>
+            </div>
+            <div className="l7-citation-note">Model source: Z-Anatomy-derived CC BY-SA 4.0 assets. Some course concepts have no separate source mesh and are taught as lesson knowledge.</div>
+          </aside>
+        </div>
+      ) : (
+        <div className="l7-play-screen">
+          <header className="l7-play-header">
+            <button className="l7-exit" onClick={() => { setPage("explore"); setFeedback(null); }}><X size={17} /><span>Exit</span></button>
+            <div className="l7-play-title"><span className="l7-live-dot" /><div><strong>Jejuno-ileum · {level} · {mode === "type" ? "Type it" : mode === "find" ? "Find it" : "Test it"}</strong><small>Digestive anatomy · Lesson 7</small></div></div>
+            <div className="l7-play-stats"><span><Flame size={15} />{streak}</span><span><Focus size={15} />{questionIndex + (feedback === "correct" ? 1 : 0)} / {questions.length}</span><span><Clock3 size={15} />{formatTime(elapsed)}</span><button className="l7-play-setting" onClick={() => setSettingsOpen((v) => !v)} aria-label="Settings"><Settings size={16} /></button></div>
+          </header>
+          <div className="l7-play-progress"><span style={{ width: ((questionIndex + (feedback === "correct" ? 1 : 0)) / questions.length * 100) + "%" }} /></div>
+          <div className="l7-play-model">
+            <ZAnatomyLessonViewer focusId={practiceTarget} mode={viewerMode} onPick={handleModelPick} onStatus={setViewerStatus} className="l7-viewer-play" />
+            <div className="l7-play-model-hint">Drag to turn · Scroll to zoom</div>
+          </div>
+          <section className="l7-answer-area">
+            <div className="l7-question-context">{question.context}</div>
+            <div className="l7-question-prompt">{mode === "type" ? question.prompt : mode === "find" ? (question.targetId ? "Find the " + question.answer : question.prompt) : "Which structure is highlighted?"}</div>
+            {mode === "type" && (
+              <form className="l7-type-form" onSubmit={checkTyped}>
+                <input ref={inputRef} value={typed} onChange={(e) => { setTyped(e.target.value); if (feedback === "wrong") setFeedback(null); }} placeholder="Type the anatomical name" autoComplete="off" autoCapitalize="none" spellCheck={false} disabled={feedback === "correct"} />
+                <button type="submit" disabled={!typed.trim() || feedback === "correct"} aria-label="Check answer"><ArrowRight size={18} /></button>
+              </form>
+            )}
+            {mode === "choose" && <div className="l7-choice-list">{currentOptions.slice(0, 4).map((option) => <button key={option} onClick={() => chooseAnswer(option)} disabled={feedback === "correct"}>{option}</button>)}</div>}
+            {mode === "find" && <div className="l7-find-line"><Focus size={16} /><span>Click the requested structure in the floating model.</span></div>}
+            {feedback && <div className={feedback === "correct" ? "l7-feedback good" : "l7-feedback bad"}>{feedback === "correct" ? <Check size={16} /> : <X size={16} />}<div><strong>{feedback === "correct" ? "Correct!" : "Not quite. Try again."}</strong>{feedback === "correct" && <p>{question.explanation}</p>}</div></div>}
+            {hintOpen && <div className="l7-hint"><CircleHelp size={14} /><span>{question.hint}</span></div>}
+            <div className="l7-answer-bottom"><span>{questionIndex + 1} / {questions.length}</span><div className="l7-bottom-actions"><button onClick={() => setHintOpen((v) => !v)}><CircleHelp size={14} />{hintOpen ? "Hide hint" : "Hint"}</button><button onClick={moveNext}>Skip <ArrowRight size={13} /></button></div></div>
+            <div className="l7-bottom-progress"><span style={{ width: ((questionIndex + 1) / questions.length * 100) + "%" }} /></div>
+          </section>
+          {settingsOpen && <div className="l7-settings-popover"><div className="l7-settings-head"><strong>Session settings</strong><button onClick={() => setSettingsOpen(false)}><X size={14} /></button></div><button onClick={() => setSound((v) => !v)}>{sound ? <Volume2 size={15} /> : <VolumeX size={15} />}{sound ? "Sound on" : "Sound off"}</button><button onClick={() => setHintOpen((v) => !v)}><CircleHelp size={15} />Show hint</button><button onClick={() => { setTyped(""); setFeedback(null); setQuestionIndex(0); setElapsed(0); setStreak(0); setCorrect(0); }}><RotateCcw size={15} />Restart round</button></div>}
+        </div>
+      )}
+      {settingsOpen && page === "explore" && <div className="l7-settings-popover l7-explore-settings"><div className="l7-settings-head"><strong>Workspace settings</strong><button onClick={() => setSettingsOpen(false)}><X size={14} /></button></div><button onClick={() => setSound((v) => !v)}>{sound ? <Volume2 size={15} /> : <VolumeX size={15} />}{sound ? "Sound on" : "Sound off"}</button><div className="l7-setting-note">Camera, labels and attribution are managed in the anatomy viewer.</div></div>}
+    </div>
+  );
+}
