@@ -3,6 +3,7 @@ import NiiVue, { SLICE_TYPE } from "@niivue/niivue";
 import MedicalViewer from "./MedicalViewer";
 
 type Language="en"|"fr"|"ar";
+const SAMPLE_CT_URL="https://raw.githubusercontent.com/niivue/niivue-demo-images/main/CT_Abdo.nii.gz";
 type Pin={label:string;slice:number;x:number;y:number;peakSlice?:number;volume?:number;bbox?:number[];system?:string};
 type Study={labels:Pin[];structures?:Array<{label:string;peakSlice:number;volume:number;bbox:number[];system?:string}>};
 type ClinicalCase={title?:string;age?:number;sex?:string;complaint?:string;vitals?:string;labs?:string;diagnosis?:string;findings?:string[];teachingPoints?:string[];differential?:string[];lesions?:Array<{label:string;slice:number;x:number;y:number}>};
@@ -10,7 +11,7 @@ const names:Record<string,Record<Language,string>>={liver:{en:"Liver",fr:"Foie",
 const pretty=(s:string)=>s.replace(/[_-]+/g," ").replace(/\b\w/g,c=>c.toUpperCase());
 export default function CTExplorer(){
  const viewerRef=useRef<NiiVue|null>(null),langRef=useRef<Language>("en");
- const [workspace,setWorkspace]=useState<"atlas"|"cases">("atlas"),[ctFile,setCtFile]=useState<File|null>(null),[loadedScan,setLoadedScan]=useState<File|null>(null),[study,setStudy]=useState<Study|null>(null),[caseData,setCaseData]=useState<ClinicalCase|null>(null);
+ const [workspace,setWorkspace]=useState<"atlas"|"cases">("atlas"),[ctFile,setCtFile]=useState<File|null>(null),[loadedScan,setLoadedScan]=useState<File|string|null>(null),[study,setStudy]=useState<Study|null>(null),[caseData,setCaseData]=useState<ClinicalCase|null>(null);
  const [language,setLanguage]=useState<Language>("en"),[plane,setPlane]=useState<"axial"|"coronal"|"sagittal">("axial"),[window,setWindow]=useState("mediastinum"),[mode,setMode]=useState<"pins"|"highlight"|"quiz">("pins");
  const [showDataTools,setShowDataTools]=useState(false),[showIndex,setShowIndex]=useState(false);
  const [slice,setSlice]=useState(0),[status,setStatus]=useState("Choose a CT scan to begin"),[active,setActive]=useState<string|null>(null),[hovered,setHovered]=useState<string|null>(null),[query,setQuery]=useState(""),[revealed,setRevealed]=useState(false);
@@ -28,10 +29,10 @@ export default function CTExplorer(){
   <header className="ct-explorer-heading"><div><span className="ct-kicker">BAMS · CROSS-SECTIONAL ANATOMY</span><h2>{workspace==="atlas"?"Normal Atlas":"Clinical Cases"}</h2><p>{workspace==="atlas"?"Explore normal anatomy with clean scan callouts.":"Solve an imaging case using the same scan viewer."}</p></div><span className="ct-status">{status}</span></header>
   <nav className="ct-workspace-tabs"><button className={workspace==="atlas"?"active":""} onClick={()=>chooseWorkspace("atlas")}>Normal Atlas</button><button className={workspace==="cases"?"active":""} onClick={()=>chooseWorkspace("cases")}>Clinical Cases</button></nav>
   <div className="ct-data-tools-wrap">
-   <button className={"ct-data-toggle"+(showDataTools?" active":"")} onClick={()=>setShowDataTools(v=>!v)} aria-expanded={showDataTools}><span>{showDataTools?"Hide data controls":"Load / change data"}</span><small>{ctFile?.name||"No scan selected"}</small><b>{showDataTools?"−":"＋"}</b></button>
+   <button className={"ct-data-toggle"+(showDataTools?" active":"")} onClick={()=>setShowDataTools(v=>!v)} aria-expanded={showDataTools}><span>{showDataTools?"Hide data controls":"Load / change data"}</span><small>{loadedScan===SAMPLE_CT_URL?"Sample abdominal CT loaded":ctFile?.name||"No scan selected"}</small><b>{showDataTools?"−":"＋"}</b></button>
    {showDataTools&&<div className="ct-upload-row ct-unified-upload ct-optional-panel"><label>CT scan<input type="file" accept=".nii,.nii.gz" onChange={e=>{setCtFile(e.target.files?.[0]||null);setLoadedScan(null);setStatus("Scan selected · press Open scan");}}/><small>{ctFile?.name||"Select .nii.gz volume"}</small></label>
     {workspace==="atlas"?<label>Atlas labels JSON<input type="file" accept=".json" onChange={e=>{const f=e.target.files?.[0];if(f)void loadJson(f,"atlas");}}/><small>{study?study.labels.length+" slice callouts":"study_labels.json"}</small></label>:<label>Case metadata JSON<input type="file" accept=".json" onChange={e=>{const f=e.target.files?.[0];if(f)void loadJson(f,"case");}}/><small>{caseData?.title||"case.json"}</small></label>}
-    <button onClick={loadScan} disabled={!ctFile}>Open scan</button>
+    <div className="ct-scan-load-actions"><button onClick={loadScan} disabled={!ctFile}>Open selected scan</button><button type="button" className="ct-sample-scan-button" onClick={()=>{setCtFile(null);setLoadedScan(SAMPLE_CT_URL);setStatus("Loading public abdominal CT sample…");}}>Load sample abdominal CT</button></div>
    </div>}
   </div>
   <div className="ct-viewer-toolbar ct-premium-toolbar"><div className="ct-view-modes">{(["axial","coronal","sagittal"] as const).map(p=><button key={p} className={plane===p?"active":""} onClick={()=>setPlane(p)}>{pretty(p)}</button>)}</div><label className="ct-preset">Window <select value={window} onChange={e=>setWindow(e.target.value)}><option value="lung">Lung</option><option value="bone">Bone</option><option value="mediastinum">Mediastinum</option><option value="soft">Soft tissue</option><option value="brain">Brain</option></select></label>
