@@ -23,6 +23,24 @@ jobs:
       - name: Install dependencies
         working-directory: bams-anatomy-lab
         run: npm install --no-audit --no-fund
+      - name: Fetch Z-Anatomy-derived models
+        run: |
+                            run: |
+                    mkdir -p /tmp/z-anatomy public/models
+                    curl --fail --location --silent --show-error \
+                      https://github.com/MJunJunJun/anatomy-digital-models/releases/download/v1.0/anatomy-digital-models-v1.0-quest.zip \
+                      --output /tmp/z-anatomy/models.zip
+                    echo "9a61f80873b55fec0634cda6a5e6e721dab856661eb8ae18a7c17b8a729bc348  /tmp/z-anatomy/models.zip" | sha256sum --check
+                    unzip -q /tmp/z-anatomy/models.zip -d /tmp/z-anatomy/unpacked
+                    echo "Available visceral and cardiovascular GLB assets:"
+                    find /tmp/z-anatomy/unpacked -type f -iname '*.glb' -print
+                    VIS=$(find /tmp/z-anatomy/unpacked -type f -iname '*visceral*.glb' | head -n 1)
+                    CARDIO=$(find /tmp/z-anatomy/unpacked -type f -iname '*cardiovascular*.glb' | head -n 1)
+                    test -n "$VIS"
+                    test -n "$CARDIO"
+                    cp "$VIS" public/models/08_visceral.glb
+                    cp "$CARDIO" public/models/05_cardiovascular.glb
+                    du -h public/models/*
       - name: Generate OrganUI components
         working-directory: bams-anatomy-lab
         run: npx shadcn@4.22.1 add @organui/lungs @organui/intestines @organui/vessels --yes
