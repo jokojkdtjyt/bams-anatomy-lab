@@ -20,7 +20,7 @@ export default function CTExplorer(){
  const loadJson=async(file:File,kind:"atlas"|"case")=>{try{const parsed=JSON.parse(await file.text());if(kind==="atlas"){if(!Array.isArray(parsed.labels))throw new Error("Atlas JSON must contain a labels array.");setStudy(parsed as Study);setStatus("Atlas labels loaded");}else{setCaseData(parsed as ClinicalCase);setRevealed(false);setStatus("Clinical case metadata loaded");}}catch(e){setStatus(e instanceof Error?e.message:"Invalid JSON file");}};
  const atlasStructures=study?.structures||[];
  const pins=useMemo(()=>study?.labels?.filter(p=>p.slice===slice&&p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1).filter(p=>!query||p.label.toLowerCase().includes(query.toLowerCase()))||[],[study,slice,query]);
- const jump=(p:Pin)=>{setActive(p.label);const target=p.peakSlice??p.slice;setSlice(target);const nv=viewerRef.current;if(nv){try{nv.setSliceType(SLICE_TYPE.AXIAL);nv.setSlice(2,target);}catch{}}};
+ const jump=(p:Pin)=>{setActive(p.label);setSlice(p.peakSlice??p.slice);};
  const loadScan=()=>{if(!ctFile){setStatus("Choose a CT scan first");return;}setStatus("Loading scan in shared MedicalViewer…");};
  const chooseWorkspace=(next:"atlas"|"cases")=>{setWorkspace(next);setActive(null);};
  return <section className="ct-explorer ct-imaios ct-unified">
