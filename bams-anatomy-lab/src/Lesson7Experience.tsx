@@ -196,6 +196,7 @@ export default function Lesson7Experience() {
   const [libraryOpen, setLibraryOpen] = useState(true);
   const [expandedSystem, setExpandedSystem] = useState("digestive");
   const [activeTool, setActiveTool] = useState<LearningTool | null>(null);
+  const [rightTab, setRightTab] = useState<"lesson" | "practice" | "tools">("lesson");
   const [relationIndex, setRelationIndex] = useState(0);
   const [relationChoice, setRelationChoice] = useState<number | null>(null);
   const [pathwayId, setPathwayId] = useState("arterial");
@@ -439,6 +440,12 @@ export default function Lesson7Experience() {
           </main>
 
           <aside className="l7-right-panel">
+            <nav className="l7-right-tabs" aria-label="Learning workspace">
+              <button className={rightTab === "lesson" ? "active" : ""} onClick={() => setRightTab("lesson")} aria-pressed={rightTab === "lesson"}>Lesson</button>
+              <button className={rightTab === "practice" ? "active" : ""} onClick={() => setRightTab("practice")} aria-pressed={rightTab === "practice"}>Practice</button>
+              <button className={rightTab === "tools" ? "active" : ""} onClick={() => setRightTab("tools")} aria-pressed={rightTab === "tools"}>Study tools</button>
+            </nav>
+            {rightTab === "lesson" && <>
             <div className="l7-reader-head">
               <span className="l7-caption-kicker">NOW EXPLORING <b>{String(activeSection + 1).padStart(2, "0")} / 06</b></span>
               <h2>{SECTIONS[activeSection].title}</h2>
@@ -456,6 +463,9 @@ export default function Lesson7Experience() {
               </div>
               <p className="l7-depth-description">{LEVEL_DESCRIPTIONS[level]}</p>
             </div>
+
+            </>}
+            {rightTab === "practice" && <>
             <div className="l7-practice-panel">
               <div className="l7-practice-title"><strong>Try it yourself</strong><span>3 ways to learn</span></div>
               <div className="l7-mode-links">
@@ -464,6 +474,9 @@ export default function Lesson7Experience() {
                 <button onClick={() => openPractice("choose", level)}><span className="mode-mark choose" /><span><strong>Test yourself</strong><small>Check your understanding</small></span><ArrowRight size={14} /></button>
               </div>
             </div>
+
+            </>}
+            {rightTab === "tools" && <>
             <div className="anatomy-tools">
               <div className="anatomy-tools-heading"><span className="l7-caption-kicker">ACTIVE ANATOMY TOOLS</span><small>Practice beyond naming</small></div>
               <div className="anatomy-tool-grid">
@@ -502,6 +515,8 @@ export default function Lesson7Experience() {
                 <small className="anatomy-tool-disclaimer">Simple interval scheduling for this browser; it is not yet synced across devices or accounts.</small>
               </div>}
             </div>
+
+            </>}
             <div className="l7-reader-footer"><span>LEARN BY LOOKING. REMEMBER BY DOING.</span><Sparkles size={13} /></div>
           </aside>
         </div>
