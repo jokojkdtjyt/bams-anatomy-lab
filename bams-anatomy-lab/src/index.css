@@ -1118,3 +1118,164 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(76,139,208,.
   .l7-play-model-hint { right: 9px; bottom: 8px; font-size: 7px; }
   .l7-settings-popover { top: 54px; right: 10px; }
 }
+
+
+/* Anatomy names and friendlier practice controls. */
+.l7-model-stage { position: relative; }
+.l7-label-toggle {
+  position: absolute;
+  z-index: 4;
+  top: 12px;
+  right: 20px;
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 11px;
+  border: 1px solid #e5eaf0;
+  border-radius: 99px;
+  background: rgba(255,255,255,.88);
+  color: #77879a;
+  font-size: 9px;
+  font-weight: 700;
+  box-shadow: 0 2px 9px rgba(42,61,82,.04);
+  backdrop-filter: blur(8px);
+}
+.l7-label-toggle:hover { color: #426c99; border-color: #cbd9e7; background: #fff; }
+.l7-label-toggle.active {
+  color: #9b6827;
+  border-color: #efd6ad;
+  background: rgba(255,248,235,.95);
+}
+.z-anatomy-viewport { position: relative; }
+.z-anatomy-label-layer { overflow: visible; }
+.z-anatomy-name-tag {
+  display: inline-block;
+  max-width: 185px;
+  padding: 4px 7px;
+  border: 1px solid rgba(211,220,230,.92);
+  border-radius: 5px;
+  background: rgba(255,255,255,.91);
+  color: #40546d;
+  font: 650 9px/1.2 Inter, ui-sans-serif, system-ui, sans-serif;
+  white-space: nowrap;
+  box-shadow: 0 2px 7px rgba(34,52,75,.08);
+  backdrop-filter: blur(5px);
+  pointer-events: none;
+  user-select: none;
+}
+.l7-label-toggle:focus-visible,
+.l7-bottom-actions button:focus-visible,
+.l7-choice-list button:focus-visible { outline: 2px solid rgba(213,155,70,.55); outline-offset: 2px; }
+
+/* Hints reveal information progressively instead of giving away the answer. */
+.l7-hint {
+  width: min(650px,100%);
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 8px auto 0;
+  padding: 7px 12px;
+  color: #856b46;
+  font-size: 10px;
+  line-height: 1.45;
+  border-left: 2px solid #e3ad62;
+  background: rgba(255,248,237,.72);
+  text-align: left;
+  animation: l7-feedback-in .18s ease-out;
+}
+.l7-hint > svg { color: #d59a48; flex: 0 0 auto; }
+.l7-hint-copy { min-width: 0; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 5px 10px; }
+.l7-hint-copy > strong {
+  color: #aa7939;
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.l7-hint-copy > span { color: #79694f; font-size: 10px; }
+.l7-hint-copy > small { color: #a89983; font-size: 8px; }
+.l7-letter-pattern {
+  color: #465b73 !important;
+  font-size: 14px !important;
+  font-weight: 750;
+  letter-spacing: .12em;
+  font-variant-numeric: tabular-nums;
+}
+.l7-bottom-actions { gap: 9px; }
+.l7-bottom-actions button {
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 11px;
+  border: 1px solid #e7ebf0;
+  border-radius: 99px;
+  background: rgba(255,255,255,.76);
+  color: #718198;
+  font-size: 9px;
+  font-weight: 650;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+.l7-bottom-actions button:hover {
+  background: #fff;
+  color: #426c99;
+  border-color: #d4dee9;
+}
+.l7-bottom-actions .l7-hint-button {
+  color: #a16f2e;
+  background: #fff8ec;
+  border-color: #f0dfc5;
+}
+.l7-bottom-actions .l7-hint-button:hover {
+  color: #88591e;
+  background: #fff3df;
+  border-color: #e8c995;
+}
+.l7-bottom-actions .l7-hint-button small {
+  margin-left: 1px;
+  color: #bb9b70;
+  font-size: 8px;
+}
+.l7-choice-list { gap: 7px 16px; }
+.l7-choice-list button {
+  min-height: 45px;
+  padding: 9px 12px;
+  border: 1px solid #e7ebf0;
+  border-radius: 7px;
+  background: rgba(255,255,255,.64);
+  color: #5c6f86;
+  font-size: 11px;
+  line-height: 1.35;
+}
+.l7-choice-list button:hover {
+  border-color: #e5c48f;
+  background: #fffaf2;
+  color: #9c6b2d;
+}
+.l7-choice-list button:disabled { opacity: .55; }
+.l7-type-form > button {
+  width: 40px;
+  height: 40px;
+  border: 1px solid #eadcc7;
+  background: rgba(255,249,239,.72);
+}
+.l7-type-form > button:hover { background: #fff1db; }
+.l7-find-line {
+  min-height: 38px;
+  font-size: 10px;
+}
+.l7-answer-bottom { margin-top: 10px; }
+@media (max-width: 620px) {
+  .l7-label-toggle { top: 9px; right: 10px; min-height: 30px; padding: 0 9px; font-size: 8px; }
+  .l7-choice-list { grid-template-columns: 1fr; gap: 6px; }
+  .l7-choice-list button { min-height: 43px; }
+  .l7-bottom-actions { gap: 6px; }
+  .l7-bottom-actions button { min-height: 33px; padding: 0 9px; font-size: 8px; }
+  .l7-hint { padding: 7px 8px; font-size: 9px; }
+  .l7-letter-pattern { font-size: 12px !important; }
+}
