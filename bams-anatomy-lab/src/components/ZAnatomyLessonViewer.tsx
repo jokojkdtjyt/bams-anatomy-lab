@@ -448,9 +448,11 @@ export function ZAnatomyLessonViewer({
 
         styleMeshes(focusRef.current);
         if (focusRef.current) frame(focusRef.current);
-        statusRef.current?.(mappingFallback
-          ? "OrganUI intestines model loaded · " + objectMap.size + " structures mapped. Some Lesson 7 structures are not included in this model."
-          : "3D anatomy ready · " + objectMap.size + "/" + LESSON7_STRUCTURES.length + " Lesson 7 structures mapped");
+        statusRef.current?.(organUiFallback
+          ? "OrganUI intestines model loaded · " + objectMap.size + " structures mapped. BodyParts3D / Anatomography, © DBCLS · CC BY-SA 2.1 Japan · adapted by OrganUI."
+          : mappingFallback
+            ? "Model loaded · " + objectMap.size + "/" + LESSON7_STRUCTURES.length + " names mapped; showing visceral anatomy."
+            : "3D anatomy ready · " + objectMap.size + "/" + LESSON7_STRUCTURES.length + " Lesson 7 structures mapped");
       } catch (error) {
         console.error("Z-Anatomy model load failed", error);
         const message = error instanceof Error ? error.message : String(error);
