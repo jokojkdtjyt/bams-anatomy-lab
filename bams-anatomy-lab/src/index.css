@@ -2384,3 +2384,76 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(76,139,208,.
   .l7-play-model-hint { right: 9px; bottom: 7px; }
   .l7-settings-popover { top: 54px; right: 10px; }
 }
+
+
+/* Labels should sit in the scene like atlas annotations, not UI chips. */
+.z-anatomy-name-tag,
+.z-anatomy-name-tag.tone-intestine,
+.z-anatomy-name-tag.tone-neighbour,
+.z-anatomy-name-tag.tone-root,
+.z-anatomy-name-tag.tone-peritoneal,
+.z-anatomy-name-tag.tone-posterior,
+.z-anatomy-name-tag.tone-vessel {
+  display: inline-block;
+  max-width: 190px;
+  padding: 1px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 9px;
+  font-weight: 780;
+  line-height: 1.2;
+  letter-spacing: -.01em;
+  text-shadow: 0 1px 4px rgba(255,255,255,.95), 0 -1px 4px rgba(255,255,255,.95), 1px 0 4px rgba(255,255,255,.8), -1px 0 4px rgba(255,255,255,.8);
+  backdrop-filter: none;
+}
+.z-anatomy-name-tag::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  display: inline-block;
+  margin: 0 5px 1px 0;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: middle;
+}
+.l7-model-stage .z-anatomy-name-tag { opacity: .96; }
+.l7-model-stage .z-anatomy-name-tag:hover { opacity: 1; }
+
+/* More breathing room around the centrepiece and more tactile motion. */
+.l7-model-stage .z-anatomy-canvas { transition: filter .25s ease; }
+.l7-model-stage:hover .z-anatomy-canvas { filter: saturate(1.035) contrast(1.012); }
+.l7-topic-row,
+.l7-mode-links button,
+.l7-depth-tabs button { -webkit-tap-highlight-color: transparent; }
+.l7-global-bar,
+.l7-sidebar,
+.l7-right-panel { backdrop-filter: saturate(1.05); }
+.l7-reader-notes p::selection,
+.l7-explore-header h1::selection,
+.l7-model-caption strong::selection { color: #36576d; background: #e5f0f3; }
+.l7-explore-header h1 em { color: #829ca8; }
+.l7-topic-row.active.tone-1 { background: linear-gradient(90deg,#fbf0e8,transparent); }
+.l7-topic-row.active.tone-2 { background: linear-gradient(90deg,#edf5fa,transparent); }
+.l7-topic-row.active.tone-3 { background: linear-gradient(90deg,#f3eff9,transparent); }
+.l7-topic-row.active.tone-4 { background: linear-gradient(90deg,#edf6f3,transparent); }
+.l7-topic-row.active.tone-5 { background: linear-gradient(90deg,#fbefee,transparent); }
+.l7-topic-row.active.tone-6 { background: linear-gradient(90deg,#eef1f8,transparent); }
+.l7-reader-head h2 { transition: color .2s ease; }
+.l7-reader-head:has(.l7-reader-rule.tone-1) h2 { color: #94694e; }
+.l7-reader-head:has(.l7-reader-rule.tone-2) h2 { color: #537c98; }
+.l7-reader-head:has(.l7-reader-rule.tone-3) h2 { color: #7e6d9d; }
+.l7-reader-head:has(.l7-reader-rule.tone-4) h2 { color: #4f8178; }
+.l7-reader-head:has(.l7-reader-rule.tone-5) h2 { color: #a76862; }
+.l7-reader-head:has(.l7-reader-rule.tone-6) h2 { color: #64789e; }
+@media (prefers-reduced-motion: reduce) {
+  .l7-viewer-explore,
+  .l7-viewer-play,
+  .l7-feedback,
+  .l7-hint { animation: none !important; }
+  .l7-topic-row,
+  .l7-mode-links button,
+  .l7-depth-tabs button { transition: none !important; }
+}
