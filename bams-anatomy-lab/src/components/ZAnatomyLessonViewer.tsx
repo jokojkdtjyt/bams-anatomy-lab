@@ -14,14 +14,14 @@ export type LessonStructure = {
 };
 
 export const LESSON7_STRUCTURES: LessonStructure[] = [
-  { id: "jejunum", label: "Jejunum", model: "visceral", aliases: ["Jejunum"], group: "Jejuno-ileum", description: "Proximal part of the jejuno-ileum, following the duodenojejunal angle." },
-  { id: "duodenum", label: "Duodenum", model: "visceral", aliases: ["Duodenum"], group: "Neighbouring structures", description: "The fixed first part of the small intestine, ending at the duodenojejunal angle." },
+  { id: "jejunum", label: "Jejunum", model: "visceral", aliases: ["Jejunum", "jejunum"], group: "Jejuno-ileum", description: "Proximal part of the jejuno-ileum, following the duodenojejunal angle." },
+  { id: "duodenum", label: "Duodenum", model: "visceral", aliases: ["Duodenum", "duodenum"], group: "Neighbouring structures", description: "The fixed first part of the small intestine, ending at the duodenojejunal angle." },
   { id: "pancreas", label: "Pancreas", model: "visceral", aliases: ["Pancreas"], group: "Mesenteric root relations", description: "The root of the mesentery crosses the region of the uncinate process." },
   { id: "greater-omentum", label: "Greater omentum", model: "visceral", aliases: ["Greater omentum"], group: "Peritoneal relations", description: "An anterior relation of the jejuno-ileum." },
-  { id: "transverse-colon", label: "Transverse colon", model: "visceral", aliases: ["Transverse colon"], group: "Peritoneal relations", description: "Superior relation of the jejuno-ileum, with its mesocolon." },
-  { id: "ascending-colon", label: "Ascending colon", model: "visceral", aliases: ["Ascending colon"], group: "Peritoneal relations", description: "Right-sided relation of the jejuno-ileum." },
-  { id: "descending-colon", label: "Descending colon", model: "visceral", aliases: ["Descending colon"], group: "Peritoneal relations", description: "Left-sided relation of the jejuno-ileum." },
-  { id: "sigmoid-colon", label: "Sigmoid colon", model: "visceral", aliases: ["Sigmoid colon"], group: "Peritoneal relations", description: "Inferior relation, with the pelvic organs." },
+  { id: "transverse-colon", label: "Transverse colon", model: "visceral", aliases: ["Transverse colon", "transverse-colon"], group: "Peritoneal relations", description: "Superior relation of the jejuno-ileum, with its mesocolon." },
+  { id: "ascending-colon", label: "Ascending colon", model: "visceral", aliases: ["Ascending colon", "ascending-colon"], group: "Peritoneal relations", description: "Right-sided relation of the jejuno-ileum." },
+  { id: "descending-colon", label: "Descending colon", model: "visceral", aliases: ["Descending colon", "descending-colon"], group: "Peritoneal relations", description: "Left-sided relation of the jejuno-ileum." },
+  { id: "sigmoid-colon", label: "Sigmoid colon", model: "visceral", aliases: ["Sigmoid colon", "sigmoid-colon"], group: "Peritoneal relations", description: "Inferior relation, with the pelvic organs." },
   { id: "aorta", label: "Abdominal aorta", model: "cardiovascular", aliases: ["Abdominal aorta"], group: "Posterior relations", description: "A major retroperitoneal structure posterior to the jejuno-ileum." },
   { id: "ivc", label: "Inferior vena cava", model: "cardiovascular", aliases: ["Inferior vena cava (abdominal part)", "Inferior vena cava"], group: "Mesenteric root relations", description: "Crossed by the root of the mesentery, posterior to the duodenum." },
   { id: "right-ureter", label: "Right ureter", model: "visceral", aliases: ["Ureter.r", "Right ureter"], group: "Mesenteric root relations", description: "One of the retroperitoneal structures crossed by the mesenteric root." },
@@ -53,7 +53,7 @@ function normalize(value: string) {
 function nodeNames(object: THREE.Object3D): string[] {
   const userData = object.userData as Record<string, unknown>;
   const extras = userData.extras && typeof userData.extras === "object" ? userData.extras as Record<string, unknown> : {};
-  return [object.name, userData.name, userData.originalName, userData.objectName, extras.name, extras.originalName]
+  return [object.name, userData.name, userData.originalName, userData.objectName, userData.structureId, extras.name, extras.originalName, extras.structureId]
     .filter((value): value is string => typeof value === "string" && value.trim().length > 0);
 }
 
@@ -316,14 +316,34 @@ export function ZAnatomyLessonViewer({
           if (buffer.byteLength < 20) throw new Error("Model file is empty: " + assetUrl.pathname);
           return loader.parseAsync(buffer, assetUrl.href.slice(0, assetUrl.href.lastIndexOf("/") + 1));
         };
-        const visceral = await loadGlb("08_visceral.glb");
+        // Prefer the full local Z-Anatomy assets. If they are absent from the
+        // repository, load the licensed OrganUI intestines model as a real,
+        // usable fallback instead of leaving the viewer empty.
+        const scenes: { name: string; scene: THREE.Group }[] = [];
+        let organUiFallback = false;
+        try {
+          const visceral = await loadGlb("08_visceral.glb");
+          if (disposed) return;
+          scenes.push({ name: "visceral", scene: visceral.scene });
+        } catch (error) {
+          console.warn("Local visceral GLB unavailable; trying OrganUI intestines model.", error);
+          const url = "https://cdn.jsdelivr.net/gh/organui/intestines-3d@8386b2327715f32b2ec62b403b94a3e5f6a307e2/public/models/intestines.glb";
+          statusRef.current?.("Loading licensed OrganUI intestines model…");
+          const response = await fetch(url, { mode: "cors", cache: "force-cache" });
+          if (!response.ok) throw new Error("OrganUI model request failed (" + response.status + ")");
+          const buffer = await response.arrayBuffer();
+          const gltf = await loader.parseAsync(buffer, url.slice(0, url.lastIndexOf("/") + 1));
+          scenes.push({ name: "visceral", scene: gltf.scene });
+          organUiFallback = true;
+        }
+        try {
+          const cardiovascular = await loadGlb("05_cardiovascular.glb");
+          if (disposed) return;
+          scenes.push({ name: "cardiovascular", scene: cardiovascular.scene });
+        } catch (error) {
+          console.info("Cardiovascular Z-Anatomy GLB is not installed; continuing with available visceral anatomy.", error);
+        }
         if (disposed) return;
-        const cardiovascular = await loadGlb("05_cardiovascular.glb");
-        if (disposed) return;
-        const scenes = [
-          { name: "visceral", scene: visceral.scene },
-          { name: "cardiovascular", scene: cardiovascular.scene },
-        ];
         for (const entry of scenes) {
           entry.scene.traverse((object) => {
             const names = nodeNames(object);
@@ -371,7 +391,7 @@ export function ZAnatomyLessonViewer({
         for (const mesh of meshes) {
           if (!mesh.userData.structureId || !visibleNames.has(String(mesh.userData.structureId))) mesh.visible = false;
         }
-        mappingFallback = objectMap.size < 8;
+        mappingFallback = organUiFallback || objectMap.size < 8;
         if (mappingFallback) {
           for (const mesh of visceralMeshes) mesh.visible = true;
         }
@@ -423,7 +443,7 @@ export function ZAnatomyLessonViewer({
         styleMeshes(focusRef.current);
         if (focusRef.current) frame(focusRef.current);
         statusRef.current?.(mappingFallback
-          ? "Model loaded · " + objectMap.size + "/" + LESSON7_STRUCTURES.length + " names mapped; showing visceral anatomy"
+          ? "OrganUI intestines model loaded · " + objectMap.size + " structures mapped. Some Lesson 7 structures are not included in this model."
           : "3D anatomy ready · " + objectMap.size + "/" + LESSON7_STRUCTURES.length + " Lesson 7 structures mapped");
       } catch (error) {
         console.error("Z-Anatomy model load failed", error);
