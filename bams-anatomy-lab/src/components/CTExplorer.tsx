@@ -23,7 +23,7 @@ export default function CTExplorer(){
  const pins=useMemo(()=>study?.labels?.filter(p=>p.slice===slice&&p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1).filter(p=>!query||p.label.toLowerCase().includes(query.toLowerCase()))||[],[study,slice,query]);
  const jump=(p:Pin)=>{setActive(p.label);setSlice(p.peakSlice??p.slice);};
  const loadScan=()=>{if(!ctFile){setStatus("Choose a CT scan first");return;}setLoadedScan(ctFile);setStatus("Opening scan…");};
- const chooseWorkspace=(next:"atlas"|"cases")=>{setWorkspace(next);setActive(null);};
+ const chooseWorkspace=(next:"atlas"|"cases")=>{setWorkspace(next);setActive(null);setShowIndex(false);setShowDataTools(false);};
  return <section className="ct-explorer ct-imaios ct-unified">
   <header className="ct-explorer-heading"><div><span className="ct-kicker">BAMS · CROSS-SECTIONAL ANATOMY</span><h2>{workspace==="atlas"?"Normal Atlas":"Clinical Cases"}</h2><p>{workspace==="atlas"?"Explore normal anatomy with clean scan callouts.":"Solve an imaging case using the same scan viewer."}</p></div><span className="ct-status">{status}</span></header>
   <nav className="ct-workspace-tabs"><button className={workspace==="atlas"?"active":""} onClick={()=>chooseWorkspace("atlas")}>Normal Atlas</button><button className={workspace==="cases"?"active":""} onClick={()=>chooseWorkspace("cases")}>Clinical Cases</button></nav>
