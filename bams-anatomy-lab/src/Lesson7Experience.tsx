@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft, ArrowRight, Check, ChevronDown, ChevronRight, CircleHelp,
   Clock3, Flame, Focus, Home, Layers3, Menu, Pause, Play, RotateCcw,
-  Search, Settings, Sparkles, Tags, Volume2, VolumeX, X, Zap, Eye
+  Search, Settings, Sparkles, Tags, Volume2, VolumeX, X, Zap, Eye, EyeOff, Hand
 } from "lucide-react";
 import { LESSON7_STRUCTURES, ZAnatomyLessonViewer } from "@/components/ZAnatomyLessonViewer";
 
@@ -61,6 +61,11 @@ const ADVANCED: Question[] = [
 ];
 
 const SETS: Record<Level, Question[]> = { Basics: BASIC, Detailed: DETAILED, Advanced: ADVANCED };
+const LEVEL_DESCRIPTIONS: Record<Level, string> = {
+  Basics: "Recognise the main structures and learn the simple facts: segments, position, length and function.",
+  Detailed: "Understand the loops, anatomical relations, mesenteric root, fixation and vascular arrangements.",
+  Advanced: "Connect the full anatomy: crossing sequences, vascular pathways, lymphatic drainage and wall layers.",
+};
 
 const SECTIONS = [
   { title: "General features", summary: "Second part of the small intestine · 5–6 m · absorption", detail: "The jejunum is proximal and the ileum distal. There is no clear anatomical border between them. The jejuno-ileum follows the duodenum at the duodenojejunal angle and ends at the ileocecal valve. It is mobile and occupies the inframesocolic compartment." },
@@ -118,6 +123,8 @@ export default function Lesson7Experience() {
   const [answerRevealed, setAnswerRevealed] = useState(false);
   const [hintLevel, setHintLevel] = useState(0);
   const [showLabels, setShowLabels] = useState(false);
+  const [handMode, setHandMode] = useState(false);
+  const [hiddenStructures, setHiddenStructures] = useState<string[]>([]);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [sound, setSound] = useState(true);
   const [elapsed, setElapsed] = useState(0);
@@ -160,6 +167,7 @@ export default function Lesson7Experience() {
     setElapsed(0);
     setStreak(0);
     setCorrect(0);
+    setHiddenStructures([]);
     setPage("play");
     window.setTimeout(() => inputRef.current?.focus(), 100);
   };
@@ -188,7 +196,7 @@ export default function Lesson7Experience() {
     if (feedback === "correct" || answerRevealed) return;
     if (nextTimer.current !== null) window.clearTimeout(nextTimer.current);
     setFeedback(null);
-    setTyped("");
+    setTyped(question.answer);
     setAnswerRevealed(true);
     setHintLevel(0);
     setStreak(0);
@@ -233,6 +241,13 @@ export default function Lesson7Experience() {
       else markWrong();
     }
   };
+
+  const toggleSelectedVisibility = () => setHiddenStructures((current) =>
+    current.includes(selectedStructure)
+      ? current.filter((id) => id !== selectedStructure)
+      : [...current, selectedStructure]
+  );
+  const selectedIsHidden = hiddenStructures.includes(selectedStructure);
 
   const currentOptions = question.options || [
     question.answer,
@@ -284,8 +299,13 @@ export default function Lesson7Experience() {
 
             <section className="l7-model-stage">
               <div className="l7-model-topline"><span className="l7-load-dot" />{viewerStatus}</div>
-              <button className={showLabels ? "l7-label-toggle active" : "l7-label-toggle"} onClick={() => setShowLabels((value) => !value)} aria-pressed={showLabels}><Tags size={15} />{showLabels ? "Hide names" : "Show names"}</button>
-              <ZAnatomyLessonViewer focusId={selectedStructure} mode="explore" showLabels={showLabels} onPick={handleModelPick} onStatus={setViewerStatus} className="l7-viewer-explore" />
+              <div className="l7-model-tools">
+                <button className={handMode ? "active" : ""} onClick={() => setHandMode((value) => !value)} aria-pressed={handMode}><Hand size={14} />{handMode ? "Hand: move" : "Hand"}</button>
+                <button onClick={toggleSelectedVisibility}><EyeOff size={14} />{selectedIsHidden ? "Show selected" : "Hide selected"}</button>
+                <button onClick={() => setHiddenStructures([])} disabled={hiddenStructures.length === 0}><Eye size={14} />Show all{hiddenStructures.length ? " (" + hiddenStructures.length + ")" : ""}</button>
+                <button className={showLabels ? "active" : ""} onClick={() => setShowLabels((value) => !value)} aria-pressed={showLabels}><Tags size={14} />{showLabels ? "Hide names" : "Show names"}</button>
+              </div>
+              <ZAnatomyLessonViewer focusId={selectedStructure} mode="explore" showLabels={showLabels} handMode={handMode} hiddenIds={hiddenStructures} onPick={handleModelPick} onStatus={setViewerStatus} className="l7-viewer-explore" />
               <div className="l7-model-help">Drag to turn · Scroll to zoom · Select a structure to inspect</div>
             </section>
 
@@ -311,6 +331,7 @@ export default function Lesson7Experience() {
               <div className="l7-depth-tabs">
                 {(["Basics","Detailed","Advanced"] as Level[]).map((value) => <button className={level === value ? "active" : ""} key={value} onClick={() => setLevel(value)}>{value}</button>)}
               </div>
+              <p className="l7-depth-description">{LEVEL_DESCRIPTIONS[level]}</p>
             </div>
             <div className="l7-practice-panel">
               <div className="l7-practice-title"><strong>Try it yourself</strong><span>3 ways to learn</span></div>
@@ -332,22 +353,23 @@ export default function Lesson7Experience() {
           </header>
           <div className="l7-play-progress"><span style={{ width: ((questionIndex + (feedback === "correct" ? 1 : 0)) / questions.length * 100) + "%" }} /></div>
           <div className="l7-play-model">
-            <ZAnatomyLessonViewer focusId={practiceTarget} mode={viewerMode} onPick={handleModelPick} onStatus={setViewerStatus} className="l7-viewer-play" />
-            <div className="l7-play-model-hint">Drag to turn · Scroll to zoom</div>
+            <ZAnatomyLessonViewer focusId={practiceTarget} mode={viewerMode} handMode={handMode} onPick={handleModelPick} onStatus={setViewerStatus} className="l7-viewer-play" />
+            <button className={handMode ? "l7-play-hand active" : "l7-play-hand"} onClick={() => setHandMode((value) => !value)}><Hand size={14} />{handMode ? "Hand: move" : "Hand"}</button>
+            <div className="l7-play-model-hint">{handMode ? "Drag to move the view · Scroll to zoom · Right-drag to rotate" : "Drag to rotate · Scroll to zoom · Select a structure"}</div>
           </div>
           <section className="l7-answer-area">
             <div className="l7-question-context">{question.context}</div>
             <div className="l7-question-prompt">{mode === "type" ? question.prompt : mode === "find" ? "Find the " + question.answer : question.targetId ? "Which structure is highlighted?" : question.prompt}</div>
             {mode === "type" && (
               <form className="l7-type-form" onSubmit={checkTyped}>
-                <input ref={inputRef} value={typed} onChange={(e) => { setTyped(e.target.value); if (feedback === "wrong") setFeedback(null); }} placeholder="Type the anatomical name" autoComplete="off" autoCapitalize="none" spellCheck={false} disabled={feedback === "correct" || answerRevealed} />
-                <button type="submit" disabled={!typed.trim() || feedback === "correct" || answerRevealed} aria-label="Check answer"><ArrowRight size={18} /></button>
+                <input ref={inputRef} value={typed} onChange={(e) => { setTyped(e.target.value); if (feedback === "wrong") setFeedback(null); }} placeholder="Type the anatomical name" autoComplete="off" autoCapitalize="none" spellCheck={false} disabled={feedback === "correct"} />
+                <button type="submit" disabled={!typed.trim() || feedback === "correct"} aria-label="Check answer"><ArrowRight size={18} /></button>
               </form>
             )}
             {mode === "choose" && <div className="l7-choice-list">{(question.options || currentOptions).slice(0, 4).map((option, index) => <button key={option} onClick={() => chooseAnswer(option)} disabled={feedback === "correct" || answerRevealed}><span className="l7-choice-letter">{String.fromCharCode(65 + index)}</span><span>{option}</span></button>)}</div>}
             {mode === "find" && <div className="l7-find-line"><Focus size={16} /><span>Click the requested structure in the floating model.</span></div>}
             {feedback && <div className={feedback === "correct" ? "l7-feedback good" : "l7-feedback bad"}>{feedback === "correct" ? <Check size={16} /> : <X size={16} />}<div><strong>{feedback === "correct" ? "Correct!" : "Not quite. Try again."}</strong>{feedback === "correct" && <p>{question.explanation}</p>}</div></div>}
-            {answerRevealed && <div className="l7-feedback revealed-answer"><Eye size={18} /><div><strong>Answer: {question.answer}</strong><p>{question.explanation}</p><small>This question was revealed, not counted as a correct answer.</small></div></div>}
+            {answerRevealed && <div className="l7-feedback revealed-answer"><Eye size={18} /><div><strong>Answer revealed</strong><p>{question.explanation}</p><small>Shown in the answer field above · not counted as correct.</small></div></div>}
             {hintLevel > 0 && <div className="l7-hint"><CircleHelp size={16} /><div className="l7-hint-copy">{hintLevel === 1 ? <><strong>Clue</strong><span>{question.hint}</span></> : <><strong>Letter clue</strong><span className="l7-letter-pattern">{letterPattern(question.answer, hintLevel - 1)}</span><small>Underscores show the letters still hidden.</small></>}</div></div>}
             <div className="l7-answer-bottom"><span>{questionIndex + 1} / {questions.length}</span><div className="l7-bottom-actions">{!answerRevealed && feedback !== "correct" ? <><button className="l7-hint-button" onClick={advanceHint}><CircleHelp size={16} />{hintLabel}{hintLevel > 0 && <small>{hintLevel}/5</small>}</button><button className="l7-show-answer" onClick={revealAnswer}><Eye size={16} />Show answer</button><button onClick={moveNext}>Skip <ArrowRight size={15} /></button></> : answerRevealed ? <button className="l7-continue-answer" onClick={moveNext}>Continue <ArrowRight size={15} /></button> : <span className="l7-next-auto">Next structure…</span>}</div></div>
             <div className="l7-bottom-progress"><span style={{ width: ((questionIndex + 1) / questions.length * 100) + "%" }} /></div>
