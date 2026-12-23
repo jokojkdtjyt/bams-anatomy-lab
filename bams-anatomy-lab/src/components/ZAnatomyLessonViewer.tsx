@@ -1,0 +1,379 @@
+import { useEffect, useRef } from "react";
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+export type LessonStructure = {
+  id: string;
+  label: string;
+  model: "visceral" | "cardiovascular";
+  aliases: string[];
+  group: string;
+  description: string;
+};
+
+export const LESSON7_STRUCTURES: LessonStructure[] = [
+  { id: "jejunum", label: "Jejunum", model: "visceral", aliases: ["Jejunum"], group: "Jejuno-ileum", description: "Proximal part of the jejuno-ileum, following the duodenojejunal angle." },
+  { id: "duodenum", label: "Duodenum", model: "visceral", aliases: ["Duodenum"], group: "Neighbouring structures", description: "The fixed first part of the small intestine, ending at the duodenojejunal angle." },
+  { id: "pancreas", label: "Pancreas", model: "visceral", aliases: ["Pancreas"], group: "Mesenteric root relations", description: "The root of the mesentery crosses the region of the uncinate process." },
+  { id: "greater-omentum", label: "Greater omentum", model: "visceral", aliases: ["Greater omentum"], group: "Peritoneal relations", description: "An anterior relation of the jejuno-ileum." },
+  { id: "transverse-colon", label: "Transverse colon", model: "visceral", aliases: ["Transverse colon"], group: "Peritoneal relations", description: "Superior relation of the jejuno-ileum, with its mesocolon." },
+  { id: "ascending-colon", label: "Ascending colon", model: "visceral", aliases: ["Ascending colon"], group: "Peritoneal relations", description: "Right-sided relation of the jejuno-ileum." },
+  { id: "descending-colon", label: "Descending colon", model: "visceral", aliases: ["Descending colon"], group: "Peritoneal relations", description: "Left-sided relation of the jejuno-ileum." },
+  { id: "sigmoid-colon", label: "Sigmoid colon", model: "visceral", aliases: ["Sigmoid colon"], group: "Peritoneal relations", description: "Inferior relation, with the pelvic organs." },
+  { id: "aorta", label: "Abdominal aorta", model: "cardiovascular", aliases: ["Abdominal aorta"], group: "Posterior relations", description: "A major retroperitoneal structure posterior to the jejuno-ileum." },
+  { id: "ivc", label: "Inferior vena cava", model: "cardiovascular", aliases: ["Inferior vena cava (abdominal part)", "Inferior vena cava"], group: "Mesenteric root relations", description: "Crossed by the root of the mesentery, posterior to the duodenum." },
+  { id: "right-ureter", label: "Right ureter", model: "visceral", aliases: ["Ureter.r", "Right ureter"], group: "Mesenteric root relations", description: "One of the retroperitoneal structures crossed by the mesenteric root." },
+  { id: "sma", label: "Superior mesenteric artery", model: "cardiovascular", aliases: ["Superior mesenteric artery"], group: "Vascularisation", description: "Main arterial supply of the jejuno-ileum; its intestinal branches form arcades." },
+  { id: "smv", label: "Superior mesenteric vein", model: "cardiovascular", aliases: ["Superior mesenteric vein"], group: "Vascularisation", description: "Venous drainage follows the arterial arrangement toward the portal system." },
+  { id: "portal-vein", label: "Hepatic portal vein", model: "cardiovascular", aliases: ["Hepatic portal vein"], group: "Vascularisation", description: "Receives venous blood from the mesenteric drainage." },
+  { id: "ileal-branch", label: "Ileal branch of ileocolic artery", model: "cardiovascular", aliases: ["Ileal branch of ileocolic artery"], group: "Vascularisation", description: "A terminal ileal arterial branch represented in the source model." },
+  { id: "right-gonadal-artery", label: "Right testicular artery", model: "cardiovascular", aliases: ["Right testicular artery.r", "Right testicular artery"], group: "Mesenteric root relations", description: "Male anatomical model representation of the right gonadal artery." },
+  { id: "right-gonadal-vein", label: "Right testicular vein", model: "cardiovascular", aliases: ["Right testicular vein"], group: "Mesenteric root relations", description: "Male anatomical model representation of the right gonadal vein." },
+];
+
+type Props = {
+  focusId?: string | null;
+  mode?: "explore" | "type" | "find" | "choose";
+  onPick?: (id: string) => void;
+  onStatus?: (status: string) => void;
+  className?: string;
+};
+
+function normalize(value: string) {
+  return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
+}
+
+export function ZAnatomyLessonViewer({
+  focusId = null,
+  mode = "explore",
+  onPick,
+  onStatus,
+  className = "",
+}: Props) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const engineRef = useRef<{
+    scene: THREE.Scene;
+    camera: THREE.PerspectiveCamera;
+    controls: OrbitControls;
+    renderer: THREE.WebGLRenderer;
+    objectMap: Map<string, THREE.Object3D>;
+    meshes: THREE.Mesh[];
+    frame: (id: string | null) => void;
+  } | null>(null);
+  const pickRef = useRef(onPick);
+  const modeRef = useRef(mode);
+  const statusRef = useRef(onStatus);
+
+  useEffect(() => { pickRef.current = onPick; }, [onPick]);
+  useEffect(() => { modeRef.current = mode; }, [mode]);
+  useEffect(() => { statusRef.current = onStatus; }, [onStatus]);
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    let disposed = false;
+    let raf = 0;
+    const scene = new THREE.Scene();
+    scene.background = null;
+    const camera = new THREE.PerspectiveCamera(33, 1, 0.01, 100);
+    camera.position.set(0, 0.5, 3.2);
+
+    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
+    renderer.setClearColor(0xffffff, 0);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    renderer.domElement.className = "z-anatomy-canvas";
+    renderer.domElement.style.display = "block";
+    renderer.domElement.style.width = "100%";
+    renderer.domElement.style.height = "100%";
+    renderer.domElement.style.background = "transparent";
+    host.appendChild(renderer.domElement);
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x98a1ad, 2.0));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.6);
+    keyLight.position.set(-3, 5, 6);
+    scene.add(keyLight);
+    const fillLight = new THREE.DirectionalLight(0xdde7f2, 1.0);
+    fillLight.position.set(4, 1, -4);
+    scene.add(fillLight);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.075;
+    controls.enablePan = false;
+    controls.minDistance = 0.08;
+    controls.maxDistance = 8;
+    controls.rotateSpeed = 0.62;
+    controls.zoomSpeed = 0.75;
+
+    const modelRoot = new THREE.Group();
+    scene.add(modelRoot);
+    const objectMap = new Map<string, THREE.Object3D>();
+    const meshes: THREE.Mesh[] = [];
+    const structureByName = new Map<string, string>();
+    LESSON7_STRUCTURES.forEach((item) => item.aliases.forEach((alias) => structureByName.set(normalize(alias), item.id)));
+    const loader = new GLTFLoader();
+
+    let cameraTween: {
+      start: number;
+      duration: number;
+      fromPosition: THREE.Vector3;
+      toPosition: THREE.Vector3;
+      fromTarget: THREE.Vector3;
+      toTarget: THREE.Vector3;
+    } | null = null;
+
+    const styleMeshes = (target: string | null) => {
+      for (const mesh of meshes) {
+        const id = mesh.userData.structureId as string | undefined;
+        const isTarget = Boolean(target && id === target);
+        const isKnown = Boolean(id);
+        const originals = mesh.userData.lessonMaterials as THREE.Material[] | undefined;
+        if (!originals) continue;
+        const currentMaterials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        currentMaterials.forEach((material, index) => {
+          const original = originals[index] as THREE.MeshStandardMaterial | undefined;
+          const mat = material as THREE.MeshStandardMaterial;
+          if (!original || !mat.color) return;
+          if (modeRef.current === "explore") {
+            mat.color.copy(original.color);
+            mat.opacity = 0.92;
+            mat.transparent = false;
+            mat.emissive.set(0x000000);
+          } else if (modeRef.current === "find") {
+            mat.color.set(isKnown ? 0xb8bec7 : 0xd4d8df);
+            mat.opacity = isKnown ? 0.78 : 0.1;
+            mat.transparent = !isKnown;
+            mat.emissive.set(0x000000);
+          } else if (isTarget) {
+            mat.color.set(0xf2a72e);
+            mat.opacity = 1;
+            mat.transparent = false;
+            mat.emissive.set(0x8a4a08);
+            mat.emissiveIntensity = 0.28;
+          } else {
+            mat.color.set(0xb6bec8);
+            mat.opacity = isKnown ? 0.19 : 0.05;
+            mat.transparent = true;
+            mat.emissive.set(0x000000);
+          }
+          mat.depthWrite = mat.opacity > 0.7;
+          mat.needsUpdate = true;
+        });
+      }
+    };
+
+    const frame = (id: string | null) => {
+      const targetObject = id ? objectMap.get(id) : null;
+      const bounds = targetObject
+        ? new THREE.Box3().setFromObject(targetObject)
+        : new THREE.Box3().setFromObject(modelRoot);
+      if (bounds.isEmpty()) return;
+      const center = bounds.getCenter(new THREE.Vector3());
+      const size = bounds.getSize(new THREE.Vector3());
+      const maxDimension = Math.max(size.x, size.y, size.z, 0.04);
+      const viewDirection = camera.position.clone().sub(controls.target).normalize();
+      if (viewDirection.lengthSq() < 0.001) viewDirection.set(0, 0, 1);
+      const distance = Math.max(maxDimension * (id ? 2.25 : 2.05), id ? 0.34 : 0.9);
+      const toPosition = center.clone().add(viewDirection.multiplyScalar(distance));
+      cameraTween = {
+        start: performance.now(),
+        duration: 850,
+        fromPosition: camera.position.clone(),
+        toPosition,
+        fromTarget: controls.target.clone(),
+        toTarget: center,
+      };
+    };
+
+    const resize = () => {
+      if (!host || disposed) return;
+      const width = Math.max(1, host.clientWidth);
+      const height = Math.max(1, host.clientHeight);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height, false);
+    };
+    const resizeObserver = new ResizeObserver(resize);
+    resizeObserver.observe(host);
+    resize();
+
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let pointerDown: { x: number; y: number } | null = null;
+    const onPointerDown = (event: PointerEvent) => {
+      pointerDown = { x: event.clientX, y: event.clientY };
+    };
+    const onPointerUp = (event: PointerEvent) => {
+      if (!pointerDown || Math.hypot(event.clientX - pointerDown.x, event.clientY - pointerDown.y) > 5) {
+        pointerDown = null;
+        return;
+      }
+      pointerDown = null;
+      if (modeRef.current === "type") return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(meshes, true);
+      const hit = hits.find((entry) => entry.object.visible && entry.object.userData.structureId);
+      if (hit?.object.userData.structureId) pickRef.current?.(String(hit.object.userData.structureId));
+    };
+    renderer.domElement.addEventListener("pointerdown", onPointerDown);
+    renderer.domElement.addEventListener("pointerup", onPointerUp);
+
+    const animate = () => {
+      if (disposed) return;
+      raf = requestAnimationFrame(animate);
+      if (cameraTween) {
+        const t = Math.min(1, (performance.now() - cameraTween.start) / cameraTween.duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        camera.position.lerpVectors(cameraTween.fromPosition, cameraTween.toPosition, eased);
+        controls.target.lerpVectors(cameraTween.fromTarget, cameraTween.toTarget, eased);
+        if (t >= 1) cameraTween = null;
+      }
+      controls.update();
+      renderer.render(scene, camera);
+    };
+    animate();
+
+    const loadModels = async () => {
+      try {
+        statusRef.current?.("Loading visceral anatomy…");
+        const visceral = await loader.loadAsync("/models/08_visceral.glb");
+        if (disposed) return;
+        const cardiovascular = await loader.loadAsync("/models/05_cardiovascular.glb");
+        if (disposed) return;
+        const scenes = [
+          { name: "visceral", scene: visceral.scene },
+          { name: "cardiovascular", scene: cardiovascular.scene },
+        ];
+        for (const entry of scenes) {
+          entry.scene.traverse((object) => {
+            const id = structureByName.get(normalize(object.name));
+            if (id && !objectMap.has(id)) {
+              object.userData.structureId = id;
+              objectMap.set(id, object);
+            }
+            if ((object as THREE.Mesh).isMesh) {
+              const mesh = object as THREE.Mesh;
+              mesh.visible = false;
+              mesh.castShadow = true;
+              mesh.frustumCulled = true;
+              const sourceMaterials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+              mesh.userData.lessonMaterials = sourceMaterials.map((material) => material.clone());
+              mesh.material = sourceMaterials.map((material) => material.clone());
+              meshes.push(mesh);
+            }
+          });
+          modelRoot.add(entry.scene);
+        }
+
+        for (const item of LESSON7_STRUCTURES) {
+          const root = objectMap.get(item.id);
+          if (!root) continue;
+          root.traverse((object) => {
+            const mesh = object as THREE.Mesh;
+            if (!mesh.isMesh) return;
+            mesh.visible = true;
+            mesh.userData.structureId = item.id;
+          });
+        }
+
+        // Keep the scene focused on structures actually used in Lesson 7.
+        const visibleNames = new Set(LESSON7_STRUCTURES.map((item) => item.id));
+        for (const mesh of meshes) {
+          if (!mesh.userData.structureId || !visibleNames.has(String(mesh.userData.structureId))) mesh.visible = false;
+        }
+
+        const bounds = new THREE.Box3().setFromObject(modelRoot);
+        if (!bounds.isEmpty()) {
+          const center = bounds.getCenter(new THREE.Vector3());
+          modelRoot.position.sub(center);
+          modelRoot.updateMatrixWorld(true);
+          const centeredBounds = new THREE.Box3().setFromObject(modelRoot);
+          const overallSize = centeredBounds.getSize(new THREE.Vector3());
+          controls.target.set(0, 0, 0);
+          camera.position.set(0, overallSize.y * 0.1, Math.max(overallSize.length() * 1.2, 1.0));
+          camera.near = Math.max(overallSize.length() / 1000, 0.001);
+          camera.far = Math.max(overallSize.length() * 20, 20);
+          camera.updateProjectionMatrix();
+        }
+        styleMeshes(focusId);
+        if (focusId) frame(focusId);
+        statusRef.current?.(objectMap.size ? "Ready" : "Model loaded; checking structure names…");
+      } catch (error) {
+        console.error("Z-Anatomy model load failed", error);
+        statusRef.current?.("Model could not be loaded");
+      }
+    };
+    void loadModels();
+
+    engineRef.current = { scene, camera, controls, renderer, objectMap, meshes, frame };
+
+    return () => {
+      disposed = true;
+      cancelAnimationFrame(raf);
+      resizeObserver.disconnect();
+      renderer.domElement.removeEventListener("pointerdown", onPointerDown);
+      renderer.domElement.removeEventListener("pointerup", onPointerUp);
+      controls.dispose();
+      scene.traverse((object) => {
+        const mesh = object as THREE.Mesh;
+        if (mesh.isMesh) {
+          mesh.geometry.dispose();
+          const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+          materials.forEach((material) => material.dispose());
+        }
+      });
+      renderer.dispose();
+      renderer.domElement.remove();
+      engineRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    for (const mesh of engine.meshes) {
+      const id = mesh.userData.structureId as string | undefined;
+      if (!id) continue;
+      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      materials.forEach((material) => {
+        const mat = material as THREE.MeshStandardMaterial;
+        const isTarget = Boolean(focusId && id === focusId);
+        if (mode === "explore") {
+          const original = (mesh.userData.lessonMaterials as THREE.MeshStandardMaterial[] | undefined)?.[materials.indexOf(material)];
+          if (original?.color) mat.color.copy(original.color);
+          mat.opacity = 0.92;
+          mat.transparent = false;
+          mat.emissive.set(0x000000);
+        } else if (mode === "find") {
+          mat.color.set(0xb8bec7);
+          mat.opacity = 0.78;
+          mat.transparent = false;
+          mat.emissive.set(0x000000);
+        } else if (isTarget) {
+          mat.color.set(0xf2a72e);
+          mat.opacity = 1;
+          mat.transparent = false;
+          mat.emissive.set(0x8a4a08);
+          mat.emissiveIntensity = 0.28;
+        } else {
+          mat.color.set(0xb6bec8);
+          mat.opacity = 0.19;
+          mat.transparent = true;
+          mat.emissive.set(0x000000);
+        }
+        mat.depthWrite = mat.opacity > 0.7;
+        mat.needsUpdate = true;
+      });
+    }
+    if (focusId && mode !== "explore") engine.frame(focusId);
+  }, [focusId, mode]);
+
+  return <div ref={hostRef} className={"z-anatomy-viewport " + className} aria-label="Interactive Lesson 7 anatomical model" />;
+}
