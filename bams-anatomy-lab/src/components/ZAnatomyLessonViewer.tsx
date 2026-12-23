@@ -245,9 +245,9 @@ export function ZAnatomyLessonViewer({
     const loadModels = async () => {
       try {
         statusRef.current?.("Loading visceral anatomy…");
-        const visceral = await loader.loadAsync("/models/08_visceral.glb");
+        const visceral = await loader.loadAsync(import.meta.env.BASE_URL + "models/08_visceral.glb");
         if (disposed) return;
-        const cardiovascular = await loader.loadAsync("/models/05_cardiovascular.glb");
+        const cardiovascular = await loader.loadAsync(import.meta.env.BASE_URL + "models/05_cardiovascular.glb");
         if (disposed) return;
         const scenes = [
           { name: "visceral", scene: visceral.scene },
