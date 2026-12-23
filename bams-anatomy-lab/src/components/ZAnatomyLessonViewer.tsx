@@ -41,7 +41,14 @@ type Props = {
 };
 
 function normalize(value: string) {
-  return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
+  return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\\.\\d{3,}$/g, "").replace(/[^a-z0-9]+/g, " ").trim().replace(/\\s+/g, " ");
+}
+
+function nodeNames(object: THREE.Object3D): string[] {
+  const userData = object.userData as Record<string, unknown>;
+  const extras = userData.extras && typeof userData.extras === "object" ? userData.extras as Record<string, unknown> : {};
+  return [object.name, userData.name, userData.originalName, userData.objectName, extras.name, extras.originalName]
+    .filter((value): value is string => typeof value === "string" && value.trim().length > 0);
 }
 
 export function ZAnatomyLessonViewer({
@@ -115,6 +122,7 @@ export function ZAnatomyLessonViewer({
     scene.add(modelRoot);
     const objectMap = new Map<string, THREE.Object3D>();
     const meshes: THREE.Mesh[] = [];
+    const visceralMeshes: THREE.Mesh[] = [];
     const structureByName = new Map<string, string>();
     LESSON7_STRUCTURES.forEach((item) => item.aliases.forEach((alias) => structureByName.set(normalize(alias), item.id)));
     const loader = new GLTFLoader();
@@ -244,10 +252,19 @@ export function ZAnatomyLessonViewer({
 
     const loadModels = async () => {
       try {
-        statusRef.current?.("Loading visceral anatomy…");
-        const visceral = await loader.loadAsync(import.meta.env.BASE_URL + "models/08_visceral.glb");
+        const loadGlb = async (file: string) => {
+          const baseUrl = new URL(import.meta.env.BASE_URL, window.location.href);
+          const assetUrl = new URL("models/" + file, baseUrl);
+          statusRef.current?.("Loading " + file.replace(".glb", "").replaceAll("_", " ") + "…");
+          const response = await fetch(assetUrl.href, { cache: "force-cache" });
+          if (!response.ok) throw new Error("Model request failed (" + response.status + "): " + assetUrl.pathname);
+          const buffer = await response.arrayBuffer();
+          if (buffer.byteLength < 20) throw new Error("Model file is empty: " + assetUrl.pathname);
+          return loader.parseAsync(buffer, assetUrl.href.slice(0, assetUrl.href.lastIndexOf("/") + 1));
+        };
+        const visceral = await loadGlb("08_visceral.glb");
         if (disposed) return;
-        const cardiovascular = await loader.loadAsync(import.meta.env.BASE_URL + "models/05_cardiovascular.glb");
+        const cardiovascular = await loadGlb("05_cardiovascular.glb");
         if (disposed) return;
         const scenes = [
           { name: "visceral", scene: visceral.scene },
@@ -255,7 +272,8 @@ export function ZAnatomyLessonViewer({
         ];
         for (const entry of scenes) {
           entry.scene.traverse((object) => {
-            const id = structureByName.get(normalize(object.name));
+            const names = nodeNames(object);
+            const id = names.map((name) => structureByName.get(normalize(name))).find((value): value is string => Boolean(value));
             if (id && !objectMap.has(id)) {
               object.userData.structureId = id;
               objectMap.set(id, object);
@@ -269,6 +287,7 @@ export function ZAnatomyLessonViewer({
               mesh.userData.lessonMaterials = sourceMaterials.map((material) => material.clone());
               mesh.material = sourceMaterials.map((material) => material.clone());
               meshes.push(mesh);
+              if (entry.name === "visceral") visceralMeshes.push(mesh);
             }
           });
           modelRoot.add(entry.scene);
@@ -285,13 +304,23 @@ export function ZAnatomyLessonViewer({
           });
         }
 
-        // Keep the scene focused on structures actually used in Lesson 7.
+        // Keep the scene focused on Lesson 7 when names map correctly. If the
+        // upstream GLB has a different node-name variant, show the visceral
+        // scene rather than leaving students with an empty canvas.
         const visibleNames = new Set(LESSON7_STRUCTURES.map((item) => item.id));
         for (const mesh of meshes) {
           if (!mesh.userData.structureId || !visibleNames.has(String(mesh.userData.structureId))) mesh.visible = false;
         }
+        const mappingFallback = objectMap.size < 8;
+        if (mappingFallback) {
+          for (const mesh of visceralMeshes) mesh.visible = true;
+        }
 
-        const bounds = new THREE.Box3().setFromObject(modelRoot);
+        const visibleBounds = new THREE.Box3();
+        for (const mesh of meshes) {
+          if (mesh.visible) visibleBounds.expandByObject(mesh);
+        }
+        const bounds = visibleBounds.isEmpty() ? new THREE.Box3().setFromObject(modelRoot) : visibleBounds;
         if (!bounds.isEmpty()) {
           const center = bounds.getCenter(new THREE.Vector3());
           modelRoot.position.sub(center);
@@ -306,10 +335,13 @@ export function ZAnatomyLessonViewer({
         }
         styleMeshes(focusRef.current);
         if (focusRef.current) frame(focusRef.current);
-        statusRef.current?.("Ready · " + objectMap.size + "/" + LESSON7_STRUCTURES.length + " course structures mapped");
+        statusRef.current?.(mappingFallback
+          ? "Model loaded · " + objectMap.size + "/" + LESSON7_STRUCTURES.length + " names mapped; showing visceral anatomy"
+          : "3D anatomy ready · " + objectMap.size + "/" + LESSON7_STRUCTURES.length + " Lesson 7 structures mapped");
       } catch (error) {
         console.error("Z-Anatomy model load failed", error);
-        statusRef.current?.("Model could not be loaded");
+        const message = error instanceof Error ? error.message : String(error);
+        statusRef.current?.("3D load error · " + message.slice(0, 110));
       }
     };
     void loadModels();
