@@ -39,6 +39,8 @@ type Props = {
   onPick?: (id: string) => void;
   onStatus?: (status: string) => void;
   showLabels?: boolean;
+  handMode?: boolean;
+  hiddenIds?: string[];
   className?: string;
 };
 
@@ -59,6 +61,8 @@ export function ZAnatomyLessonViewer({
   onPick,
   onStatus,
   showLabels = false,
+  handMode = false,
+  hiddenIds = [],
   className = "",
 }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -78,12 +82,14 @@ export function ZAnatomyLessonViewer({
   const focusRef = useRef(focusId);
   const statusRef = useRef(onStatus);
   const labelsRef = useRef(showLabels);
+  const hiddenIdsRef = useRef(hiddenIds);
 
   useEffect(() => { pickRef.current = onPick; }, [onPick]);
   useEffect(() => { modeRef.current = mode; }, [mode]);
   useEffect(() => { focusRef.current = focusId; }, [focusId]);
   useEffect(() => { statusRef.current = onStatus; }, [onStatus]);
   useEffect(() => { labelsRef.current = showLabels; }, [showLabels]);
+  useEffect(() => { hiddenIdsRef.current = hiddenIds; }, [hiddenIds]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -128,7 +134,11 @@ export function ZAnatomyLessonViewer({
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.075;
-    controls.enablePan = false;
+    controls.enablePan = handMode;
+    controls.mouseButtons.LEFT = handMode ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+    controls.mouseButtons.RIGHT = handMode ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
+    controls.touches.ONE = handMode ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE;
+    controls.touches.TWO = THREE.TOUCH.DOLLY_ROTATE;
     controls.minDistance = 0.08;
     controls.maxDistance = 8;
     controls.rotateSpeed = 0.62;
@@ -385,7 +395,8 @@ export function ZAnatomyLessonViewer({
           element.title = item.description;
           const label = new CSS2DObject(element);
           label.position.copy(anchor);
-          label.visible = labelsRef.current;
+          label.userData.structureId = item.id;
+          label.visible = labelsRef.current && !hiddenIdsRef.current.includes(item.id);
           modelRoot.add(label);
           labels.push(label);
         }
@@ -470,10 +481,27 @@ export function ZAnatomyLessonViewer({
   useEffect(() => {
     const engine = engineRef.current;
     if (!engine) return;
-    engine.labels.forEach((label) => {
-      label.visible = showLabels && mode === "explore";
-    });
-  }, [showLabels, mode]);
+    engine.controls.enablePan = handMode;
+    engine.controls.mouseButtons.LEFT = handMode ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+    engine.controls.mouseButtons.RIGHT = handMode ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
+    engine.controls.touches.ONE = handMode ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE;
+    engine.controls.touches.TWO = THREE.TOUCH.DOLLY_ROTATE;
+    engine.controls.update();
+  }, [handMode]);
 
-  return <div ref={hostRef} className={"z-anatomy-viewport " + className} aria-label="Interactive Lesson 7 anatomical model" />;
+  useEffect(() => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    const hidden = new Set(hiddenIds);
+    engine.meshes.forEach((mesh) => {
+      const id = mesh.userData.structureId as string | undefined;
+      if (id) mesh.visible = !hidden.has(id);
+    });
+    engine.labels.forEach((label) => {
+      const id = label.userData.structureId as string | undefined;
+      label.visible = showLabels && mode === "explore" && (!id || !hidden.has(id));
+    });
+  }, [hiddenIds, showLabels, mode]);
+
+  return <div ref={hostRef} className={"z-anatomy-viewport " + (handMode ? "hand-navigation " : "") + className} aria-label="Interactive Lesson 7 anatomical model" />;
 }
