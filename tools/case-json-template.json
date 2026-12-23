@@ -1,0 +1,29 @@
+{
+  "id": "case-example-001",
+  "title": "Clinical CT case",
+  "age": 54,
+  "sex": "Adult",
+  "complaint": "Add the presenting complaint",
+  "vitals": "Add relevant vital signs",
+  "labs": "Add relevant laboratory results",
+  "diagnosis": "Hidden until the learner reveals findings",
+  "findings": [
+    "Describe the key imaging finding"
+  ],
+  "lesions": [
+    {
+      "label": "Key finding",
+      "slice": 184,
+      "x": 0.52,
+      "y": 0.43
+    }
+  ],
+  "teachingPoints": [
+    "Explain the imaging sign",
+    "Explain the clinical significance"
+  ],
+  "differential": [
+    "Differential diagnosis one",
+    "Differential diagnosis two"
+  ]
+}
