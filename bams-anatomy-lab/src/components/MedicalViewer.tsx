@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { MutableRefObject } from "react";
 import NiiVue from "@niivue/niivue";
 
@@ -13,6 +13,7 @@ type Props = {
 /** Shared NiiVue rendering surface used by both Atlas and Clinical Case layouts. */
 export default function MedicalViewer({ scanFile, viewerRef, onSliceChange, onIdentified, onStatus }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [ready, setReady] = useState(false);
   const callbacks = useRef({ onSliceChange, onIdentified, onStatus });
   useEffect(() => { callbacks.current = { onSliceChange, onIdentified, onStatus }; }, [onSliceChange, onIdentified, onStatus]);
 
@@ -26,7 +27,7 @@ export default function MedicalViewer({ scanFile, viewerRef, onSliceChange, onId
     viewerRef.current = nv;
     let alive = true;
     void nv.attachToCanvas(canvas)
-      .then(() => { if (alive) callbacks.current.onStatus?.("Viewer ready · choose a scan"); })
+      .then(() => { if (alive) { setReady(true); callbacks.current.onStatus?.("Viewer ready · choose a scan"); } })
       .catch((e: unknown) => callbacks.current.onStatus?.(e instanceof Error ? e.message : "Viewer initialisation failed"));
     const onLocation = (event: Event) => {
       const d = (event as CustomEvent).detail;
@@ -47,11 +48,11 @@ export default function MedicalViewer({ scanFile, viewerRef, onSliceChange, onId
 
   useEffect(() => {
     const nv = viewerRef.current;
-    if (!nv || !scanFile) return;
+    if (!nv || !ready || !scanFile) return;
     void nv.loadVolumes([{ url: scanFile, name: scanFile.name, colormap: "gray", calMin: -160, calMax: 240 }])
       .then(() => callbacks.current.onStatus?.("Clean CT loaded"))
       .catch((e: unknown) => callbacks.current.onStatus?.(e instanceof Error ? e.message : "Could not load scan"));
-  }, [scanFile, viewerRef]);
+  }, [scanFile, viewerRef, ready]);
 
   return <canvas ref={canvasRef} className="ct-canvas" aria-label="Interactive medical scan viewer" />;
 }
