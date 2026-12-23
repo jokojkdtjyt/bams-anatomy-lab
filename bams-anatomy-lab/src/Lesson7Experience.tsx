@@ -254,6 +254,7 @@ export default function Lesson7Experience() {
           <aside className="l7-sidebar">
             <div className="l7-sidebar-heading"><span>YOUR COURSE</span><strong>Digestive anatomy</strong><small>Second year · Anatomy</small></div>
             <label className="l7-search"><Search size={14} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find a structure" /></label>
+            {search.trim() && <div className="l7-search-results">{filteredStructures.map((item) => <button key={item.id} onClick={() => { setSelectedStructure(item.id); setSearch(""); }}>{item.label}<small>{item.group}</small></button>)}</div>}
             <div className="l7-course-tree">
               <div className="l7-tree-title"><span>UNIT 04</span><span>SMALL INTESTINE</span></div>
               <div className="l7-current-lesson"><span className="l7-lesson-index">07</span><div><strong>Jejuno-ileum</strong><small>& mesentery</small></div><span className="l7-current-dot" /></div>
@@ -346,7 +347,7 @@ export default function Lesson7Experience() {
                 <button type="submit" disabled={!typed.trim() || feedback === "correct" || answerRevealed} aria-label="Check answer"><ArrowRight size={18} /></button>
               </form>
             )}
-            {mode === "choose" && <div className="l7-choice-list">{(question.options || currentOptions).slice(0, 4).map((option) => <button key={option} onClick={() => chooseAnswer(option)} disabled={feedback === "correct" || answerRevealed}>{option}</button>)}</div>}
+            {mode === "choose" && <div className="l7-choice-list">{(question.options || currentOptions).slice(0, 4).map((option, index) => <button key={option} onClick={() => chooseAnswer(option)} disabled={feedback === "correct" || answerRevealed}><span className="l7-choice-letter">{String.fromCharCode(65 + index)}</span><span>{option}</span></button>)}</div>}
             {mode === "find" && <div className="l7-find-line"><Focus size={16} /><span>Click the requested structure in the floating model.</span></div>}
             {feedback && <div className={feedback === "correct" ? "l7-feedback good" : "l7-feedback bad"}>{feedback === "correct" ? <Check size={16} /> : <X size={16} />}<div><strong>{feedback === "correct" ? "Correct!" : "Not quite. Try again."}</strong>{feedback === "correct" && <p>{question.explanation}</p>}</div></div>}
             {answerRevealed && <div className="l7-feedback revealed-answer"><Eye size={18} /><div><strong>Answer: {question.answer}</strong><p>{question.explanation}</p><small>This question was revealed, not counted as a correct answer.</small></div></div>}
