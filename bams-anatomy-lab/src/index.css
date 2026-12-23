@@ -647,3 +647,272 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(76,139,208,.
   .tray-footer > span { max-width: 65%; line-height: 1.4; }
   .practice-metrics { gap: 7px; }
 }
+
+
+/* AnatoMax-style play surface: one uninterrupted page, not nested cards. */
+.practice-screen {
+  position: relative;
+  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
+  background: #f7f8fa;
+  display: grid;
+  grid-template-rows: 54px minmax(0,1fr);
+}
+.practice-header {
+  height: 54px;
+  min-height: 54px;
+  padding: 0 28px;
+  border: 0;
+  background: transparent;
+  grid-template-columns: 1fr auto 1fr;
+}
+.back-button {
+  color: #647184;
+  padding: 5px 0;
+}
+.practice-session-title {
+  justify-self: start;
+  margin-left: 22px;
+}
+.practice-session-title strong { color: #465469; font-size: 10px; }
+.practice-session-title small { color: #939dab; font-size: 8px; }
+.practice-metrics { gap: 19px; }
+.practice-metrics > span {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: #8792a2;
+  font-size: 9px;
+}
+.practice-metrics > span svg { color: #dd9b42; }
+.practice-metrics .xp-chip { color: #b77a2d; }
+.practice-progress {
+  position: absolute;
+  top: 54px;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: #e9edf2;
+  z-index: 5;
+}
+.practice-progress span { background: #e9a33e; }
+.practice-main {
+  width: 100%;
+  height: calc(100vh - 57px);
+  min-height: 0;
+  margin: 0;
+  padding: 0 clamp(16px,4vw,60px) 13px;
+  display: grid;
+  grid-template-rows: minmax(0,1fr) auto;
+  gap: 0;
+}
+.practice-stage {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  position: relative;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  overflow: visible;
+}
+.practice-stage-halo { display: none; }
+.practice-organ-viewer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.practice-organ-viewer > div,
+.practice-organ-viewer canvas {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.practice-stage-label {
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #9aa3af;
+  font-size: 7px;
+}
+.practice-stage-foot {
+  right: 2px;
+  bottom: 5px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #a2aab5;
+}
+.challenge-tray {
+  width: min(760px,100%);
+  margin: 0 auto;
+  padding: 0 8px 4px;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.question-meta {
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 12px;
+  color: #a0a8b2;
+  font-size: 8px;
+  letter-spacing: .1em;
+}
+.question-body { width: 100%; }
+.question-copy {
+  justify-content: center;
+  text-align: center;
+  margin: 0 auto 12px;
+}
+.question-copy h1 {
+  font-size: clamp(18px,2.1vw,23px);
+  color: #26364d;
+  font-weight: 680;
+}
+.question-copy p { color: #929aa7; }
+.type-challenge {
+  width: 100%;
+  text-align: center;
+  padding: 0 0 3px;
+}
+.type-answer {
+  display: flex;
+  width: min(650px,100%);
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0 auto;
+}
+.type-answer input {
+  width: 100%;
+  min-width: 0;
+  height: 54px;
+  padding: 0 4px;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: none;
+  box-shadow: none !important;
+  background: transparent !important;
+  color: #344258;
+  text-align: center;
+  font-size: clamp(27px,3.3vw,43px);
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -.035em;
+}
+.type-answer input::placeholder {
+  color: #bbc1c9;
+  opacity: 1;
+  font-weight: 650;
+}
+.type-answer input:focus {
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.type-submit {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #d79a42;
+}
+.type-submit:hover { color: #9e6b27; background: #f2eee7; }
+.type-submit:disabled { opacity: .32; }
+.type-subtitle {
+  margin-top: 1px;
+  color: #949daa;
+  font-size: 10px;
+  font-weight: 500;
+}
+.type-progress {
+  width: 150px;
+  height: 3px;
+  margin: 14px auto 0;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #e6e9ed;
+}
+.type-progress span {
+  display: block;
+  height: 100%;
+  background: #eaa345;
+  border-radius: inherit;
+  transition: width .35s ease;
+}
+.answer-feedback {
+  width: min(650px,100%);
+  justify-content: center;
+  text-align: left;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  margin: 8px auto 0;
+}
+.tray-footer {
+  width: min(650px,100%);
+  margin: 9px auto 0;
+  padding: 0;
+  border: 0;
+}
+.practice-hint {
+  width: min(650px,100%);
+  justify-content: center;
+  padding: 6px 0 0;
+}
+.find-instruction {
+  border: 0;
+  background: transparent;
+  padding: 4px 0;
+}
+.practice-options {
+  margin: 6px auto 0;
+  width: min(650px,100%);
+}
+.practice-option {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #e6e9ed;
+  border-radius: 0;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+.practice-option:hover { background: rgba(255,255,255,.6); }
+.practice-option.selected { background: transparent; border-color: #b6d4c1; }
+.sound-toggle { border: 0; background: transparent; }
+
+@media (max-width: 720px) {
+  .practice-screen { height: 100dvh; min-height: 0; }
+  .practice-header { min-height: 53px; height: 53px; padding: 0 12px; grid-template-columns: 1fr auto; }
+  .practice-session-title { display: none; }
+  .practice-metrics { gap: 9px; }
+  .practice-main { height: calc(100dvh - 56px); padding: 0 12px 10px; }
+  .practice-stage { min-height: 0; }
+  .practice-organ-viewer { min-height: 0; }
+  .practice-stage-foot { right: 0; bottom: 4px; }
+  .challenge-tray { padding: 0 2px; }
+  .type-answer input { height: 48px; font-size: 29px; }
+  .type-subtitle { font-size: 9px; }
+  .tray-footer { margin-top: 7px; }
+}
