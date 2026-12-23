@@ -2,13 +2,25 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft, ArrowRight, Check, ChevronDown, ChevronRight, CircleHelp,
   Clock3, Flame, Focus, Home, Layers3, Menu, Pause, Play, RotateCcw,
-  Search, Settings, Sparkles, Tags, Volume2, VolumeX, X, Zap, Eye, EyeOff, Hand
+  Search, Settings, Sparkles, Tags, Volume2, VolumeX, X, Zap, Eye, EyeOff, Hand, LibraryBig
 } from "lucide-react";
 import { LESSON7_STRUCTURES, ZAnatomyLessonViewer } from "@/components/ZAnatomyLessonViewer";
 
 type Level = "Basics" | "Detailed" | "Advanced";
 type Mode = "type" | "find" | "choose";
 type Page = "explore" | "play";
+const ANATOMY_SYSTEMS = [
+{ id:"general", name:"General & locomotor", subtitle:"Skeleton · joints · muscles · fascia", units:["General anatomy","Osteology","Arthrology","Myology"], status:"building" },
+{ id:"cardio", name:"Cardiovascular", subtitle:"Heart · arteries · veins · lymphatics", units:["Heart","Arterial system","Venous system","Lymphatic system"], status:"building" },
+{ id:"resp", name:"Respiratory", subtitle:"Airways · lungs · pleura · mediastinum", units:["Upper airways","Lungs and pleura","Mediastinum"], status:"building" },
+{ id:"digestive", name:"Digestive", subtitle:"Abdomen · peritoneum · digestive organs", units:["Abdominal region","Peritoneum","Small intestine","Large intestine","Digestive glands"], status:"available" },
+{ id:"renal", name:"Urinary & renal", subtitle:"Kidneys · ureters · bladder · urethra", units:["Kidneys","Ureters","Bladder","Urethra"], status:"building" },
+{ id:"reproductive", name:"Reproductive & pelvic", subtitle:"Male · female · pelvis", units:["Male reproductive system","Female reproductive system","Pelvic anatomy"], status:"building" },
+{ id:"endocrine", name:"Endocrine", subtitle:"Pituitary · thyroid · adrenals · pancreas", units:["Pituitary","Thyroid and parathyroids","Adrenals","Endocrine pancreas"], status:"building" },
+{ id:"nervous", name:"Nervous", subtitle:"Central · peripheral · autonomic", units:["Brain","Spinal cord","Peripheral nerves","Autonomic nervous system","Cranial nerves"], status:"building" },
+{ id:"senses", name:"Sensory organs", subtitle:"Eye · ear · smell · taste", units:["Eye","Ear","Olfactory and gustatory systems"], status:"building" },
+{ id:"integumentary", name:"Integumentary", subtitle:"Skin · fascia · cutaneous structures", units:["Skin","Fascia","Cutaneous structures"], status:"building" }
+] as const;
 
 type Question = {
   id: string;
@@ -157,6 +169,8 @@ export default function Lesson7Experience() {
   const [recallRatings, setRecallRatings] = useState({ again: 0, hard: 0, solid: 0 });
   const [showSessionSummary, setShowSessionSummary] = useState(false);
   const [search, setSearch] = useState("");
+  const [libraryOpen, setLibraryOpen] = useState(true);
+  const [expandedSystem, setExpandedSystem] = useState("digestive");
   const [activeSection, setActiveSection] = useState(0);
   const [viewerStatus, setViewerStatus] = useState("Loading model…");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -307,11 +321,25 @@ export default function Lesson7Experience() {
 
   return (
     <div className="l7-app">
-      {page === "explore" ? (
+      {page === "explore" ? (libraryOpen ? (
+        <div className="anatomy-library">
+          <header className="anatomy-library-bar"><div className="l7-brand"><div className="l7-brand-mark">B</div><span>BAMS</span><small>ANATOMY LAB</small></div><span className="anatomy-library-label">STANDALONE ANATOMY WORKSPACE</span></header>
+          <main className="anatomy-library-main">
+            <div className="anatomy-library-intro"><span className="l7-caption-kicker">THE ANATOMY LIBRARY</span><h1>Explore the human body.</h1><p>Choose a body system, open a unit, and learn through interactive anatomy and active recall.</p><div className="anatomy-library-count"><strong>10</strong><span>body systems</span><i /> <strong>1</strong><span>interactive lesson prototype</span></div></div>
+            <div className="anatomy-system-list">
+              {ANATOMY_SYSTEMS.map((system, index) => <section className={"anatomy-system " + (expandedSystem === system.id ? "expanded" : "")} key={system.id}>
+                <button className="anatomy-system-head" onClick={() => setExpandedSystem(expandedSystem === system.id ? "" : system.id)}><span className="anatomy-system-number">{String(index + 1).padStart(2, "0")}</span><span className="anatomy-system-copy"><strong>{system.name}</strong><small>{system.subtitle}</small></span><span className={system.status === "available" ? "anatomy-system-status ready" : "anatomy-system-status"}>{system.status === "available" ? "Prototype available" : "Content being built"}</span><ChevronDown size={16} /></button>
+                {expandedSystem === system.id && <div className="anatomy-unit-list">{system.units.map((unit, unitIndex) => <button key={unit} className={system.id === "digestive" && unit === "Small intestine" ? "anatomy-unit active" : "anatomy-unit"} onClick={() => { if (system.id === "digestive" && unit === "Small intestine") { setLibraryOpen(false); setActiveSection(0); } }}><span>{String(unitIndex + 1).padStart(2, "0")}</span><strong>{unit}</strong>{system.id === "digestive" && unit === "Small intestine" ? <><small>Jejuno-ileum & mesentery</small><ArrowRight size={15} /></> : <small>{system.status === "available" ? "Unit overview" : "Coming as content is added"}</small>}</button>)}</div>}
+              </section>)}
+            </div>
+            <p className="anatomy-library-footnote">The library structure is ready to grow. Only the jejuno-ileum lesson is currently connected to an interactive 3D model and practice set.</p>
+          </main>
+        </div>
+      ) : (
         <div className="l7-explore-shell">
           <header className="l7-global-bar">
             <div className="l7-brand"><div className="l7-brand-mark">B</div><span>BAMS</span><small>ANATOMY LAB</small></div>
-            <div className="l7-global-path"><span>DIGESTIVE SYSTEM</span><ChevronRight size={12} /><strong>Jejuno-ileum & mesentery</strong></div>
+            <div className="l7-global-path"><button className="anatomy-back-library" onClick={() => setLibraryOpen(true)}><LibraryBig size={13} /> All systems</button><ChevronRight size={12} /><span>DIGESTIVE SYSTEM</span><ChevronRight size={12} /><strong>Jejuno-ileum & mesentery</strong></div>
             <div className="l7-global-actions"><span className="l7-live-status"><i />{viewerStatus.startsWith("3D anatomy ready") || viewerStatus.startsWith("Ready") ? "3D model ready" : "Anatomy workspace"}</span><button className="l7-primary" onClick={() => openPractice("type", level)}>Start learning <ArrowRight size={14} /></button></div>
           </header>
           <aside className="l7-sidebar">
@@ -392,7 +420,7 @@ export default function Lesson7Experience() {
             <div className="l7-reader-footer"><span>LEARN BY LOOKING. REMEMBER BY DOING.</span><Sparkles size={13} /></div>
           </aside>
         </div>
-      ) : (
+      )) : (
         <div className="l7-play-screen" data-mode={mode}>
           <header className="l7-play-header">
             <button className="l7-exit" onClick={() => { setPage("explore"); setFeedback(null); }}><X size={17} /><span>Exit</span></button>
