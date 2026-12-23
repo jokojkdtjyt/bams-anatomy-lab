@@ -210,6 +210,19 @@ function App() {
   const canClick = Boolean(question.targetId && question.clickSupported);
   const desiredView = question.targetId ? "Focus:" + question.targetId : (question.model === "vessels" ? "Abdomen and pelvis" : model.defaultView);
   const structures = model.structures;
+  const today = new Date();
+  const todayLabel = today.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }).toUpperCase();
+  const weekDays = useMemo(() => {
+    const base = new Date();
+    const mondayOffset = (base.getDay() + 6) % 7;
+    const monday = new Date(base);
+    monday.setDate(base.getDate() - mondayOffset);
+    return Array.from({ length: 7 }, (_, i) => {
+      const date = new Date(monday);
+      date.setDate(monday.getDate() + i);
+      return { label: date.toLocaleDateString("en-US", { weekday: "short" }).slice(0, 1), day: date.getDate(), today: date.toDateString() === base.toDateString() };
+    });
+  }, []);
 
   useEffect(() => {
     try { window.localStorage.setItem("bams-anatomy-xp", String(xp)); } catch { /* storage may be unavailable */ }
@@ -232,7 +245,6 @@ function App() {
     setSelectedOption("");
     setTypedAnswer("");
     setSelectedId(mode === "click" ? null : (question.targetId || null));
-    if (!question.targetId) return;
 
     let attempts = 0;
     let timer = 0;
@@ -245,6 +257,10 @@ function App() {
     timer = window.setTimeout(focusTarget, 300);
     return () => window.clearTimeout(timer);
   }, [question.id, desiredView, mode, screen]);
+
+  useEffect(() => {
+    if (screen === "practice" && mode === "click" && !canClick) setMode("choose");
+  }, [screen, mode, canClick]);
 
   const handleViewChange = useCallback((view: string | null) => {
     viewRef.current = view;
@@ -268,7 +284,7 @@ function App() {
     setSessionStreak((value) => value + 1);
     setXp((value) => value + 12);
     if (autoAdvanceRef.current !== null) window.clearTimeout(autoAdvanceRef.current);
-    autoAdvanceRef.current = window.setTimeout(nextQuestion, 1100);
+    autoAdvanceRef.current = window.setTimeout(nextQuestion, 1800);
   }, [nextQuestion]);
 
   const markIncorrect = useCallback(() => {
@@ -288,7 +304,7 @@ function App() {
 
   const onModelSelection = useCallback((id: string) => {
     setSelectedId(id);
-    if (screen === "practice" && mode === "click" && canClick && !feedbackRef.current) {
+    if (screen === "practice" && mode === "click" && canClick && feedbackRef.current !== "correct") {
       if (id === question.targetId) markCorrect();
       else markIncorrect();
     }
@@ -365,7 +381,7 @@ function App() {
   const homeScreen = (
     <div className="dashboard">
       <div className="welcome-row">
-        <div><div className="eyebrow">YOUR ANATOMY SPACE · WEDNESDAY, DECEMBER 23</div><h1>Make anatomy <em>click.</em></h1><p>Learn a structure. Understand its place. Remember it when it matters.</p></div>
+        <div><div className="eyebrow">{"YOUR ANATOMY SPACE · " + todayLabel}</div><h1>Make anatomy <em>click.</em></h1><p>Learn a structure. Understand its place. Remember it when it matters.</p></div>
         <div className="welcome-stats"><div className="stat-pill"><Flame size={16} /><strong>{sessionStreak}</strong><span>run streak</span></div><div className="stat-pill"><Zap size={16} /><strong>{xp}</strong><span>XP earned</span></div></div>
       </div>
 
@@ -390,8 +406,8 @@ function App() {
         </div>
 
         <aside className="dashboard-side">
-          <div className="side-card streak-card"><div className="side-card-title"><span><Flame size={17} /> Your rhythm</span><span className="streak-value">{sessionStreak} <small>streak</small></span></div><p>Show up for a little anatomy every day.</p><div className="week-row">{["M","T","W","T","F","S","S"].map((day, i) => <div key={day + i} className={i === 2 ? "week-day today" : "week-day"}><span>{day}</span><b>{i === 2 ? "23" : ["21","22","23","24","25","26","27"][i]}</b></div>)}</div></div>
-          <div className="side-card collection-card"><div className="side-card-title"><span><Award size={17} /> Your anatomy collection</span><span className="muted-count">0 / 12</span></div><div className="collection-row"><div className="reward-token"><Star size={17} /></div><div><strong>First identification</strong><small>Earned after your first correct structure.</small></div><span className="lock-mark">LOCKED</span></div><div className="collection-row"><div className="reward-token blue-token"><Layers3 size={17} /></div><div><strong>Layer explorer</strong><small>Explore three anatomical layers.</small></div><span className="lock-mark">LOCKED</span></div></div>
+          <div className="side-card streak-card"><div className="side-card-title"><span><Flame size={17} /> Your rhythm</span><span className="streak-value">{sessionStreak} <small>streak</small></span></div><p>Show up for a little anatomy every day.</p><div className="week-row">{weekDays.map((day, i) => <div key={day.label + i} className={day.today ? "week-day today" : "week-day"}><span>{day.label}</span><b>{day.day}</b></div>)}</div></div>
+          <div className="side-card collection-card"><div className="side-card-title"><span><Award size={17} /> Your anatomy collection</span><span className="muted-count">{(xp >= 12 ? 1 : 0) + (xp >= 36 ? 1 : 0)} / 2 unlocked</span></div><div className="collection-row"><div className={xp >= 12 ? "reward-token unlocked-token" : "reward-token"}><Star size={17} /></div><div><strong>First identification</strong><small>Earned after your first correct structure.</small></div><span className="lock-mark">{xp >= 12 ? "UNLOCKED" : "LOCKED"}</span></div><div className="collection-row"><div className={xp >= 36 ? "reward-token blue-token unlocked-token" : "reward-token blue-token"}><Layers3 size={17} /></div><div><strong>Three in a row</strong><small>Collect 36 XP from correct answers.</small></div><span className="lock-mark">{xp >= 36 ? "UNLOCKED" : "LOCKED"}</span></div></div>
           <div className="side-card quick-start"><div className="side-card-title"><span><Play size={16} /> Jump into a challenge</span></div><button onClick={() => startPractice("respiratory", "click")}><span className="quick-start-icon"><Focus size={16} /></span><span><strong>Find it in 3D</strong><small>Practice with the respiratory model</small></span><ChevronRight size={16} /></button><button onClick={() => startPractice("digestive", "write")}><span className="quick-start-icon amber-icon"><BookOpen size={16} /></span><span><strong>Name it from memory</strong><small>Test your digestive anatomy</small></span><ChevronRight size={16} /></button></div>
         </aside>
       </div>
