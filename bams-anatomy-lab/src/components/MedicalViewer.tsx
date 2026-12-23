@@ -1,9 +1,10 @@
 import { useEffect, useRef } from "react";
+import type { MutableRefObject } from "react";
 import NiiVue from "@niivue/niivue";
 
 type Props = {
   scanFile: File | null;
-  viewerRef: React.MutableRefObject<NiiVue | null>;
+  viewerRef: MutableRefObject<NiiVue | null>;
   onSliceChange?: (slice: number) => void;
   onIdentified?: (label: string) => void;
   onStatus?: (status: string) => void;
