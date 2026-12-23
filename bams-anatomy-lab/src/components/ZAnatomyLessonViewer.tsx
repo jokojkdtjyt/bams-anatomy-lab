@@ -63,10 +63,12 @@ export function ZAnatomyLessonViewer({
   } | null>(null);
   const pickRef = useRef(onPick);
   const modeRef = useRef(mode);
+  const focusRef = useRef(focusId);
   const statusRef = useRef(onStatus);
 
   useEffect(() => { pickRef.current = onPick; }, [onPick]);
   useEffect(() => { modeRef.current = mode; }, [mode]);
+  useEffect(() => { focusRef.current = focusId; }, [focusId]);
   useEffect(() => { statusRef.current = onStatus; }, [onStatus]);
 
   useEffect(() => {
@@ -302,8 +304,8 @@ export function ZAnatomyLessonViewer({
           camera.far = Math.max(overallSize.length() * 20, 20);
           camera.updateProjectionMatrix();
         }
-        styleMeshes(focusId);
-        if (focusId) frame(focusId);
+        styleMeshes(focusRef.current);
+        if (focusRef.current) frame(focusRef.current);
         statusRef.current?.(objectMap.size ? "Ready" : "Model loaded; checking structure names…");
       } catch (error) {
         console.error("Z-Anatomy model load failed", error);
