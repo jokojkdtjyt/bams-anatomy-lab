@@ -2986,3 +2986,46 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(76,139,208,.
 @media (max-width: 620px) {
   .l7-explore-shell { grid-template-columns: minmax(0,1fr); }
 }
+
+
+/* Clear three-part navigation for the right learning workspace. */
+.l7-right-panel { padding-top: 0; }
+.l7-right-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 4px;
+  margin: 0 -21px 20px;
+  padding: 12px 21px 10px;
+  background: rgba(255,255,255,.97);
+  border-bottom: 1px solid #e9eef2;
+}
+.l7-right-tabs button {
+  min-height: 35px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #8796a3;
+  font-size: 10px;
+  font-weight: 650;
+  transition: background .15s,border-color .15s,color .15s;
+}
+.l7-right-tabs button:hover { background: #f7f9fa; color: #536d80; }
+.l7-right-tabs button.active {
+  border-color: #dce8ed;
+  background: #f2f7f9;
+  color: #355b70;
+  font-weight: 800;
+}
+.l7-right-panel > .l7-reader-footer { margin-top: auto; }
+.anatomy-tools { margin-top: 0; padding-top: 2px; border-top: 0; }
+.anatomy-tools-heading { margin-bottom: 16px; }
+.anatomy-tools-heading .l7-caption-kicker { color: #7c8f9c; }
+@media (max-width: 1180px) {
+  .l7-right-tabs { margin-left: -19px; margin-right: -19px; padding-left: 19px; padding-right: 19px; }
+}
+@media (max-width: 980px) {
+  .l7-right-tabs { margin-left: -12px; margin-right: -12px; padding-left: 12px; padding-right: 12px; }
+}
