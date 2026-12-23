@@ -388,7 +388,7 @@ export default function Lesson7Experience() {
   ].sort((a, b) => (a === question.answer ? -1 : b === question.answer ? 1 : a.localeCompare(b)));
 
   const practiceTarget = question.targetId || null;
-  const viewerMode = page === "explore" ? "explore" : mode === "find" ? "find" : question.targetId ? "type" : "explore";
+  const playViewerMode = mode === "find" ? "find" : question.targetId ? "type" : "explore";
 
   return (
     <div className="l7-app">
@@ -556,7 +556,7 @@ export default function Lesson7Experience() {
           </header>
           <div className="l7-play-progress"><span style={{ width: ((questionIndex + (feedback === "correct" ? 1 : 0)) / questions.length * 100) + "%" }} /></div>
           <div className="l7-play-model">
-            <ZAnatomyLessonViewer focusId={practiceTarget} mode={viewerMode} handMode={handMode} onPick={handleModelPick} onStatus={setViewerStatus} className="l7-viewer-play" />
+            <ZAnatomyLessonViewer focusId={practiceTarget} mode={playViewerMode} handMode={handMode} onPick={handleModelPick} onStatus={setViewerStatus} className="l7-viewer-play" />
             <button className={handMode ? "l7-play-hand active" : "l7-play-hand"} onClick={() => setHandMode((value) => !value)}><Hand size={14} />{handMode ? "Hand: move" : "Hand"}</button>
             <div className="l7-play-model-hint">{handMode ? "Drag to move the view · Scroll to zoom · Right-drag to rotate" : "Drag to rotate · Scroll to zoom · Select a structure"}</div>
           </div>
