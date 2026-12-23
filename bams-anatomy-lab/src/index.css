@@ -1279,3 +1279,82 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(76,139,208,.
   .l7-hint { padding: 7px 8px; font-size: 9px; }
   .l7-letter-pattern { font-size: 12px !important; }
 }
+
+
+/* A richer anatomy palette: colour is used as a learning cue, not decoration. */
+.l7-section-row {
+  border-left: 2px solid transparent;
+  padding-left: 7px;
+  transition: background .16s ease, border-color .16s ease;
+}
+.l7-section-row.tone-1 { --section-ink: #c27a3c; --section-wash: #fff2e5; --section-line: #e9b77e; }
+.l7-section-row.tone-2 { --section-ink: #397eab; --section-wash: #eaf5fc; --section-line: #8fc0df; }
+.l7-section-row.tone-3 { --section-ink: #8c6bb5; --section-wash: #f3edfb; --section-line: #bda7dd; }
+.l7-section-row.tone-4 { --section-ink: #438c83; --section-wash: #eaf7f4; --section-line: #91c9be; }
+.l7-section-row.tone-5 { --section-ink: #bd6b64; --section-wash: #fff0ee; --section-line: #e2aaa4; }
+.l7-section-row.tone-6 { --section-ink: #6a83af; --section-wash: #eef2fb; --section-line: #aabce0; }
+.l7-section-row.selected { border-left-color: var(--section-line); background: var(--section-wash); }
+.l7-section-row .l7-section-number { background: var(--section-wash); color: var(--section-ink); }
+.l7-section-row .l7-section-copy strong { color: var(--section-ink); }
+.l7-section-row > svg { color: var(--section-line); }
+.l7-section-detail { position: relative; }
+.l7-section-detail::before { content: ""; display: block; width: 34px; height: 3px; border-radius: 99px; margin: -2px 0 12px; background: var(--section-line,#d9e0e8); }
+.l7-section-detail.tone-1 { --section-line: #e9b77e; }
+.l7-section-detail.tone-2 { --section-line: #8fc0df; }
+.l7-section-detail.tone-3 { --section-line: #bda7dd; }
+.l7-section-detail.tone-4 { --section-line: #91c9be; }
+.l7-section-detail.tone-5 { --section-line: #e2aaa4; }
+.l7-section-detail.tone-6 { --section-line: #aabce0; }
+
+/* Distinct, low-saturation colour coding for 3D name tags. */
+.z-anatomy-name-tag { border-width: 1px; font-weight: 720; }
+.z-anatomy-name-tag.tone-intestine { color: #9f5c43; border-color: #e9b6a2; background: rgba(255,242,235,.95); }
+.z-anatomy-name-tag.tone-neighbour { color: #4e7097; border-color: #b8cbe0; background: rgba(237,245,253,.95); }
+.z-anatomy-name-tag.tone-root { color: #4b8378; border-color: #acd3ca; background: rgba(235,248,244,.95); }
+.z-anatomy-name-tag.tone-peritoneal { color: #8566a5; border-color: #d0bce5; background: rgba(247,241,253,.95); }
+.z-anatomy-name-tag.tone-posterior { color: #5d75a4; border-color: #b9c8e4; background: rgba(239,244,254,.95); }
+.z-anatomy-name-tag.tone-vessel { color: #a84f61; border-color: #e8b4bf; background: rgba(255,239,242,.96); }
+
+/* Each game mode gets its own gentle accent, without adding panels. */
+.l7-play-screen[data-mode="type"] { --mode-accent: #dc9144; --mode-accent-soft: #fff3e4; --mode-accent-line: #efcfaa; --mode-ink: #95612b; }
+.l7-play-screen[data-mode="find"] { --mode-accent: #438e9d; --mode-accent-soft: #eaf7f8; --mode-accent-line: #b4dadd; --mode-ink: #356f7b; }
+.l7-play-screen[data-mode="choose"] { --mode-accent: #8870b7; --mode-accent-soft: #f3effb; --mode-accent-line: #d1c5e8; --mode-ink: #6c5597; }
+.l7-play-screen .l7-play-progress span,
+.l7-play-screen .l7-bottom-progress span { background: var(--mode-accent); }
+.l7-play-screen .l7-type-form input:focus { border-bottom-color: var(--mode-accent); }
+.l7-play-screen .l7-type-form > button { color: var(--mode-ink); border-color: var(--mode-accent-line); background: var(--mode-accent-soft); }
+.l7-play-screen .l7-question-context { color: var(--mode-ink); }
+.l7-play-screen .l7-hint { border-left-color: var(--mode-accent); background: var(--mode-accent-soft); }
+.l7-play-screen .l7-hint > svg,
+.l7-play-screen .l7-hint-copy > strong { color: var(--mode-ink); }
+.l7-bottom-actions .l7-hint-button { color: var(--mode-ink); background: var(--mode-accent-soft); border-color: var(--mode-accent-line); }
+.l7-bottom-actions .l7-hint-button:hover { color: var(--mode-ink); background: color-mix(in srgb, var(--mode-accent-soft), white 8%); border-color: var(--mode-accent); }
+.l7-bottom-actions .l7-show-answer { color: #9d5e36; border-color: #ecc8b0; background: #fff3eb; }
+.l7-bottom-actions .l7-show-answer:hover { color: #854727; border-color: #d99b77; background: #ffebe0; }
+.l7-bottom-actions .l7-continue-answer { color: #397c63; border-color: #b6d9c9; background: #edf8f2; }
+.l7-feedback.revealed-answer { justify-content: flex-start; border-left: 3px solid #d99a55; background: #fff7ed; padding: 10px 13px; color: #95612f; text-align: left; }
+.l7-feedback.revealed-answer > svg { color: #c17d39; }
+.l7-feedback.revealed-answer strong { color: #875326; font-size: 12px; }
+.l7-feedback.revealed-answer p { color: #755f49; font-size: 10px; }
+.l7-feedback.revealed-answer small { display: block; margin-top: 4px; color: #a48b70; font-size: 8px; }
+.l7-feedback.good { color: #2d8b69; }
+.l7-feedback.bad { color: #c16b61; }
+.l7-play-stats > span:first-child svg { color: #e29a43; }
+.l7-play-stats > span:nth-child(2) svg { color: #6c91bd; }
+.l7-play-stats > span:nth-child(3) svg { color: #8d83bf; }
+.l7-model-caption button { color: #4d86a5; }
+.l7-primary { background: #eaa14b; box-shadow: 0 2px 0 #c88432; }
+.l7-mode-buttons button:nth-child(1) { background: #fff5e9; border-color: #f1dfc6; }
+.l7-mode-buttons button:nth-child(1) span { color: #ad7434; }
+.l7-mode-buttons button:nth-child(2) { background: #edf8f8; border-color: #d3e9e9; }
+.l7-mode-buttons button:nth-child(2) span { color: #42818b; }
+.l7-mode-buttons button:nth-child(3) { background: #f4f0fb; border-color: #e3dbf1; }
+.l7-mode-buttons button:nth-child(3) span { color: #7d68a9; }
+.l7-mode-buttons button:hover { filter: saturate(1.15); }
+.l7-explore-header .l7-crumb { color: #8d9cb0; }
+.l7-brand-mark { background: linear-gradient(145deg,#2f608b,#397e85); }
+@media (max-width: 620px) {
+  .l7-feedback.revealed-answer { padding: 8px 10px; }
+  .l7-feedback.revealed-answer strong { font-size: 11px; }
+  .l7-feedback.revealed-answer p { font-size: 9px; }
+}
