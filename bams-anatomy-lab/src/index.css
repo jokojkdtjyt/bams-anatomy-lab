@@ -2457,3 +2457,164 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(76,139,208,.
   .l7-mode-links button,
   .l7-depth-tabs button { transition: none !important; }
 }
+
+
+/* Restore the original Inter / bold sans-serif typography. */
+.l7-app,
+.l7-app button,
+.l7-app input {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.l7-explore-header h1 {
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-weight: 850;
+  letter-spacing: -.05em;
+}
+.l7-explore-header h1 em {
+  font-family: inherit;
+  font-style: normal;
+  font-weight: 850;
+}
+.l7-reader-head h2,
+.l7-practice-title strong,
+.l7-current-lesson strong,
+.l7-model-caption strong,
+.l7-reader-selected h3,
+.l7-question-prompt,
+.l7-feedback.revealed-answer strong {
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -.035em;
+}
+.l7-reader-head h2 { font-size: 21px; }
+.l7-reader-selected h3 { font-size: 14px; }
+.l7-practice-title strong { font-size: 12px; }
+.l7-model-caption strong { font-size: 13px; }
+.l7-question-prompt { font-size: clamp(14px,1.35vw,17px); }
+.l7-type-form input {
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-weight: 650;
+  letter-spacing: -.045em;
+}
+.l7-letter-pattern {
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+}
+.l7-feedback.revealed-answer strong { font-size: 13px; }
+
+/* Hand navigation and structure visibility tools live on the model canvas. */
+.l7-model-tools {
+  position: absolute;
+  z-index: 5;
+  top: 9px;
+  right: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 13px;
+}
+.l7-model-tools button {
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 1px;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: #8798a7;
+  font-size: 8px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: color .15s ease,border-color .15s ease;
+}
+.l7-model-tools button:hover {
+  color: #4b8092;
+  border-bottom-color: #9fbec7;
+  background: transparent;
+}
+.l7-model-tools button.active {
+  color: #4b8194;
+  border-bottom-color: #77a7b2;
+}
+.l7-model-tools button:disabled {
+  opacity: .35;
+}
+.l7-model-tools button svg { stroke-width: 1.8; }
+.z-anatomy-viewport.hand-navigation .z-anatomy-canvas { cursor: grab; }
+.z-anatomy-viewport.hand-navigation .z-anatomy-canvas:active { cursor: grabbing; }
+.l7-play-hand {
+  position: absolute;
+  z-index: 4;
+  top: 13px;
+  right: 22px;
+  min-height: 29px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 3px;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: #8a9baa;
+  font-size: 8px;
+  font-weight: 720;
+}
+.l7-play-hand:hover,
+.l7-play-hand.active {
+  color: #4c8392;
+  border-bottom-color: #85b1ba;
+  background: transparent;
+}
+.l7-model-stage .l7-model-topline { max-width: calc(100% - 420px); }
+
+/* Make the three learning levels communicate their increasing depth. */
+.l7-depth-description {
+  min-height: 31px;
+  margin: 6px 0 0;
+  color: #8798a7;
+  font-size: 8px;
+  line-height: 1.55;
+}
+.l7-depth-tabs button:nth-child(1).active { color: #b57b43; border-color: #d7a16e; }
+.l7-depth-tabs button:nth-child(2).active { color: #4f849c; border-color: #78aabd; }
+.l7-depth-tabs button:nth-child(3).active { color: #8069a7; border-color: #a693c6; }
+.l7-depth-tabs button:nth-child(1):hover { color: #b57b43; }
+.l7-depth-tabs button:nth-child(2):hover { color: #4f849c; }
+.l7-depth-tabs button:nth-child(3):hover { color: #8069a7; }
+.l7-global-actions .l7-primary,
+.l7-primary {
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+}
+.l7-feedback.revealed-answer {
+  align-items: flex-start;
+}
+.l7-feedback.revealed-answer p { margin-top: 3px; }
+.l7-type-form input:disabled {
+  color: #527c6d;
+  border-bottom-color: #a6cbbb;
+  opacity: 1;
+}
+.l7-type-form:has(input:disabled) > button { display: none; }
+@media (max-width: 980px) {
+  .l7-model-tools {
+    top: auto;
+    bottom: 10px;
+    left: 14px;
+    right: auto;
+    justify-content: flex-start;
+    gap: 10px;
+  }
+  .l7-model-tools button { font-size: 7px; }
+  .l7-model-help { display: none; }
+}
+@media (max-width: 620px) {
+  .l7-model-tools { left: 10px; bottom: 8px; gap: 8px; }
+  .l7-model-tools button { min-height: 25px; gap: 4px; font-size: 7px; }
+  .l7-model-tools button svg { width: 12px; height: 12px; }
+  .l7-play-hand { top: 8px; right: 11px; }
+  .l7-depth-description { font-size: 8px; }
+}
