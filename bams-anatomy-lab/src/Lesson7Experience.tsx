@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft, ArrowRight, Check, ChevronDown, ChevronRight, CircleHelp,
   Clock3, Flame, Focus, Home, Layers3, Menu, Pause, Play, RotateCcw,
-  Search, Settings, Sparkles, Volume2, VolumeX, X, Zap
+  Search, Settings, Sparkles, Tags, Volume2, VolumeX, X, Zap
 } from "lucide-react";
 import { LESSON7_STRUCTURES, ZAnatomyLessonViewer } from "@/components/ZAnatomyLessonViewer";
 
@@ -77,6 +77,15 @@ function normalizeAnswer(value: string) {
 function formatTime(value: number) {
   return Math.floor(value / 60).toString().padStart(2, "0") + ":" + (value % 60).toString().padStart(2, "0");
 }
+function letterPattern(answer: string, lettersPerWord: number) {
+  return answer.split(/(\s+)/).map((word) => {
+    if (!word.trim()) return word;
+    return Array.from(word).map((character, index) => {
+      if (!/[a-z0-9]/i.test(character)) return character;
+      return index < lettersPerWord ? character : "_";
+    }).join("");
+  }).join("");
+}
 function playTone(success: boolean, enabled: boolean) {
   if (!enabled || typeof window === "undefined" || !window.AudioContext) return;
   try {
@@ -106,7 +115,8 @@ export default function Lesson7Experience() {
   const [questionIndex, setQuestionIndex] = useState(0);
   const [typed, setTyped] = useState("");
   const [feedback, setFeedback] = useState<"correct" | "wrong" | null>(null);
-  const [hintOpen, setHintOpen] = useState(false);
+  const [hintLevel, setHintLevel] = useState(0);
+  const [showLabels, setShowLabels] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [sound, setSound] = useState(true);
   const [elapsed, setElapsed] = useState(0);
@@ -144,7 +154,7 @@ export default function Lesson7Experience() {
     setQuestionIndex(0);
     setTyped("");
     setFeedback(null);
-    setHintOpen(false);
+    setHintLevel(0);
     setElapsed(0);
     setStreak(0);
     setCorrect(0);
@@ -162,9 +172,12 @@ export default function Lesson7Experience() {
     setQuestionIndex((v) => v + 1);
     setTyped("");
     setFeedback(null);
-    setHintOpen(false);
+    setHintLevel(0);
     window.setTimeout(() => inputRef.current?.focus(), 80);
   };
+
+  const advanceHint = () => setHintLevel((current) => current >= 5 ? 0 : current + 1);
+  const hintLabel = hintLevel === 0 ? "Hint" : hintLevel === 1 ? "Reveal letters" : hintLevel >= 5 ? "Hide hint" : "More letters";
 
   const markCorrect = () => {
     if (feedback === "correct") return;
@@ -243,7 +256,8 @@ export default function Lesson7Experience() {
 
             <section className="l7-model-stage">
               <div className="l7-model-topline"><span className="l7-load-dot" />{viewerStatus}</div>
-              <ZAnatomyLessonViewer focusId={selectedStructure} mode="explore" onPick={handleModelPick} onStatus={setViewerStatus} className="l7-viewer-explore" />
+              <button className={showLabels ? "l7-label-toggle active" : "l7-label-toggle"} onClick={() => setShowLabels((value) => !value)} aria-pressed={showLabels}><Tags size={15} />{showLabels ? "Hide names" : "Show names"}</button>
+              <ZAnatomyLessonViewer focusId={selectedStructure} mode="explore" showLabels={showLabels} onPick={handleModelPick} onStatus={setViewerStatus} className="l7-viewer-explore" />
               <div className="l7-model-help">Drag to turn · Scroll to zoom · Select a structure to inspect</div>
             </section>
 
@@ -293,11 +307,11 @@ export default function Lesson7Experience() {
             {mode === "choose" && <div className="l7-choice-list">{(question.options || currentOptions).slice(0, 4).map((option) => <button key={option} onClick={() => chooseAnswer(option)} disabled={feedback === "correct"}>{option}</button>)}</div>}
             {mode === "find" && <div className="l7-find-line"><Focus size={16} /><span>Click the requested structure in the floating model.</span></div>}
             {feedback && <div className={feedback === "correct" ? "l7-feedback good" : "l7-feedback bad"}>{feedback === "correct" ? <Check size={16} /> : <X size={16} />}<div><strong>{feedback === "correct" ? "Correct!" : "Not quite. Try again."}</strong>{feedback === "correct" && <p>{question.explanation}</p>}</div></div>}
-            {hintOpen && <div className="l7-hint"><CircleHelp size={14} /><span>{question.hint}</span></div>}
-            <div className="l7-answer-bottom"><span>{questionIndex + 1} / {questions.length}</span><div className="l7-bottom-actions"><button onClick={() => setHintOpen((v) => !v)}><CircleHelp size={14} />{hintOpen ? "Hide hint" : "Hint"}</button><button onClick={moveNext}>Skip <ArrowRight size={13} /></button></div></div>
+            {hintLevel > 0 && <div className="l7-hint"><CircleHelp size={16} /><div className="l7-hint-copy">{hintLevel === 1 ? <><strong>Clue</strong><span>{question.hint}</span></> : <><strong>Letter clue</strong><span className="l7-letter-pattern">{letterPattern(question.answer, hintLevel - 1)}</span><small>Underscores show the letters still hidden.</small></>}</div></div>}
+            <div className="l7-answer-bottom"><span>{questionIndex + 1} / {questions.length}</span><div className="l7-bottom-actions"><button className="l7-hint-button" onClick={advanceHint}><CircleHelp size={16} />{hintLabel}{hintLevel > 0 && <small>{hintLevel}/5</small>}</button><button onClick={moveNext}>Skip <ArrowRight size={15} /></button></div></div>
             <div className="l7-bottom-progress"><span style={{ width: ((questionIndex + 1) / questions.length * 100) + "%" }} /></div>
           </section>
-          {settingsOpen && <div className="l7-settings-popover"><div className="l7-settings-head"><strong>Session settings</strong><button onClick={() => setSettingsOpen(false)}><X size={14} /></button></div><button onClick={() => setSound((v) => !v)}>{sound ? <Volume2 size={15} /> : <VolumeX size={15} />}{sound ? "Sound on" : "Sound off"}</button><button onClick={() => setHintOpen((v) => !v)}><CircleHelp size={15} />Show hint</button><button onClick={() => { setTyped(""); setFeedback(null); setQuestionIndex(0); setElapsed(0); setStreak(0); setCorrect(0); }}><RotateCcw size={15} />Restart round</button></div>}
+          {settingsOpen && <div className="l7-settings-popover"><div className="l7-settings-head"><strong>Session settings</strong><button onClick={() => setSettingsOpen(false)}><X size={14} /></button></div><button onClick={() => setSound((v) => !v)}>{sound ? <Volume2 size={15} /> : <VolumeX size={15} />}{sound ? "Sound on" : "Sound off"}</button><button onClick={advanceHint}><CircleHelp size={15} />{hintLabel}</button><button onClick={() => { setTyped(""); setFeedback(null); setQuestionIndex(0); setElapsed(0); setStreak(0); setCorrect(0); }}><RotateCcw size={15} />Restart round</button></div>}
         </div>
       )}
       {settingsOpen && page === "explore" && <div className="l7-settings-popover l7-explore-settings"><div className="l7-settings-head"><strong>Workspace settings</strong><button onClick={() => setSettingsOpen(false)}><X size={14} /></button></div><button onClick={() => setSound((v) => !v)}>{sound ? <Volume2 size={15} /> : <VolumeX size={15} />}{sound ? "Sound on" : "Sound off"}</button><div className="l7-setting-note">Camera, labels and attribution are managed in the anatomy viewer.</div></div>}
