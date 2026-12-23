@@ -98,6 +98,16 @@ export function ZAnatomyLessonViewer({
   useEffect(() => { hiddenIdsRef.current = hiddenIds; }, [hiddenIds]);
   useEffect(() => { highlightIdsRef.current = highlightIds; }, [highlightIds]);
   useEffect(() => { highlightColorRef.current = highlightColor; }, [highlightColor]);
+  useEffect(() => {
+    const controls = engineRef.current?.controls;
+    if (!controls) return;
+    controls.enablePan = handMode;
+    controls.mouseButtons.LEFT = handMode ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+    controls.mouseButtons.RIGHT = handMode ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
+    controls.touches.ONE = handMode ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE;
+    controls.touches.TWO = THREE.TOUCH.DOLLY_ROTATE;
+  }, [handMode]);
+
 
   useEffect(() => {
     const host = hostRef.current;
