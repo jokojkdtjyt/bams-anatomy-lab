@@ -3,7 +3,7 @@ import type { MutableRefObject } from "react";
 import NiiVue from "@niivue/niivue";
 
 type Props = {
-  scanFile: File | null;
+  scanFile: File | string | null;
   viewerRef: MutableRefObject<NiiVue | null>;
   onSliceChange?: (slice: number) => void;
   onIdentified?: (label: string) => void;
@@ -49,7 +49,8 @@ export default function MedicalViewer({ scanFile, viewerRef, onSliceChange, onId
   useEffect(() => {
     const nv = viewerRef.current;
     if (!nv || !ready || !scanFile) return;
-    void nv.loadVolumes([{ url: scanFile, name: scanFile.name, colormap: "gray", calMin: -160, calMax: 240 }])
+    const scanName = typeof scanFile === "string" ? "CT_Abdo.nii.gz" : scanFile.name;
+    void nv.loadVolumes([{ url: scanFile, name: scanName, colormap: "gray", calMin: -160, calMax: 240 }])
       .then(() => callbacks.current.onStatus?.("Clean CT loaded"))
       .catch((e: unknown) => callbacks.current.onStatus?.(e instanceof Error ? e.message : "Could not load scan"));
   }, [scanFile, viewerRef, ready]);
