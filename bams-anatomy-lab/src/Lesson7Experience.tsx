@@ -454,7 +454,7 @@ export default function Lesson7Experience() {
                 <button onClick={() => setHiddenStructures([])} disabled={hiddenStructures.length === 0}><Eye size={14} />Show all{hiddenStructures.length ? " (" + hiddenStructures.length + ")" : ""}</button>
                 <button className={showLabels ? "active" : ""} onClick={() => setShowLabels((value) => !value)} aria-pressed={showLabels}><Tags size={14} />{showLabels ? "Hide names" : "Show names"}</button>
               </div>
-              <ZAnatomyLessonViewer focusId={activeTool === "pathways" && pathwayMeshId ? pathwayMeshId : selectedStructure} mode="explore" showLabels={showLabels} handMode={handMode} hiddenIds={hiddenStructures} highlightIds={activeTool === "pathways" && pathwayMeshId ? [pathwayMeshId] : []} highlightColor={currentPathway.color} onPick={handleModelPick} onStatus={setViewerStatus} className="l7-viewer-explore" />
+              <ZAnatomyLessonViewer focusId={activeTool === "pathways" ? pathwayMeshId : selectedStructure} mode="explore" showLabels={showLabels} handMode={handMode} hiddenIds={hiddenStructures} highlightIds={activeTool === "pathways" && pathwayMeshId ? [pathwayMeshId] : []} highlightColor={currentPathway.color} onPick={handleModelPick} onStatus={setViewerStatus} className="l7-viewer-explore" />
               <div className="l7-model-help">Drag to turn · Scroll to zoom · Select a structure to inspect</div>
               </> : <CTExplorer />}
             </section>
