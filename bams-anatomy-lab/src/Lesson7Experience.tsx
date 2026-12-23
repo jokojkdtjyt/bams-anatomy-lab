@@ -246,28 +246,39 @@ export default function Lesson7Experience() {
     <div className="l7-app">
       {page === "explore" ? (
         <div className="l7-explore-shell">
-          <aside className="l7-sidebar">
+          <header className="l7-global-bar">
             <div className="l7-brand"><div className="l7-brand-mark">B</div><span>BAMS</span><small>ANATOMY LAB</small></div>
-            <label className="l7-search"><Search size={15} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find a part" /></label>
-            <div className="l7-level-select"><span>Level</span><select value={level} onChange={(e) => setLevel(e.target.value as Level)}><option>Basics</option><option>Detailed</option><option>Advanced</option></select><ChevronDown size={14} /></div>
-            <nav className="l7-nav">
-              <button className="active"><Home size={16} />Home</button>
-              <button onClick={() => openPractice("type", "Basics")}><Flame size={16} />Daily</button>
-              <button onClick={() => openPractice("find", "Detailed")}><Focus size={16} />Games</button>
-              <button onClick={() => openPractice("choose", "Advanced")}><Zap size={16} />Challenges</button>
-              <div className="l7-nav-caption">EXPLORE</div>
-              <button className="active"><Layers3 size={16} />Systems</button>
-              <button onClick={() => setActiveSection(2)}><ChevronRight size={16} />Mesenteric root</button>
-              <button onClick={() => setActiveSection(3)}><ChevronRight size={16} />Relations</button>
-              <button onClick={() => setActiveSection(4)}><ChevronRight size={16} />Vascularisation</button>
-            </nav>
-            <div className="l7-sidebar-foot"><div className="l7-credit-mini">Z-Anatomy-derived anatomy models</div><div className="l7-profile"><span>G</span><div><strong>Guest</strong><small>Progress saved locally</small></div><ChevronRight size={14} /></div></div>
+            <div className="l7-global-path"><span>DIGESTIVE SYSTEM</span><ChevronRight size={12} /><strong>Jejuno-ileum & mesentery</strong></div>
+            <div className="l7-global-actions"><span className="l7-live-status"><i />{viewerStatus.startsWith("3D anatomy ready") || viewerStatus.startsWith("Ready") ? "3D model ready" : "Anatomy workspace"}</span><button className="l7-primary" onClick={() => openPractice("type", level)}>Start learning <ArrowRight size={14} /></button></div>
+          </header>
+          <aside className="l7-sidebar">
+            <div className="l7-sidebar-heading"><span>YOUR COURSE</span><strong>Digestive anatomy</strong><small>Second year · Anatomy</small></div>
+            <label className="l7-search"><Search size={14} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find a structure" /></label>
+            <div className="l7-course-tree">
+              <div className="l7-tree-title"><span>UNIT 04</span><span>SMALL INTESTINE</span></div>
+              <div className="l7-current-lesson"><span className="l7-lesson-index">07</span><div><strong>Jejuno-ileum</strong><small>& mesentery</small></div><span className="l7-current-dot" /></div>
+              <div className="l7-tree-divider"></div>
+              <div className="l7-topic-heading">LESSON CONTENTS <small>6 TOPICS</small></div>
+              <nav className="l7-topic-list">
+                {SECTIONS.map((section, index) => (
+                  <button className={(activeSection === index ? "l7-topic-row active" : "l7-topic-row") + " tone-" + (index + 1)} key={section.title} onClick={() => setActiveSection(index)}>
+                    <span className="l7-topic-index">{String(index + 1).padStart(2, "0")}</span>
+                    <span>{section.title}</span>
+                    {activeSection === index && <span className="l7-topic-active-mark" />}
+                  </button>
+                ))}
+              </nav>
+            </div>
+            <div className="l7-sidebar-bottom">
+              <div className="l7-model-key"><span className="l7-key-dot intestine" />Intestinal structures<span className="l7-key-dot vessel" />Vessels</div>
+              <a href="https://github.com/jokojkdtjyt/bams-anatomy-lab/blob/main/ATTRIBUTION.md" target="_blank" rel="noreferrer">Model credits & licences <ArrowRight size={11} /></a>
+            </div>
           </aside>
 
           <main className="l7-explore-main">
             <header className="l7-explore-header">
-              <div><div className="l7-crumb">Anatomy <ChevronRight size={12} /> Digestive <ChevronRight size={12} /> Lesson 7</div><h1>Jejuno-ileum & mesentery</h1><p>Small intestine · Anatomical description, relations and vascularisation</p></div>
-              <div className="l7-header-actions"><button className="l7-icon-action" onClick={() => setSettingsOpen((v) => !v)} aria-label="Settings"><Settings size={17} /></button><button className="l7-primary" onClick={() => openPractice("type", level)}>Start learning <ArrowRight size={15} /></button></div>
+              <div><div className="l7-crumb">LESSON 07 <span>·</span> SMALL INTESTINE</div><h1>Jejuno-ileum <em>& mesentery</em></h1><p>Explore the loops, their mesentery and the structures around them.</p></div>
+              <div className="l7-header-actions"><span className="l7-lesson-progress">6 TOPICS <i /> 17 MODEL PARTS</span><button className="l7-icon-action" onClick={() => setSettingsOpen((v) => !v)} aria-label="Settings"><Settings size={17} /></button></div>
             </header>
 
             <section className="l7-model-stage">
@@ -284,22 +295,37 @@ export default function Lesson7Experience() {
           </main>
 
           <aside className="l7-right-panel">
-            <div className="l7-right-heading"><span>LESSON 7</span><h2>Small intestine</h2><p>6 learning sections · Based on your anatomy course</p></div>
-            <div className="l7-section-list">
-              {SECTIONS.map((section, index) => (
-                <button className={(activeSection === index ? "l7-section-row selected" : "l7-section-row") + " tone-" + (index + 1)} key={section.title} onClick={() => setActiveSection(index)}>
-                  <span className="l7-section-number">{String(index + 1).padStart(2, "0")}</span><span className="l7-section-copy"><strong>{section.title}</strong><small>{section.summary}</small></span><ChevronRight size={15} />
-                </button>
-              ))}
+            <div className="l7-reader-head">
+              <span className="l7-caption-kicker">NOW EXPLORING <b>0${activeSection + 1} / 06</b></span>
+              <h2>{SECTIONS[activeSection].title}</h2>
+              <p>{SECTIONS[activeSection].summary}</p>
+              <div className={"l7-reader-rule tone-" + (activeSection + 1)} />
             </div>
-            <div className={"l7-section-detail tone-" + (activeSection + 1)}><span className="l7-caption-kicker">COURSE NOTES</span><h3>{SECTIONS[activeSection].title}</h3><p>{SECTIONS[activeSection].detail}</p></div>
-            <div className="l7-practice-panel"><div className="l7-practice-title"><strong>Test your anatomy</strong><span>Choose a challenge</span></div>
-              <div className="l7-mode-buttons"><button onClick={() => openPractice("type", level)}><span>TYPE IT</span><small>Recall the name</small></button><button onClick={() => openPractice("find", level)}><span>FIND IT</span><small>Click the model</small></button><button onClick={() => openPractice("choose", level)}><span>TEST IT</span><small>Choose the answer</small></button></div>
+            <div className="l7-reader-notes">
+              <span className="l7-caption-kicker">FROM YOUR COURSE</span>
+              <p>{SECTIONS[activeSection].detail}</p>
             </div>
-            <div className="l7-citation-note">Model source: Z-Anatomy-derived CC BY-SA 4.0 assets. Some course concepts have no separate source mesh and are taught as lesson knowledge. <a href="https://github.com/jokojkdtjyt/bams-anatomy-lab/blob/main/ATTRIBUTION.md" target="_blank" rel="noreferrer">Credits & licences</a></div>
+            <div className="l7-reader-selected">
+              <span className="l7-caption-kicker">SELECTED IN THE MODEL</span>
+              <h3>{selectedMeta.label}</h3>
+              <p>{selectedMeta.description}</p>
+            </div>
+            <div className="l7-depth-area">
+              <div className="l7-depth-heading"><span className="l7-caption-kicker">LEARNING DEPTH</span><span>Choose your detail</span></div>
+              <div className="l7-depth-tabs">
+                {(["Basics","Detailed","Advanced"] as Level[]).map((value) => <button className={level === value ? "active" : ""} key={value} onClick={() => setLevel(value)}>{value}</button>)}
+              </div>
+            </div>
+            <div className="l7-practice-panel">
+              <div className="l7-practice-title"><strong>Try it yourself</strong><span>3 ways to learn</span></div>
+              <div className="l7-mode-links">
+                <button onClick={() => openPractice("type", level)}><span className="mode-mark type" /><span><strong>Name it</strong><small>Recall the structure</small></span><ArrowRight size={14} /></button>
+                <button onClick={() => openPractice("find", level)}><span className="mode-mark find" /><span><strong>Find it</strong><small>Pick it in 3D</small></span><ArrowRight size={14} /></button>
+                <button onClick={() => openPractice("choose", level)}><span className="mode-mark choose" /><span><strong>Test yourself</strong><small>Check your understanding</small></span><ArrowRight size={14} /></button>
+              </div>
+            </div>
+            <div className="l7-reader-footer"><span>LEARN BY LOOKING. REMEMBER BY DOING.</span><Sparkles size={13} /></div>
           </aside>
-        </div>
-      ) : (
         <div className="l7-play-screen" data-mode={mode}>
           <header className="l7-play-header">
             <button className="l7-exit" onClick={() => { setPage("explore"); setFeedback(null); }}><X size={17} /><span>Exit</span></button>
