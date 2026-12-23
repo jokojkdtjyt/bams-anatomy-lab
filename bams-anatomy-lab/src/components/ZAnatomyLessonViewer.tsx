@@ -41,7 +41,7 @@ type Props = {
 };
 
 function normalize(value: string) {
-  return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\\.\\d{3,}$/g, "").replace(/[^a-z0-9]+/g, " ").trim().replace(/\\s+/g, " ");
+  return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\.\d{3,}$/g, "").replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
 }
 
 function nodeNames(object: THREE.Object3D): string[] {
@@ -123,6 +123,7 @@ export function ZAnatomyLessonViewer({
     const objectMap = new Map<string, THREE.Object3D>();
     const meshes: THREE.Mesh[] = [];
     const visceralMeshes: THREE.Mesh[] = [];
+    let mappingFallback = false;
     const structureByName = new Map<string, string>();
     LESSON7_STRUCTURES.forEach((item) => item.aliases.forEach((alias) => structureByName.set(normalize(alias), item.id)));
     const loader = new GLTFLoader();
@@ -152,6 +153,11 @@ export function ZAnatomyLessonViewer({
             mat.color.copy(original.color);
             mat.opacity = 0.92;
             mat.transparent = false;
+            mat.emissive.set(0x000000);
+          } else if (mappingFallback && !isTarget) {
+            mat.color.copy(original.color);
+            mat.opacity = modeRef.current === "find" ? 0.82 : 0.16;
+            mat.transparent = modeRef.current !== "find";
             mat.emissive.set(0x000000);
           } else if (modeRef.current === "find") {
             mat.color.set(isKnown ? 0xb8bec7 : 0xd4d8df);
@@ -311,7 +317,7 @@ export function ZAnatomyLessonViewer({
         for (const mesh of meshes) {
           if (!mesh.userData.structureId || !visibleNames.has(String(mesh.userData.structureId))) mesh.visible = false;
         }
-        const mappingFallback = objectMap.size < 8;
+        mappingFallback = objectMap.size < 8;
         if (mappingFallback) {
           for (const mesh of visceralMeshes) mesh.visible = true;
         }
@@ -325,8 +331,7 @@ export function ZAnatomyLessonViewer({
           const center = bounds.getCenter(new THREE.Vector3());
           modelRoot.position.sub(center);
           modelRoot.updateMatrixWorld(true);
-          const centeredBounds = new THREE.Box3().setFromObject(modelRoot);
-          const overallSize = centeredBounds.getSize(new THREE.Vector3());
+          const overallSize = bounds.getSize(new THREE.Vector3());
           controls.target.set(0, 0, 0);
           camera.position.set(0, overallSize.y * 0.1, Math.max(overallSize.length() * 1.2, 1.0));
           camera.near = Math.max(overallSize.length() / 1000, 0.001);
