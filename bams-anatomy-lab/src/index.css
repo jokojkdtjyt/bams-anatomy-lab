@@ -2732,3 +2732,49 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(76,139,208,.
 .l7-play-screen {
   background: #fbfcfd !important;
 }
+
+
+/* Practice mode: remove the top and bottom bands completely.
+   Keep the controls as floating overlays; let the 3D scene occupy the viewport. */
+.l7-play-screen {
+  display: block !important;
+  min-height: 100dvh !important;
+  height: 100dvh !important;
+  background: #fbfcfd !important;
+}
+.l7-play-header {
+  position: absolute !important;
+  inset: 0 0 auto 0 !important;
+  height: 48px !important;
+  min-height: 48px !important;
+  padding: 0 25px !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+.l7-play-progress { display: none !important; }
+.l7-play-model {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  background: transparent !important;
+}
+.l7-play-model::before { display: none !important; }
+.l7-answer-area {
+  position: absolute !important;
+  z-index: 6 !important;
+  left: 50% !important;
+  bottom: 18px !important;
+  transform: translateX(-50%) !important;
+  width: min(760px, calc(100% - 36px)) !important;
+  padding: 0 8px !important;
+  margin: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
