@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { CSS2DObject, CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js";
 
 export type LessonStructure = {
   id: string;
@@ -37,6 +38,7 @@ type Props = {
   mode?: "explore" | "type" | "find" | "choose";
   onPick?: (id: string) => void;
   onStatus?: (status: string) => void;
+  showLabels?: boolean;
   className?: string;
 };
 
@@ -56,6 +58,7 @@ export function ZAnatomyLessonViewer({
   mode = "explore",
   onPick,
   onStatus,
+  showLabels = false,
   className = "",
 }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -66,17 +69,21 @@ export function ZAnatomyLessonViewer({
     renderer: THREE.WebGLRenderer;
     objectMap: Map<string, THREE.Object3D>;
     meshes: THREE.Mesh[];
+    labels: CSS2DObject[];
+    labelRenderer: CSS2DRenderer;
     frame: (id: string | null) => void;
   } | null>(null);
   const pickRef = useRef(onPick);
   const modeRef = useRef(mode);
   const focusRef = useRef(focusId);
   const statusRef = useRef(onStatus);
+  const labelsRef = useRef(showLabels);
 
   useEffect(() => { pickRef.current = onPick; }, [onPick]);
   useEffect(() => { modeRef.current = mode; }, [mode]);
   useEffect(() => { focusRef.current = focusId; }, [focusId]);
   useEffect(() => { statusRef.current = onStatus; }, [onStatus]);
+  useEffect(() => { labelsRef.current = showLabels; }, [showLabels]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -101,6 +108,15 @@ export function ZAnatomyLessonViewer({
     renderer.domElement.style.background = "transparent";
     host.appendChild(renderer.domElement);
 
+    const labelRenderer = new CSS2DRenderer();
+    labelRenderer.setSize(Math.max(1, host.clientWidth), Math.max(1, host.clientHeight));
+    labelRenderer.domElement.style.position = "absolute";
+    labelRenderer.domElement.style.inset = "0";
+    labelRenderer.domElement.style.pointerEvents = "none";
+    labelRenderer.domElement.style.zIndex = "2";
+    labelRenderer.domElement.className = "z-anatomy-label-layer";
+    host.appendChild(labelRenderer.domElement);
+
     scene.add(new THREE.HemisphereLight(0xffffff, 0x98a1ad, 2.0));
     const keyLight = new THREE.DirectionalLight(0xffffff, 2.6);
     keyLight.position.set(-3, 5, 6);
@@ -122,6 +138,7 @@ export function ZAnatomyLessonViewer({
     scene.add(modelRoot);
     const objectMap = new Map<string, THREE.Object3D>();
     const meshes: THREE.Mesh[] = [];
+    const labels: CSS2DObject[] = [];
     const visceralMeshes: THREE.Mesh[] = [];
     let mappingFallback = false;
     const structureByName = new Map<string, string>();
@@ -212,6 +229,7 @@ export function ZAnatomyLessonViewer({
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
       renderer.setSize(width, height, false);
+      labelRenderer.setSize(width, height);
     };
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(host);
@@ -253,6 +271,7 @@ export function ZAnatomyLessonViewer({
       }
       controls.update();
       renderer.render(scene, camera);
+      labelRenderer.render(scene, camera);
     };
     animate();
 
@@ -344,6 +363,27 @@ export function ZAnatomyLessonViewer({
           camera.far = Math.max(overallSize.length() * 20, 20);
           camera.updateProjectionMatrix();
         }
+
+        // Add floating structure-name labels, anchored to each real mapped
+        // object. They can be toggled in Explore and stay hidden in challenges.
+        for (const item of LESSON7_STRUCTURES) {
+          const targetObject = objectMap.get(item.id);
+          if (!targetObject) continue;
+          const objectBounds = new THREE.Box3().setFromObject(targetObject);
+          if (objectBounds.isEmpty()) continue;
+          const anchor = objectBounds.getCenter(new THREE.Vector3());
+          modelRoot.worldToLocal(anchor);
+          const element = document.createElement("div");
+          element.className = "z-anatomy-name-tag";
+          element.textContent = item.label;
+          element.title = item.description;
+          const label = new CSS2DObject(element);
+          label.position.copy(anchor);
+          label.visible = labelsRef.current;
+          modelRoot.add(label);
+          labels.push(label);
+        }
+
         styleMeshes(focusRef.current);
         if (focusRef.current) frame(focusRef.current);
         statusRef.current?.(mappingFallback
@@ -357,7 +397,7 @@ export function ZAnatomyLessonViewer({
     };
     void loadModels();
 
-    engineRef.current = { scene, camera, controls, renderer, objectMap, meshes, frame };
+    engineRef.current = { scene, camera, controls, renderer, objectMap, meshes, labels, labelRenderer, frame };
 
     return () => {
       disposed = true;
@@ -376,6 +416,7 @@ export function ZAnatomyLessonViewer({
       });
       renderer.dispose();
       renderer.domElement.remove();
+      labelRenderer.domElement.remove();
       engineRef.current = null;
     };
   }, []);
@@ -419,6 +460,14 @@ export function ZAnatomyLessonViewer({
     }
     if (focusId) engine.frame(focusId);
   }, [focusId, mode]);
+
+  useEffect(() => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    engine.labels.forEach((label) => {
+      label.visible = showLabels && mode === "explore";
+    });
+  }, [showLabels, mode]);
 
   return <div ref={hostRef} className={"z-anatomy-viewport " + className} aria-label="Interactive Lesson 7 anatomical model" />;
 }
