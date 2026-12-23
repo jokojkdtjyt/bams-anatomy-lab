@@ -290,8 +290,10 @@ export function ZAnatomyLessonViewer({
               mesh.castShadow = true;
               mesh.frustumCulled = true;
               const hadMaterialArray = Array.isArray(mesh.material);
-              const sourceMaterials = hadMaterialArray ? mesh.material : [mesh.material];
-              const clonedMaterials = sourceMaterials.map((material) => material.clone());
+              const sourceMaterials: THREE.Material[] = hadMaterialArray
+                ? mesh.material as THREE.Material[]
+                : [mesh.material as THREE.Material];
+              const clonedMaterials: THREE.Material[] = sourceMaterials.map((material: THREE.Material) => material.clone());
               mesh.userData.lessonMaterials = clonedMaterials;
               // Preserve Three.js's single-material shape. Turning every
               // single material into an array makes ungrouped GLTF geometry invisible.
