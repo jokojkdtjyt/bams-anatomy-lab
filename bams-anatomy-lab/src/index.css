@@ -2909,3 +2909,80 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(76,139,208,.
 .anatomy-review-buttons small{color:#98a5ad;font-size:8px}
 .anatomy-review-saved{display:flex!important;align-items:center;gap:5px;margin:9px 0 0!important;color:#468267!important;font-size:9px!important}
 @media(max-width:650px){.anatomy-tool-grid{grid-template-columns:1fr 1fr}.anatomy-tool-grid>button{min-height:48px}.anatomy-tool-panel{padding:10px}.anatomy-review-buttons{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+
+/* Anatomy tools: restore breathing room and a clearer hierarchy. */
+@media (min-width: 1181px) {
+  .l7-explore-shell { grid-template-columns: 244px minmax(440px,1fr) 380px; }
+  .l7-global-bar { grid-template-columns: 244px minmax(0,1fr) auto; }
+}
+@media (min-width: 981px) and (max-width: 1180px) {
+  .l7-explore-shell { grid-template-columns: 218px minmax(380px,1fr) 340px; }
+  .l7-global-bar { grid-template-columns: 218px minmax(0,1fr) auto; }
+}
+.l7-right-panel {
+  padding: 23px 21px 20px;
+  gap: 0;
+}
+.l7-reader-head { padding-bottom: 18px; }
+.l7-reader-head h2 { font-size: 22px; line-height: 1.2; }
+.l7-reader-head p { font-size: 10px; line-height: 1.6; }
+.l7-reader-notes { padding: 16px 0 18px; }
+.l7-reader-notes p { font-size: 10px; line-height: 1.7; }
+.l7-depth-area { padding: 16px 0 18px; border-top: 1px solid #edf0f3; }
+.l7-depth-heading { margin-bottom: 10px; }
+.l7-depth-heading > span:last-child { font-size: 9px; }
+.l7-depth-tabs { gap: 6px; }
+.l7-depth-tabs button { min-height: 34px; font-size: 10px; }
+.l7-depth-description { font-size: 9px; line-height: 1.6; }
+.l7-practice-panel { padding: 16px 0 18px; border-top: 1px solid #edf0f3; }
+.l7-practice-title { margin-bottom: 10px; }
+.l7-practice-title strong { font-size: 12px; }
+.l7-practice-title span { font-size: 9px; }
+.l7-mode-links { gap: 6px; }
+.l7-mode-links button { min-height: 54px; padding: 8px 10px; }
+.l7-mode-links button strong { font-size: 10px; }
+.l7-mode-links button small { font-size: 9px; }
+.anatomy-tools { margin-top: 2px; padding-top: 17px; border-top: 1px solid #e8edf1; }
+.anatomy-tools-heading { margin-bottom: 12px; }
+.anatomy-tools-heading .l7-caption-kicker { font-size: 8px; letter-spacing: .12em; }
+.anatomy-tools-heading > small { font-size: 9px; }
+.anatomy-tool-grid { gap: 8px; }
+.anatomy-tool-grid > button { min-height: 62px; gap: 10px; padding: 10px 11px; border-radius: 8px; }
+.anatomy-tool-grid > button > svg { width: 17px; height: 17px; }
+.anatomy-tool-grid > button strong { font-size: 11px; }
+.anatomy-tool-grid > button small { font-size: 9px; line-height: 1.35; }
+.anatomy-tool-panel { margin-top: 13px; padding: 16px; border-radius: 9px; }
+.anatomy-tool-panel-head { margin-bottom: 12px; }
+.anatomy-tool-panel-head strong { font-size: 13px; }
+.anatomy-tool-panel-head > span { font-size: 9px; }
+.anatomy-tool-panel > p { margin-bottom: 13px; font-size: 11px; line-height: 1.65; }
+.anatomy-tool-options { gap: 7px; }
+.anatomy-tool-options button { gap: 10px; padding: 10px; font-size: 10px; line-height: 1.5; border-radius: 7px; }
+.anatomy-tool-options button > span { font-size: 9px; }
+.anatomy-tool-feedback { margin-top: 13px; padding-top: 12px; font-size: 10px; line-height: 1.65; }
+.anatomy-tool-feedback > button { margin-top: 10px; font-size: 10px; }
+.anatomy-pathway-tabs { gap: 6px; margin-bottom: 14px; }
+.anatomy-pathway-tabs button { padding: 7px 10px; font-size: 9px; }
+.anatomy-tool-panel h4 { font-size: 12px; }
+.anatomy-tool-panel > small { font-size: 9px; }
+.anatomy-pathway-steps { margin: 13px 0 11px; }
+.anatomy-pathway-steps li { min-height: 34px; gap: 10px; }
+.anatomy-pathway-steps li > strong { font-size: 10px; line-height: 1.45; }
+.anatomy-pathway-steps li:not(:last-child):after { top: 27px; height: 12px; }
+.anatomy-teachback-input { min-height: 118px; padding: 11px; font-size: 11px; line-height: 1.6; }
+.anatomy-teachback-check { gap: 10px; margin-top: 14px; }
+.anatomy-teachback-check > strong { font-size: 10px; }
+.anatomy-teachback-check label { gap: 8px; font-size: 9px; line-height: 1.55; }
+.anatomy-tool-disclaimer { margin-top: 13px; font-size: 9px; line-height: 1.55; }
+.anatomy-review-buttons { gap: 7px; }
+.anatomy-review-buttons button { min-height: 58px; padding: 9px 4px; border-radius: 7px; }
+.anatomy-review-buttons strong { font-size: 10px; }
+.anatomy-review-buttons small { font-size: 9px; }
+.anatomy-review-saved { font-size: 10px !important; }
+@media (max-width: 980px) {
+  .l7-right-panel { display: none; }
+}
+@media (max-width: 620px) {
+  .l7-explore-shell { grid-template-columns: minmax(0,1fr); }
+}
