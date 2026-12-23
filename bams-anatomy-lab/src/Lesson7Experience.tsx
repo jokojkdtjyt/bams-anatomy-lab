@@ -2,13 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft, ArrowRight, Check, ChevronDown, ChevronRight, CircleHelp,
   Clock3, Flame, Focus, Home, Layers3, Menu, Pause, Play, RotateCcw,
-  Search, Settings, Sparkles, Tags, Volume2, VolumeX, X, Zap, Eye, EyeOff, Hand, LibraryBig
+  Search, Settings, Sparkles, Tags, Volume2, VolumeX, X, Zap, Eye, EyeOff, Hand, LibraryBig, BookOpen, Network, GitBranch, BrainCircuit
 } from "lucide-react";
 import { LESSON7_STRUCTURES, ZAnatomyLessonViewer } from "@/components/ZAnatomyLessonViewer";
 
 type Level = "Basics" | "Detailed" | "Advanced";
 type Mode = "type" | "find" | "choose";
 type Page = "explore" | "play";
+type LearningTool = "relations" | "pathways" | "teachback" | "revision";
 const ANATOMY_SYSTEMS = [
 { id:"general", name:"General & locomotor", subtitle:"Skeleton · joints · muscles · fascia", units:["General anatomy","Osteology","Arthrology","Myology"], status:"building" },
 { id:"cardio", name:"Cardiovascular", subtitle:"Heart · arteries · veins · lymphatics", units:["Heart","Arterial system","Venous system","Lymphatic system"], status:"building" },
@@ -101,6 +102,29 @@ const LEVEL_DESCRIPTIONS: Record<Level, string> = {
   Advanced: "Connect the full anatomy: crossing sequences, vascular pathways, lymphatic drainage and wall layers.",
 };
 
+
+const RELATION_CHALLENGES = [
+ { prompt:"What lies anterior to the jejuno-ileal loops?", options:["Greater omentum and anterior abdominal wall","Abdominal aorta and inferior vena cava","Descending colon","Kidneys and ureters"], answer:0, why:"The greater omentum and anterior abdominal wall are the anterior relations." },
+ { prompt:"Which structure lies superior to the jejuno-ileum?", options:["Sigmoid colon","Transverse colon and its mesocolon","Caecum","Urinary bladder"], answer:1, why:"The transverse colon and transverse mesocolon form the superior relation." },
+ { prompt:"Which colonic segments are on the right side?", options:["Descending and sigmoid colon","Ascending colon and caecum","Transverse and sigmoid colon","Only the rectum"], answer:1, why:"The ascending colon and caecum are the right-sided relations." },
+ { prompt:"Which major vessels are posterior retroperitoneal relations?", options:["Aorta and inferior vena cava","Portal vein and hepatic artery","Pulmonary artery and veins","Splenic artery and vein"], answer:0, why:"The abdominal aorta and inferior vena cava are among the posterior relations." },
+ { prompt:"What does the root of the mesentery cross after D3?", options:["Left ureter, then aorta","IVC, right ureter, right gonadal vessels","Portal vein, then pancreas","Sigmoid colon, then bladder"], answer:1, why:"The course sequence is uncinate process → D3 → IVC → right ureter → right gonadal vessels." }
+];
+const ANATOMICAL_PATHWAYS = [
+ { id:"arterial", title:"Arterial supply", subtitle:"SMA to intestinal wall", steps:["Superior mesenteric artery (SMA)","Intestinal branches","First-, second- and third-order arterial arcades","Terminal arcades","Vasa recta","Jejuno-ileal wall"], note:"The branches and arcades travel between the two leaves of the mesentery." },
+ { id:"venous", title:"Venous drainage", subtitle:"Intestinal capillaries toward the liver", steps:["Jejuno-ileal venous tributaries","Superior mesenteric vein (SMV)","Spleno-mesenteric venous trunk","Hepatic portal vein","Liver"], note:"Venous drainage broadly follows the arterial arrangement and reaches the portal system." },
+ { id:"lymph", title:"Lymphatic drainage", subtitle:"Progressive nodal stations", steps:["Juxta-intestinal nodes","Intermediate mesenteric nodes","Central mesenteric nodes","Mesenteric and pre-/lateral-aortic nodes","Cisterna chyli"], note:"The sequence follows the nodal stations listed in the lesson." },
+ { id:"nerve", title:"Autonomic innervation", subtitle:"Superior mesenteric plexus", steps:["Celiac plexus","Superior mesenteric plexus","Autonomic fibres accompanying the mesenteric vessels","Jejuno-ileal wall"], note:"The lesson describes sympathetic and parasympathetic fibres arriving through the superior mesenteric plexus." }
+];
+const TEACH_BACK_POINTS = [
+ "Jejunum is proximal and ileum is distal, with no sharp boundary.",
+ "The mesentery connects the loops to the posterior abdominal wall and carries their vasculonervous pedicle.",
+ "The mesenteric root runs from the duodenojejunal angle to the ileocecal junction.",
+ "The root crosses the uncinate process, D3, IVC, right ureter and right gonadal vessels.",
+ "The SMA supplies the jejuno-ileum through intestinal branches, arcades and vasa recta.",
+ "Lymph passes through juxta-intestinal, intermediate and central nodes."
+];
+
 const SECTIONS = [
   { title: "General features", summary: "Second part of the small intestine · 5–6 m · absorption", detail: "The jejunum is proximal and the ileum distal. There is no clear anatomical border between them. The jejuno-ileum follows the duodenum at the duodenojejunal angle and ends at the ileocecal valve. It is mobile and occupies the inframesocolic compartment." },
   { title: "External anatomy & fixation", summary: "About 16 loops · jejunum left/transverse · ileum right/vertical", detail: "The loops are U-shaped. Each has two convex faces and two borders: a free convex border and a mesenteric concave border. Fixity is provided by the duodenojejunal angle, the ileocecal junction and the mesentery. The Meckel diverticulum is a 4–8 cm remnant on the free ileal border, about 80 cm from the ileocecal angle." },
@@ -171,6 +195,13 @@ export default function Lesson7Experience() {
   const [search, setSearch] = useState("");
   const [libraryOpen, setLibraryOpen] = useState(true);
   const [expandedSystem, setExpandedSystem] = useState("digestive");
+  const [activeTool, setActiveTool] = useState<LearningTool | null>(null);
+  const [relationIndex, setRelationIndex] = useState(0);
+  const [relationChoice, setRelationChoice] = useState<number | null>(null);
+  const [pathwayId, setPathwayId] = useState("arterial");
+  const [teachBackText, setTeachBackText] = useState("");
+  const [reviewState, setReviewState] = useState<Record<string, { due: number; interval: number; reviews: number }>>({});
+  const [reviewSaved, setReviewSaved] = useState(false);
   const [activeSection, setActiveSection] = useState(0);
   const [viewerStatus, setViewerStatus] = useState("Loading model…");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -180,11 +211,27 @@ export default function Lesson7Experience() {
   const questions = sessionQuestions.length ? sessionQuestions : sourceQuestions;
   const question = questions[questionIndex] || questions[0];
   const selectedMeta = LESSON7_STRUCTURES.find((item) => item.id === selectedStructure) || LESSON7_STRUCTURES[0];
+  const currentRelation = RELATION_CHALLENGES[relationIndex % RELATION_CHALLENGES.length];
+  const currentPathway = ANATOMICAL_PATHWAYS.find((item) => item.id === pathwayId) || ANATOMICAL_PATHWAYS[0];
+  const reviewDueCount = Object.values(reviewState).filter((item) => item.due <= Date.now()).length;
 
   const filteredStructures = useMemo(() => {
     const q = search.trim().toLowerCase();
     return LESSON7_STRUCTURES.filter((item) => !q || (item.label + " " + item.group).toLowerCase().includes(q));
   }, [search]);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("bams-anatomy-review-v1");
+      if (saved) setReviewState(JSON.parse(saved));
+    } catch { /* Review scheduling remains usable for this session if storage is unavailable. */ }
+  }, []);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("bams-anatomy-review-v1", JSON.stringify(reviewState));
+    } catch { /* Storage may be disabled by the browser. */ }
+  }, [reviewState]);
 
   useEffect(() => {
     if (page !== "play") return;
@@ -416,6 +463,44 @@ export default function Lesson7Experience() {
                 <button onClick={() => openPractice("find", level)}><span className="mode-mark find" /><span><strong>Find it</strong><small>Pick it in 3D</small></span><ArrowRight size={14} /></button>
                 <button onClick={() => openPractice("choose", level)}><span className="mode-mark choose" /><span><strong>Test yourself</strong><small>Check your understanding</small></span><ArrowRight size={14} /></button>
               </div>
+            </div>
+            <div className="anatomy-tools">
+              <div className="anatomy-tools-heading"><span className="l7-caption-kicker">ACTIVE ANATOMY TOOLS</span><small>Practice beyond naming</small></div>
+              <div className="anatomy-tool-grid">
+                <button className={activeTool === "relations" ? "selected" : ""} onClick={() => { setActiveTool(activeTool === "relations" ? null : "relations"); setRelationChoice(null); }}><Network size={15}/><span><strong>Relations</strong><small>Position & neighbours</small></span></button>
+                <button className={activeTool === "pathways" ? "selected" : ""} onClick={() => setActiveTool(activeTool === "pathways" ? null : "pathways")}><GitBranch size={15}/><span><strong>Pathways</strong><small>Vessels, lymph, nerves</small></span></button>
+                <button className={activeTool === "teachback" ? "selected" : ""} onClick={() => setActiveTool(activeTool === "teachback" ? null : "teachback")}><BookOpen size={15}/><span><strong>Teach-back</strong><small>Explain from memory</small></span></button>
+                <button className={activeTool === "revision" ? "selected" : ""} onClick={() => setActiveTool(activeTool === "revision" ? null : "revision")}><BrainCircuit size={15}/><span><strong>Smart revision</strong><small>{reviewDueCount} due to review</small></span></button>
+              </div>
+              {activeTool === "relations" && <div className="anatomy-tool-panel">
+                <div className="anatomy-tool-panel-head"><strong>Relations trainer</strong><span>{relationIndex + 1} / {RELATION_CHALLENGES.length}</span></div>
+                <p>{currentRelation.prompt}</p>
+                <div className="anatomy-tool-options">{currentRelation.options.map((option,index) => <button key={option} disabled={relationChoice !== null} className={relationChoice === index ? (index === currentRelation.answer ? "right" : "wrong") : relationChoice !== null && index === currentRelation.answer ? "right" : ""} onClick={() => setRelationChoice(index)}><span>{String.fromCharCode(65+index)}</span>{option}</button>)}</div>
+                {relationChoice !== null && <div className="anatomy-tool-feedback"><strong>{relationChoice === currentRelation.answer ? "Correct." : "Not quite."}</strong> {currentRelation.why}<button onClick={() => { setRelationIndex((v) => (v + 1) % RELATION_CHALLENGES.length); setRelationChoice(null); }}>Next relation <ArrowRight size={12}/></button></div>}
+              </div>}
+              {activeTool === "pathways" && <div className="anatomy-tool-panel">
+                <div className="anatomy-tool-panel-head"><strong>Anatomical pathways</strong><span>Jejuno-ileum</span></div>
+                <div className="anatomy-pathway-tabs">{ANATOMICAL_PATHWAYS.map(item => <button className={pathwayId === item.id ? "active" : ""} key={item.id} onClick={() => setPathwayId(item.id)}>{item.title.split(" ")[0]}</button>)}</div>
+                <h4>{currentPathway.title}</h4><small>{currentPathway.subtitle}</small>
+                <ol className="anatomy-pathway-steps">{currentPathway.steps.map((step,index)=><li key={step}><span>{index+1}</span><strong>{step}</strong></li>)}</ol>
+                <p className="anatomy-pathway-note">{currentPathway.note}</p>
+              </div>}
+              {activeTool === "teachback" && <div className="anatomy-tool-panel">
+                <div className="anatomy-tool-panel-head"><strong>Teach-back</strong><span>Recall without looking</span></div>
+                <p>Explain the mesentery and its root in your own words. Include its attachments, direction and the structures it crosses.</p>
+                <textarea className="anatomy-teachback-input" value={teachBackText} onChange={(e) => setTeachBackText(e.target.value)} placeholder="Start explaining from memory..." rows={5}/>
+                <div className="anatomy-teachback-check"><strong>Self-check your explanation</strong>{TEACH_BACK_POINTS.slice(1,4).map(point=><label key={point}><input type="checkbox"/><span>{point}</span></label>)}</div>
+                <small className="anatomy-tool-disclaimer">This is a self-assessment checklist, not automated grading. Compare your explanation with the lesson notes.</small>
+              </div>}
+              {activeTool === "revision" && <div className="anatomy-tool-panel">
+                <div className="anatomy-tool-panel-head"><strong>Smart revision</strong><span>{reviewDueCount} due now</span></div>
+                <p>Schedule this lesson for another retrieval session. Your schedule is saved in this browser.</p>
+                <div className="anatomy-review-buttons">
+                  {[{label:"Again",days:0,interval:1},{label:"Hard",days:1,interval:2},{label:"Good",days:3,interval:4},{label:"Easy",days:7,interval:7}].map(item=><button key={item.label} onClick={() => { const previous=reviewState["jejunum-lesson"]?.interval || 1; const interval=item.label==="Again"?1:item.label==="Hard"?Math.max(1,previous+1):item.label==="Good"?Math.max(3,previous*2):Math.max(7,previous*3); const due=Date.now()+item.days*86400000; setReviewState(v=>({...v,"jejunum-lesson":{due,interval,reviews:(v["jejunum-lesson"]?.reviews||0)+1}})); setReviewSaved(true); }}><strong>{item.label}</strong><small>{item.days===0?"Today":item.days+" days"}</small></button>)}
+                </div>
+                {reviewSaved && <p className="anatomy-review-saved"><Check size={13}/> Review scheduled. {reviewState["jejunum-lesson"] ? new Date(reviewState["jejunum-lesson"].due).toLocaleDateString() : ""}</p>}
+                <small className="anatomy-tool-disclaimer">Simple interval scheduling for this browser; it is not yet synced across devices or accounts.</small>
+              </div>}
             </div>
             <div className="l7-reader-footer"><span>LEARN BY LOOKING. REMEMBER BY DOING.</span><Sparkles size={13} /></div>
           </aside>
