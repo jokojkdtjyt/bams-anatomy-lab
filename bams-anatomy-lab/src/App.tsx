@@ -1,26 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Activity,
-  ArrowDown,
-  ArrowLeft,
-  ArrowRight,
-  BookOpen,
-  Check,
-  CheckCircle2,
-  ChevronDown,
-  ChevronRight,
-  CircleHelp,
-  Clock3,
-  Focus,
-  Layers3,
-  Menu,
-  RotateCcw,
-  Search,
-  Sparkles,
-  Target,
-  X,
-  ZoomIn,
-  ZoomOut,
+  Activity, ArrowLeft, ArrowRight, Award, BookOpen, Brain, CalendarDays,
+  CheckCircle2, ChevronDown, ChevronRight, Clock3, Flame, Focus, Home,
+  Layers3, ListChecks, Menu, Play, RotateCcw, Search, Sparkles, Star,
+  Target, Trophy, X, Zap
 } from "lucide-react";
 import { OrganViewer, type OrganModel, type OrganViewerHandle } from "@/components/organ-viewer";
 import { intestinesModel } from "@/components/intestines";
@@ -28,15 +11,15 @@ import { lungsModel } from "@/components/lungs";
 import { vesselsModel } from "@/components/vessels";
 
 type Track = "digestive" | "respiratory";
-type ModelKey = "intestines" | "vessels" | "lungs";
+type Screen = "home" | "explore" | "practice" | "results";
 type QuizMode = "choose" | "click" | "write";
-type DepthTab = "Basics" | "Detailed" | "Advanced";
+type DepthTab = "Quick map" | "Relations" | "Vessels";
 
 type Question = {
   id: string;
   track: Track;
   section: string;
-  model: ModelKey;
+  model: "intestines" | "vessels" | "lungs";
   targetId?: string;
   prompt: string;
   options: string[];
@@ -51,14 +34,14 @@ const withFocusViews = (model: OrganModel): OrganModel => ({
   views: [
     ...model.views,
     ...model.structures.map((structure) => ({
-      name: `Focus:${structure.id}`,
+      name: "Focus:" + structure.id,
       direction: [0, 0, 1] as const,
       structureIds: [structure.id],
     })),
   ],
 });
 
-const MODELS: Record<ModelKey, OrganModel> = {
+const MODELS: Record<Question["model"], OrganModel> = {
   intestines: withFocusViews(intestinesModel),
   vessels: withFocusViews({ ...vesselsModel, defaultView: "Abdomen and pelvis" }),
   lungs: withFocusViews(lungsModel),
@@ -66,568 +49,444 @@ const MODELS: Record<ModelKey, OrganModel> = {
 
 const QUESTIONS: Question[] = [
   {
-    id: "d-jejunum",
-    track: "digestive",
-    section: "Jejunum and ileum",
-    model: "intestines",
-    targetId: "jejunum",
-    prompt: "Identify the proximal part of the jejuno-ileum.",
-    options: ["Jejunum", "Ileum", "Duodenum", "Caecum"],
-    answer: "Jejunum",
-    accepted: ["jejunum"],
-    explanation: "The jejunum is the proximal part. It follows the duodenojejunal angle; the ileum is the distal part.",
-    clickSupported: true,
+    id: "d-jejunum", track: "digestive", section: "Jejunum and ileum", model: "intestines",
+    targetId: "jejunum", prompt: "Identify the proximal part of the jejuno-ileum.",
+    options: ["Jejunum", "Ileum", "Duodenum", "Caecum"], answer: "Jejunum",
+    accepted: ["jejunum"], explanation: "The jejunum is the proximal part. It follows the duodenojejunal angle; the ileum is the distal part.", clickSupported: true,
   },
   {
-    id: "d-ileum",
-    track: "digestive",
-    section: "Jejunum and ileum",
-    model: "intestines",
-    targetId: "ileum",
-    prompt: "Identify the distal part of the jejuno-ileum.",
-    options: ["Jejunum", "Ileum", "Duodenum", "Ascending colon"],
-    answer: "Ileum",
-    accepted: ["ileum"],
-    explanation: "The ileum is the distal part of the jejuno-ileum and ends at the ileocecal junction.",
-    clickSupported: true,
+    id: "d-ileum", track: "digestive", section: "Jejunum and ileum", model: "intestines",
+    targetId: "ileum", prompt: "Identify the distal part of the jejuno-ileum.",
+    options: ["Jejunum", "Ileum", "Duodenum", "Ascending colon"], answer: "Ileum",
+    accepted: ["ileum"], explanation: "The ileum is the distal part of the jejuno-ileum and ends at the ileocecal junction.", clickSupported: true,
   },
   {
-    id: "d-mesentery-root",
-    track: "digestive",
-    section: "Mesentery and root",
-    model: "intestines",
+    id: "d-mesentery-root", track: "digestive", section: "Mesentery and root", model: "intestines",
     prompt: "The root of the mesentery crosses which structure immediately after the uncinate process of the pancreas?",
     options: ["Third part of the duodenum (D3)", "Inferior vena cava", "Right ureter", "Right gonadal vessels"],
-    answer: "Third part of the duodenum (D3)",
-    accepted: ["d3", "third part of duodenum", "third part of the duodenum", "3rd part of duodenum"],
-    explanation: "According to your Lesson 7 source, the sequence is: uncinate process → D3 → inferior vena cava → right ureter → right gonadal vessels.",
-    clickSupported: false,
+    answer: "Third part of the duodenum (D3)", accepted: ["d3", "third part of duodenum", "third part of the duodenum", "3rd part of duodenum"],
+    explanation: "The sequence in Lesson 7 is: uncinate process → D3 → inferior vena cava → right ureter → right gonadal vessels.", clickSupported: false,
   },
   {
-    id: "d-sma",
-    track: "digestive",
-    section: "Vascularisation",
-    model: "vessels",
-    targetId: "superior-mesenteric-artery",
-    prompt: "Identify the artery that supplies the jejuno-ileum through its intestinal branches.",
+    id: "d-sma", track: "digestive", section: "Vascularisation", model: "vessels",
+    targetId: "superior-mesenteric-artery", prompt: "Identify the artery that supplies the jejuno-ileum through its intestinal branches.",
     options: ["Superior mesenteric artery", "Inferior mesenteric artery", "Splenic artery", "Renal artery"],
-    answer: "Superior mesenteric artery",
-    accepted: ["superior mesenteric artery", "sma"],
-    explanation: "The intestinal branches of the superior mesenteric artery supply the jejuno-ileum. They pass between the two layers of the mesentery.",
-    clickSupported: true,
+    answer: "Superior mesenteric artery", accepted: ["superior mesenteric artery", "sma"],
+    explanation: "The intestinal branches of the superior mesenteric artery supply the jejuno-ileum. They pass between the two layers of the mesentery.", clickSupported: true,
   },
   {
-    id: "d-veins",
-    track: "digestive",
-    section: "Vascularisation",
-    model: "vessels",
-    targetId: "splenic-mesenteric-veins",
-    prompt: "Identify the venous group shown draining the intestine toward the portal system.",
+    id: "d-veins", track: "digestive", section: "Vascularisation", model: "vessels",
+    targetId: "splenic-mesenteric-veins", prompt: "Identify the venous group shown draining the intestine toward the portal system.",
     options: ["Splenic and mesenteric veins", "Renal veins", "Pulmonary veins", "Common iliac veins"],
-    answer: "Splenic and mesenteric veins",
-    accepted: ["splenic and mesenteric veins", "spleno-mesenteric veins"],
-    explanation: "Your lesson describes the venous drainage as following the arterial pattern, with the mesenteric venous trunk joining the spleno-mesenteric pathway toward the portal vein.",
-    clickSupported: true,
+    answer: "Splenic and mesenteric veins", accepted: ["splenic and mesenteric veins", "spleno-mesenteric veins"],
+    explanation: "Venous drainage follows the arterial arrangement and continues toward the portal vein.", clickSupported: true,
   },
   {
-    id: "d-mesentery",
-    track: "digestive",
-    section: "Mesentery and root",
-    model: "intestines",
+    id: "d-mesentery", track: "digestive", section: "Mesentery and root", model: "intestines",
     prompt: "What is the mesentery, according to the lesson?",
-    options: ["A double-layered peritoneal fold connecting the loops to the posterior wall", "A muscular band inside the intestinal wall", "A single vessel running to the ileum", "A fixed part of the duodenum"],
+    options: [
+      "A double-layered peritoneal fold connecting the loops to the posterior wall",
+      "A muscular band inside the intestinal wall", "A single vessel running to the ileum", "A fixed part of the duodenum"
+    ],
     answer: "A double-layered peritoneal fold connecting the loops to the posterior wall",
-    accepted: ["double peritoneal fold", "double layered peritoneal fold", "a double-layered peritoneal fold connecting the loops to the posterior wall"],
-    explanation: "The mesentery is a two-layer peritoneal fold. It connects the jejuno-ileal loops to the posterior abdominal wall and carries their vasculonervous pedicle.",
-    clickSupported: false,
+    accepted: ["double peritoneal fold", "double layered peritoneal fold"],
+    explanation: "The mesentery is a two-layer peritoneal fold. It connects the jejuno-ileal loops to the posterior abdominal wall and carries their vasculonervous pedicle.", clickSupported: false,
   },
   {
-    id: "d-root-course",
-    track: "digestive",
-    section: "Mesentery and root",
-    model: "intestines",
+    id: "d-root-course", track: "digestive", section: "Mesentery and root", model: "intestines",
     prompt: "Which sequence matches the structures crossed by the root of the mesentery?",
     options: [
       "Uncinate process → D3 → IVC → right ureter → right gonadal vessels",
       "D3 → uncinate process → right ureter → IVC → right gonadal vessels",
       "IVC → D3 → uncinate process → right gonadal vessels → right ureter",
-      "Uncinate process → IVC → D3 → right gonadal vessels → right ureter",
+      "Uncinate process → IVC → D3 → right gonadal vessels → right ureter"
     ],
     answer: "Uncinate process → D3 → IVC → right ureter → right gonadal vessels",
     accepted: ["uncinate process d3 ivc right ureter right gonadal vessels"],
-    explanation: "The lesson gives this order from the duodenojejunal angle toward the ileocecal junction. Learn it as one continuous crossing sequence.",
-    clickSupported: false,
+    explanation: "The lesson gives this order from the duodenojejunal angle toward the ileocecal junction.", clickSupported: false,
   },
   {
-    id: "d-posterior-relations",
-    track: "digestive",
-    section: "Relations",
-    model: "intestines",
+    id: "d-posterior-relations", track: "digestive", section: "Relations", model: "intestines",
     prompt: "Which group is listed among the posterior relations of the jejuno-ileum?",
-    options: ["Aorta, inferior vena cava, kidneys and ureters", "Greater omentum and anterior abdominal wall", "Transverse colon and its meso", "Sigmoid colon and pelvic organs"],
+    options: [
+      "Aorta, inferior vena cava, kidneys and ureters",
+      "Greater omentum and anterior abdominal wall", "Transverse colon and its meso", "Sigmoid colon and pelvic organs"
+    ],
     answer: "Aorta, inferior vena cava, kidneys and ureters",
     accepted: ["aorta inferior vena cava kidneys ureters"],
-    explanation: "Posteriorly, the lesson lists the posterior abdominal wall, retroperitoneal region and its organs, including the aorta, IVC, kidneys and ureters.",
-    clickSupported: false,
+    explanation: "Posteriorly, the lesson lists the posterior abdominal wall, retroperitoneal region and its organs, including the aorta, IVC, kidneys and ureters.", clickSupported: false,
   },
   {
-    id: "d-vasa-recta",
-    track: "digestive",
-    section: "Vascularisation",
-    model: "vessels",
+    id: "d-vasa-recta", track: "digestive", section: "Vascularisation", model: "vessels",
     prompt: "The last arterial arcades give rise to which vessels that reach the intestinal loops?",
     options: ["Vasa recta", "Portal venules", "Gonadal arteries", "Lymphatic trunks"],
-    answer: "Vasa recta",
-    accepted: ["vasa recta", "straight vessels"],
-    explanation: "The lesson describes successive arterial arcades; the last arcades give rise to the vasa recta, which distribute to the intestinal loops. This fine branching is not separately selectable in the stock vessels model.",
-    clickSupported: false,
+    answer: "Vasa recta", accepted: ["vasa recta", "straight vessels"],
+    explanation: "The terminal arcades give rise to the vasa recta. These fine branches are not separately selectable in the stock vessels model.", clickSupported: false,
   },
   {
-    id: "r-trachea",
-    track: "respiratory",
-    section: "Airway tree",
-    model: "lungs",
-    targetId: "FMA7394",
-    prompt: "Identify the airway that conducts air toward the right and left main bronchi.",
+    id: "r-trachea", track: "respiratory", section: "Airway tree", model: "lungs",
+    targetId: "FMA7394", prompt: "Identify the airway that conducts air toward the right and left main bronchi.",
     options: ["Trachea", "Right bronchial tree", "Left bronchial tree", "Right apical segment"],
-    answer: "Trachea",
-    accepted: ["trachea"],
-    explanation: "The trachea is the central airway that divides into the right and left main bronchi.",
-    clickSupported: true,
+    answer: "Trachea", accepted: ["trachea"],
+    explanation: "The trachea is the central airway that divides into the right and left main bronchi.", clickSupported: true,
   },
   {
-    id: "r-right-tree",
-    track: "respiratory",
-    section: "Airway tree",
-    model: "lungs",
-    targetId: "FMA26661",
-    prompt: "Identify the bronchial tree entering the right lung.",
+    id: "r-right-tree", track: "respiratory", section: "Airway tree", model: "lungs",
+    targetId: "FMA26661", prompt: "Identify the bronchial tree entering the right lung.",
     options: ["Left bronchial tree", "Right bronchial tree", "Trachea", "Left apicoposterior segment"],
-    answer: "Right bronchial tree",
-    accepted: ["right bronchial tree"],
-    explanation: "The right bronchial tree is the grouped set of available airway branches entering the right lung in this model.",
-    clickSupported: true,
+    answer: "Right bronchial tree", accepted: ["right bronchial tree"],
+    explanation: "The right bronchial tree is the grouped set of available airway branches entering the right lung in this model.", clickSupported: true,
   },
   {
-    id: "r-left-tree",
-    track: "respiratory",
-    section: "Airway tree",
-    model: "lungs",
-    targetId: "FMA26662",
-    prompt: "Identify the bronchial tree entering the left lung.",
+    id: "r-left-tree", track: "respiratory", section: "Airway tree", model: "lungs",
+    targetId: "FMA26662", prompt: "Identify the bronchial tree entering the left lung.",
     options: ["Right bronchial tree", "Left bronchial tree", "Trachea", "Right lateral segment"],
-    answer: "Left bronchial tree",
-    accepted: ["left bronchial tree"],
-    explanation: "The left bronchial tree is the grouped set of available airway branches entering the left lung in this model.",
-    clickSupported: true,
+    answer: "Left bronchial tree", accepted: ["left bronchial tree"],
+    explanation: "The left bronchial tree is the grouped set of available airway branches entering the left lung in this model.", clickSupported: true,
   },
   {
-    id: "r-apical",
-    track: "respiratory",
-    section: "Bronchopulmonary segments",
-    model: "lungs",
-    targetId: "FMA7338",
-    prompt: "Identify the apical segment of the right upper lobe.",
+    id: "r-apical", track: "respiratory", section: "Bronchopulmonary segments", model: "lungs",
+    targetId: "FMA7338", prompt: "Identify the apical segment of the right upper lobe.",
     options: ["Right apical segment", "Right posterior segment", "Right anterior segment", "Right superior segment"],
-    answer: "Right apical segment",
-    accepted: ["right apical segment"],
-    explanation: "This is the right apical segment, listed in the model under the right upper lobe.",
-    clickSupported: true,
+    answer: "Right apical segment", accepted: ["right apical segment"],
+    explanation: "This is the right apical segment, listed in the model under the right upper lobe.", clickSupported: true,
   },
 ];
 
 const TRACK_QUESTIONS: Record<Track, Question[]> = {
-  digestive: QUESTIONS.filter((question) => question.track === "digestive"),
-  respiratory: QUESTIONS.filter((question) => question.track === "respiratory"),
+  digestive: QUESTIONS.filter((q) => q.track === "digestive"),
+  respiratory: QUESTIONS.filter((q) => q.track === "respiratory"),
 };
 
-const MODEL_TITLES: Record<ModelKey, string> = {
+const TRACK_META: Record<Track, { title: string; subtitle: string; color: string; model: string }> = {
+  digestive: { title: "Jejunum, ileum & mesentery", subtitle: "Digestive anatomy · Lesson 7", color: "#e99b43", model: "intestines" },
+  respiratory: { title: "Lungs & bronchial tree", subtitle: "Respiratory anatomy · model test", color: "#5c91d0", model: "lungs" },
+};
+
+const MODEL_TITLES: Record<Question["model"], string> = {
   intestines: "Jejunum · ileum · intestine",
   vessels: "Mesenteric vessels",
   lungs: "Respiratory system",
 };
 
 function normalizeAnswer(value: string) {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim()
-    .replace(/\s+/g, " ");
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
+}
+function formatTime(value: number) {
+  const minutes = Math.floor(value / 60).toString().padStart(2, "0");
+  const seconds = (value % 60).toString().padStart(2, "0");
+  return minutes + ":" + seconds;
 }
 
 function App() {
+  const [screen, setScreen] = useState<Screen>("home");
   const [track, setTrack] = useState<Track>("digestive");
   const [mode, setMode] = useState<QuizMode>("choose");
-  const [depth, setDepth] = useState<DepthTab>("Basics");
-  const [questionIndexes, setQuestionIndexes] = useState<Record<Track, number>>({ digestive: 0, respiratory: 0 });
+  const [depth, setDepth] = useState<DepthTab>("Quick map");
+  const [questionIndex, setQuestionIndex] = useState<Record<Track, number>>({ digestive: 0, respiratory: 0 });
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedOption, setSelectedOption] = useState("");
   const [typedAnswer, setTypedAnswer] = useState("");
   const [feedback, setFeedback] = useState<"correct" | "incorrect" | null>(null);
   const [search, setSearch] = useState("");
-  const [showStructureList, setShowStructureList] = useState(true);
+  const [sessionScore, setSessionScore] = useState(0);
+  const [sessionStreak, setSessionStreak] = useState(0);
+  const [mistakes, setMistakes] = useState(0);
+  const [xp, setXp] = useState(() => {
+    try { return Number(window.localStorage.getItem("bams-anatomy-xp") || 0); } catch { return 0; }
+  });
+  const [elapsed, setElapsed] = useState(0);
+  const [currentView, setCurrentView] = useState<string | null>(null);
+  const [activeNav, setActiveNav] = useState("Home");
   const viewerRef = useRef<OrganViewerHandle>(null);
-  const viewerStageRef = useRef<HTMLDivElement>(null);
+  const autoAdvanceRef = useRef<number | null>(null);
+  const feedbackRef = useRef<"correct" | "incorrect" | null>(null);
+  const viewRef = useRef<string | null>(null);
 
   const questions = TRACK_QUESTIONS[track];
-  const questionIndex = questionIndexes[track];
-  const question = questions[questionIndex] ?? questions[0];
+  const index = questionIndex[track];
+  const question = questions[index] || questions[0];
   const model = MODELS[question.model];
+  const canClick = Boolean(question.targetId && question.clickSupported);
+  const desiredView = question.targetId ? "Focus:" + question.targetId : (question.model === "vessels" ? "Abdomen and pelvis" : model.defaultView);
   const structures = model.structures;
-  const clickModeUnavailable = !question.clickSupported || !question.targetId;
 
   useEffect(() => {
-    if (mode === "click" && clickModeUnavailable) setMode("choose");
-  }, [mode, clickModeUnavailable]);
+    try { window.localStorage.setItem("bams-anatomy-xp", String(xp)); } catch { /* storage may be unavailable */ }
+  }, [xp]);
 
   useEffect(() => {
-    setSelectedOption("");
-    setTypedAnswer("");
-    setFeedback(null);
-    setSelectedId(null);
-    const nextView = question.targetId ? `Focus:${question.targetId}` : question.model === "vessels" ? "Abdomen and pelvis" : model.defaultView;
-    // OrganViewer exposes its camera handle once the GLB has loaded and the
-    // WebGL engine exists. Wait for its canvas before requesting a focus view.
-    const stage = viewerStageRef.current;
-    let timeout = 0;
-    let observer: MutationObserver | undefined;
-    const applyView = () => {
-      if (!stage?.querySelector("canvas")) return false;
-      timeout = window.setTimeout(() => viewerRef.current?.setView(nextView), 90);
-      return true;
-    };
-    if (!applyView() && stage) {
-      observer = new MutationObserver(() => {
-        if (applyView()) observer?.disconnect();
-      });
-      observer.observe(stage, { childList: true, subtree: true });
-    }
-    return () => {
-      if (timeout) window.clearTimeout(timeout);
-      observer?.disconnect();
-    };
-  }, [question.id, question.model, question.targetId, mode, model.defaultView]);
+    if (screen !== "practice") return;
+    const timer = window.setInterval(() => setElapsed((value) => value + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [screen]);
 
-  const focusStructure = useCallback((id: string) => {
-    setSelectedId(id);
-    setFeedback(null);
-    viewerRef.current?.setView(`Focus:${id}`);
+  useEffect(() => () => {
+    if (autoAdvanceRef.current !== null) window.clearTimeout(autoAdvanceRef.current);
   }, []);
 
-  const goToQuestion = useCallback((delta: number) => {
-    setQuestionIndexes((current) => ({
-      ...current,
-      [track]: (current[track] + delta + questions.length) % questions.length,
-    }));
-  }, [questions.length, track]);
+  useEffect(() => {
+    if (screen === "home" || screen === "results") return;
+    feedbackRef.current = null;
+    setFeedback(null);
+    setSelectedOption("");
+    setTypedAnswer("");
+    setSelectedId(mode === "click" ? null : (question.targetId || null));
+    if (!question.targetId) return;
 
-  const handleCheck = useCallback((candidate?: string) => {
-    const raw = candidate ?? (mode === "choose" ? selectedOption : typedAnswer);
-    if (!raw.trim()) return;
-    const acceptable = [question.answer, ...(question.accepted ?? [])].map(normalizeAnswer);
-    const correct = acceptable.includes(normalizeAnswer(raw));
-    setFeedback(correct ? "correct" : "incorrect");
-    if (correct && question.targetId) setSelectedId(question.targetId);
-  }, [mode, question, selectedOption, typedAnswer]);
+    let attempts = 0;
+    let timer = 0;
+    const focusTarget = () => {
+      if (viewRef.current === desiredView) return;
+      viewerRef.current?.setView(desiredView);
+      attempts += 1;
+      if (attempts < 28) timer = window.setTimeout(focusTarget, 400);
+    };
+    timer = window.setTimeout(focusTarget, 300);
+    return () => window.clearTimeout(timer);
+  }, [question.id, desiredView, mode, screen]);
 
-  const handle3DSelection = useCallback((id: string) => {
-    setSelectedId(id);
-    if (mode === "click" && question.clickSupported && question.targetId) {
-      if (feedback !== "correct") handleCheck(id === question.targetId ? question.answer : id);
+  const handleViewChange = useCallback((view: string | null) => {
+    viewRef.current = view;
+    setCurrentView(view);
+  }, []);
+
+  const nextQuestion = useCallback(() => {
+    if (index + 1 >= questions.length) {
+      setScreen("results");
+      setActiveNav("Home");
+      return;
     }
-  }, [feedback, handleCheck, mode, question]);
+    setQuestionIndex((value) => ({ ...value, [track]: value[track] + 1 }));
+  }, [index, questions.length, track]);
+
+  const markCorrect = useCallback(() => {
+    if (feedbackRef.current === "correct") return;
+    feedbackRef.current = "correct";
+    setFeedback("correct");
+    setSessionScore((value) => value + 1);
+    setSessionStreak((value) => value + 1);
+    setXp((value) => value + 12);
+    if (autoAdvanceRef.current !== null) window.clearTimeout(autoAdvanceRef.current);
+    autoAdvanceRef.current = window.setTimeout(nextQuestion, 1100);
+  }, [nextQuestion]);
+
+  const markIncorrect = useCallback(() => {
+    if (feedbackRef.current === "correct") return;
+    feedbackRef.current = "incorrect";
+    setFeedback("incorrect");
+    setSessionStreak(0);
+    setMistakes((value) => value + 1);
+  }, []);
+
+  const checkAnswer = useCallback((raw: string) => {
+    if (!raw.trim()) return;
+    const acceptable = [question.answer, ...(question.accepted || [])].map(normalizeAnswer);
+    if (acceptable.includes(normalizeAnswer(raw))) markCorrect();
+    else markIncorrect();
+  }, [markCorrect, markIncorrect, question]);
+
+  const onModelSelection = useCallback((id: string) => {
+    setSelectedId(id);
+    if (screen === "practice" && mode === "click" && canClick && !feedbackRef.current) {
+      if (id === question.targetId) markCorrect();
+      else markIncorrect();
+    }
+  }, [screen, mode, canClick, question.targetId, markCorrect, markIncorrect]);
+
+  const startPractice = useCallback((selectedTrack: Track, selectedMode: QuizMode = "choose") => {
+    if (autoAdvanceRef.current !== null) window.clearTimeout(autoAdvanceRef.current);
+    setTrack(selectedTrack);
+    setMode(selectedMode === "click" && !TRACK_QUESTIONS[selectedTrack][0].clickSupported ? "choose" : selectedMode);
+    setQuestionIndex((value) => ({ ...value, [selectedTrack]: 0 }));
+    setSessionScore(0);
+    setSessionStreak(0);
+    setMistakes(0);
+    setElapsed(0);
+    feedbackRef.current = null;
+    setFeedback(null);
+    setSelectedOption("");
+    setTypedAnswer("");
+    setSelectedId(null);
+    setScreen("practice");
+    setActiveNav("Practice");
+    viewRef.current = null;
+    setCurrentView(null);
+  }, []);
+
+  const skipQuestion = () => {
+    if (autoAdvanceRef.current !== null) window.clearTimeout(autoAdvanceRef.current);
+    feedbackRef.current = null;
+    nextQuestion();
+  };
+
+  const focusStructure = (id: string) => {
+    setSelectedId(id);
+    viewerRef.current?.setView("Focus:" + id);
+  };
 
   const filteredStructures = useMemo(() => {
     const needle = search.trim().toLowerCase();
-    return structures.filter((structure) =>
-      !needle || `${structure.label} ${structure.group}`.toLowerCase().includes(needle),
-    );
+    return structures.filter((item) => !needle || (item.label + " " + item.group).toLowerCase().includes(needle));
   }, [search, structures]);
 
-  const groupedStructures = useMemo(() => {
-    return filteredStructures.reduce<Record<string, typeof structures[number][]>>((acc, structure) => {
-      (acc[structure.group] ??= []).push(structure);
-      return acc;
-    }, {});
-  }, [filteredStructures]);
+  const groupedStructures = useMemo(() => filteredStructures.reduce<Record<string, typeof structures[number][]>>((acc, item) => {
+    (acc[item.group] ||= []).push(item);
+    return acc;
+  }, {}), [filteredStructures]);
 
-  const modelName = track === "digestive" ? "Digestive · Lesson 7" : "Respiratory · Model test";
-  const selectedStructure = structures.find((structure) => structure.id === selectedId);
-
-  const renderModel = () => (
+  const renderViewer = (practice = false) => (
     <OrganViewer
       key={question.model}
       ref={viewerRef}
       model={model}
-      defaultView={question.targetId ? `Focus:${question.targetId}` : question.model === "vessels" ? "Abdomen and pelvis" : model.defaultView}
+      defaultView={desiredView}
       selectedId={selectedId}
-      onSelectionChange={handle3DSelection}
+      onSelectionChange={onModelSelection}
+      onViewChange={handleViewChange}
       controls={false}
       attribution={true}
       label={MODEL_TITLES[question.model]}
-      className="bams-organ-viewer"
+      className={practice ? "organ-viewer practice-organ-viewer" : "organ-viewer"}
     />
   );
 
+  const startExplore = (selectedTrack: Track) => {
+    setTrack(selectedTrack);
+    setQuestionIndex((value) => ({ ...value, [selectedTrack]: 0 }));
+    setScreen("explore");
+    setActiveNav("Explore");
+    setDepth("Quick map");
+    setSelectedId(null);
+    setSearch("");
+    viewRef.current = null;
+  };
+
+  const homeScreen = (
+    <div className="dashboard">
+      <div className="welcome-row">
+        <div><div className="eyebrow">YOUR ANATOMY SPACE · WEDNESDAY, DECEMBER 23</div><h1>Make anatomy <em>click.</em></h1><p>Learn a structure. Understand its place. Remember it when it matters.</p></div>
+        <div className="welcome-stats"><div className="stat-pill"><Flame size={16} /><strong>{sessionStreak}</strong><span>run streak</span></div><div className="stat-pill"><Zap size={16} /><strong>{xp}</strong><span>XP earned</span></div></div>
+      </div>
+
+      <section className="daily-hero">
+        <div className="daily-copy"><div className="daily-tag"><Sparkles size={14} /> TODAY'S ANATOMY MISSION</div><h2>Ten minutes. One stronger memory.</h2><p>A short focused session beats another passive reread. Pick up where your anatomy curiosity takes you.</p><button className="button-primary" onClick={() => startPractice("digestive", "choose")}>Start today's challenge <ArrowRight size={16} /></button><div className="daily-caption"><span className="daily-dot" /> Digestive anatomy · 9 questions · lesson 7</div></div>
+        <div className="daily-art" aria-hidden="true"><div className="art-orbit orbit-one" /><div className="art-orbit orbit-two" /><div className="art-core"><Brain size={54} /></div><div className="art-chip chip-one"><Target size={17} /> Identify</div><div className="art-chip chip-two"><Zap size={17} /> +12 XP</div><div className="art-chip chip-three"><Star size={17} /> Keep your streak</div></div>
+      </section>
+
+      <div className="dashboard-grid">
+        <div className="dashboard-main">
+          <div className="section-heading"><div><span className="eyebrow">PICK UP YOUR LEARNING</span><h2>Continue exploring</h2></div><button className="text-button" onClick={() => startExplore(track)}>Open explorer <ArrowRight size={14} /></button></div>
+          <div className="track-cards">
+            <article className="track-card digestive-card"><div className="track-card-top"><span className="track-badge digest-badge"><Activity size={14} /> DIGESTIVE</span><span className="track-index">01</span></div><h3>Jejunum, ileum & mesentery</h3><p>Lesson 7 · Loops, mesentery root, relations and vascularisation.</p><div className="track-card-footer"><span>9 learning prompts</span><button onClick={() => startExplore("digestive")}>Explore <ArrowRight size={14} /></button></div></article>
+            <article className="track-card respiratory-card"><div className="track-card-top"><span className="track-badge resp-badge"><Activity size={14} /> RESPIRATORY</span><span className="track-index">02</span></div><h3>Lungs & bronchial tree</h3><p>Model test · Trachea, bronchial trees and selected segments.</p><div className="track-card-footer"><span>4 learning prompts</span><button onClick={() => startExplore("respiratory")}>Explore <ArrowRight size={14} /></button></div></article>
+          </div>
+
+          <div className="section-heading progress-heading"><div><span className="eyebrow">YOUR MOMENTUM</span><h2>Small steps add up</h2></div></div>
+          <div className="progress-panel">
+            <div className="progress-main"><div className="progress-icon"><Trophy size={19} /></div><div><strong>{xp} XP</strong><span>Learning points collected on this device</span></div><div className="progress-level"><span>LEVEL 01</span><strong>Curious learner</strong></div></div>
+            <div className="system-progress"><div className="system-progress-row"><span><i className="progress-dot digest-dot" /> Digestive anatomy</span><span>Lesson 7 practice set</span></div><div className="progress-track"><span style={{ width: Math.min(100, (questionIndex.digestive / TRACK_QUESTIONS.digestive.length) * 100) + "%" }} /></div><div className="system-progress-row second"><span><i className="progress-dot resp-dot" /> Respiratory anatomy</span><span>Model test</span></div><div className="progress-track blue-track"><span style={{ width: Math.min(100, (questionIndex.respiratory / TRACK_QUESTIONS.respiratory.length) * 100) + "%" }} /></div></div>
+          </div>
+        </div>
+
+        <aside className="dashboard-side">
+          <div className="side-card streak-card"><div className="side-card-title"><span><Flame size={17} /> Your rhythm</span><span className="streak-value">{sessionStreak} <small>streak</small></span></div><p>Show up for a little anatomy every day.</p><div className="week-row">{["M","T","W","T","F","S","S"].map((day, i) => <div key={day + i} className={i === 2 ? "week-day today" : "week-day"}><span>{day}</span><b>{i === 2 ? "23" : ["21","22","23","24","25","26","27"][i]}</b></div>)}</div></div>
+          <div className="side-card collection-card"><div className="side-card-title"><span><Award size={17} /> Your anatomy collection</span><span className="muted-count">0 / 12</span></div><div className="collection-row"><div className="reward-token"><Star size={17} /></div><div><strong>First identification</strong><small>Earned after your first correct structure.</small></div><span className="lock-mark">LOCKED</span></div><div className="collection-row"><div className="reward-token blue-token"><Layers3 size={17} /></div><div><strong>Layer explorer</strong><small>Explore three anatomical layers.</small></div><span className="lock-mark">LOCKED</span></div></div>
+          <div className="side-card quick-start"><div className="side-card-title"><span><Play size={16} /> Jump into a challenge</span></div><button onClick={() => startPractice("respiratory", "click")}><span className="quick-start-icon"><Focus size={16} /></span><span><strong>Find it in 3D</strong><small>Practice with the respiratory model</small></span><ChevronRight size={16} /></button><button onClick={() => startPractice("digestive", "write")}><span className="quick-start-icon amber-icon"><BookOpen size={16} /></span><span><strong>Name it from memory</strong><small>Test your digestive anatomy</small></span><ChevronRight size={16} /></button></div>
+        </aside>
+      </div>
+    </div>
+  );
+
+  const exploreScreen = (
+    <div className="explore-layout">
+      <aside className="anatomy-sidebar">
+        <div className="sidebar-top"><div><span className="eyebrow">ANATOMY LIBRARY</span><h2>Explore</h2></div><button className="icon-button" aria-label="Menu"><Menu size={17} /></button></div>
+        <label className="search-field"><Search size={15} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Find a structure" /><kbd>/</kbd></label>
+        <div className="sidebar-section-label">AVAILABLE STUDY UNITS <span>02</span></div>
+        <button className={track === "digestive" ? "unit-nav active" : "unit-nav"} onClick={() => startExplore("digestive")}><span className="unit-colour digest-unit" /><span><strong>Digestive</strong><small>Lesson 7 · Small intestine</small></span><ChevronRight size={15} /></button>
+        <button className={track === "respiratory" ? "unit-nav active" : "unit-nav"} onClick={() => startExplore("respiratory")}><span className="unit-colour resp-unit" /><span><strong>Respiratory</strong><small>Airway tree · Model test</small></span><ChevronRight size={15} /></button>
+        <div className="sidebar-section-label structure-title">{track === "digestive" ? "MODEL STRUCTURES" : "RESPIRATORY STRUCTURES"} <span>{structures.length}</span></div>
+        <div className="structure-tree">
+          {Object.entries(groupedStructures).map(([group, items]) => <div className="tree-group" key={group}><div className="tree-group-title"><ChevronDown size={13} />{group}<small>{items.length}</small></div>{items.map((item) => <button className={selectedId === item.id ? "tree-item selected" : "tree-item"} key={item.id} onClick={() => focusStructure(item.id)}><i style={{ background: item.color }} />{item.label}{selectedId === item.id && <span className="selected-dot" />}</button>)}</div>)}
+          {filteredStructures.length === 0 && <div className="empty-search">No matching structures.</div>}
+        </div>
+        <div className="sidebar-bottom"><div className="sidebar-progress-label"><span>LEARNING PROGRESS</span><strong>{index}/{questions.length}</strong></div><div className="progress-track"><span style={{ width: ((index / questions.length) * 100) + "%" }} /></div><small>Keep exploring. Your next discovery is one click away.</small></div>
+      </aside>
+
+      <main className="explore-main">
+        <div className="page-heading"><div><div className="breadcrumb"><span>Explore</span><ChevronRight size={13} /><b>{TRACK_META[track].subtitle}</b></div><h1>{TRACK_META[track].title}</h1><p>Rotate the model, select a structure, and connect what you see with what you learn.</p></div><button className="button-primary compact" onClick={() => startPractice(track, "choose")}><Play size={15} /> Start practice</button></div>
+
+        <section className="model-card">
+          <div className="model-card-head"><div className="model-title"><span className="model-live-dot" /><div><strong>Interactive 3D anatomy</strong><small>{MODEL_TITLES[question.model]}</small></div></div><div className="model-tools"><button onClick={() => viewerRef.current?.reset()} title="Reset camera"><RotateCcw size={15} /></button><span className="view-indicator">{currentView?.startsWith("Focus:") ? "Focused view" : "Explore view"}</span></div></div>
+          <div className="viewer-wrap"><div className="viewer-grid" />{renderViewer()}<div className="viewer-corner-note"><Layers3 size={14} /> Selectable structures · model attribution available</div></div>
+          <div className="model-footer"><span><i className="legend-blue" /> Select a structure from the model or the anatomy tree.</span><button onClick={() => viewerRef.current?.reset()}>Reset view <RotateCcw size={13} /></button></div>
+        </section>
+
+        <section className="lesson-companion">
+          <div className="companion-heading"><div><span className="eyebrow">LEARN WHAT YOU'RE LOOKING AT</span><h2>Lesson companion</h2></div><div className="companion-source">Based on your course lesson</div></div>
+          <div className="companion-tabs">{(["Quick map", "Relations", "Vessels"] as DepthTab[]).map((tab) => <button key={tab} onClick={() => setDepth(tab)} className={depth === tab ? "active" : ""}>{tab}</button>)}</div>
+          {track === "digestive" ? (
+            <div className="companion-content">
+              {depth === "Quick map" && <><div className="companion-lead"><span className="companion-number">01</span><div><strong>Jejuno-ileum</strong><p>The second part of the small intestine. The jejunum is proximal and the ileum is distal; there is no clear anatomical border between them.</p></div></div><div className="fact-row"><div><small>EXTENT</small><strong>DJ angle → Ileocecal valve</strong></div><div><small>LENGTH</small><strong>5–6 m</strong></div><div><small>POSITION</small><strong>Inframesocolic compartment</strong></div></div><div className="mini-flow"><span>Duodenojejunal angle</span><ArrowRight size={15} /><b>Jejuno-ileum</b><ArrowRight size={15} /><span>Ileocecal junction</span></div></>}
+              {depth === "Relations" && <><div className="relations-grid"><div><span className="relation-tag anterior">ANTERIOR</span><strong>Greater omentum</strong><small>Anterior abdominal wall</small></div><div><span className="relation-tag posterior">POSTERIOR</span><strong>Aorta · IVC · kidneys</strong><small>Ureters and retroperitoneal region</small></div><div><span className="relation-tag superior">SUPERIOR</span><strong>Transverse colon</strong><small>And its mesocolon</small></div><div><span className="relation-tag inferior">INFERIOR</span><strong>Sigmoid colon</strong><small>And pelvic organs</small></div><div><span className="relation-tag right">RIGHT</span><strong>Ascending colon</strong><small>And caecum</small></div><div><span className="relation-tag left">LEFT</span><strong>Descending colon</strong><small>Left abdominal side</small></div></div><div className="note-callout"><Sparkles size={15} /><span>Use the directions as reference points. They describe the position of the jejuno-ileum as a whole, not individual loop-by-loop contacts.</span></div></>}
+              {depth === "Vessels" && <><div className="vessel-flow"><div><span>01</span><strong>Superior mesenteric artery</strong><small>Main arterial supply</small></div><ArrowRight size={15} /><div><span>02</span><strong>Intestinal branches</strong><small>Run within the mesentery</small></div><ArrowRight size={15} /><div><span>03</span><strong>Arterial arcades</strong><small>Successive arcade orders</small></div><ArrowRight size={15} /><div><span>04</span><strong>Vasa recta</strong><small>Terminal vessels reaching the loops</small></div></div><p className="companion-footnote">Venous drainage follows the arterial pattern toward the portal vein. The fine arcades and vasa recta are course concepts and are not all individually selectable in this stock model.</p></>}
+            </div>
+          ) : (
+            <div className="companion-content respiratory-notes"><div className="companion-lead"><span className="companion-number blue-number">01</span><div><strong>Airway tree</strong><p>The current test model exposes the trachea, right bronchial tree, left bronchial tree and selected bronchopulmonary segments as separate selectable structures.</p></div></div><div className="fact-row"><div><small>MAIN AIRWAY</small><strong>Trachea</strong></div><div><small>DIVISION</small><strong>Right + left bronchial trees</strong></div><div><small>FOCUS</small><strong>Selected segments</strong></div></div><div className="note-callout"><Sparkles size={15} /><span>This is a model demonstration, not a complete respiratory course. We will expand the content against the official lessons.</span></div></div>
+          )}
+        </section>
+      </main>
+
+      <aside className="learning-rail">
+        <div className="rail-title"><div><span className="eyebrow">YOUR LEARNING TOOLS</span><h2>Build recall</h2></div><span className="rail-counter">{index + 1}/{questions.length}</span></div>
+        <div className="rail-unit"><span className={track === "digestive" ? "unit-colour digest-unit" : "unit-colour resp-unit"} /><div><strong>{TRACK_META[track].title}</strong><small>{TRACK_META[track].subtitle}</small></div></div>
+        <div className="rail-mode-list">
+          <button onClick={() => startPractice(track, "choose")}><span className="mode-icon amber-mode"><Target size={17} /></span><span><strong>Choose the answer</strong><small>Recognise the structure from a question.</small></span><ChevronRight size={15} /></button>
+          <button onClick={() => startPractice(track, "click")}><span className="mode-icon blue-mode"><Focus size={17} /></span><span><strong>Find it in 3D</strong><small>Identify the named part on the model.</small></span><ChevronRight size={15} /></button>
+          <button onClick={() => startPractice(track, "write")}><span className="mode-icon violet-mode"><BookOpen size={17} /></span><span><strong>Name it from memory</strong><small>Type the anatomical name yourself.</small></span><ChevronRight size={15} /></button>
+        </div>
+        <div className="rail-divider" />
+        <div className="rail-section-title">THIS UNIT</div>
+        <div className="rail-facts"><div><span>Questions</span><strong>{questions.length}</strong></div><div><span>Sections</span><strong>{new Set(questions.map((q) => q.section)).size}</strong></div><div><span>3D models</span><strong>{track === "digestive" ? "2" : "1"}</strong></div></div>
+        <div className="rail-challenge"><div className="challenge-sticker"><Flame size={19} /></div><strong>Make it stick.</strong><p>One focused round turns a familiar picture into something you can retrieve.</p><button onClick={() => startPractice(track, "choose")}>Play a round <ArrowRight size={14} /></button></div>
+      </aside>
+    </div>
+  );
+
+  const practiceScreen = (
+    <div className="practice-screen">
+      <header className="practice-header"><button className="back-button" onClick={() => { setScreen("explore"); setActiveNav("Explore"); }}><X size={18} /><span>Exit session</span></button><div className="practice-session-title"><span className={track === "digestive" ? "unit-colour digest-unit" : "unit-colour resp-unit"} /><div><strong>{TRACK_META[track].title}</strong><small>{mode === "choose" ? "Choose the answer" : mode === "click" ? "Find it in 3D" : "Name it from memory"}</small></div></div><div className="practice-metrics"><span><Flame size={15} /> {sessionStreak}</span><span><Target size={15} /> {sessionScore}/{questions.length}</span><span><Clock3 size={15} /> {formatTime(elapsed)}</span><span className="xp-chip"><Zap size={14} /> {xp} XP</span></div></header>
+      <div className="practice-progress"><span style={{ width: ((index + 1) / questions.length * 100) + "%" }} /></div>
+      <main className="practice-main">
+        <div className="practice-stage"><div className="practice-stage-halo" /><div className="practice-stage-label"><span className="live-pulse" />{question.targetId ? "STRUCTURE IN FOCUS" : "ANATOMICAL RELATIONSHIP"}</div>{renderViewer(true)}<div className="practice-stage-foot"><span>Drag to rotate</span><span>Scroll to zoom</span><button onClick={() => viewerRef.current?.reset()}><RotateCcw size={13} /> Reset view</button></div></div>
+        <section className="challenge-tray">
+          <div className="question-meta"><span>{track === "digestive" ? "DIGESTIVE ANATOMY" : "RESPIRATORY ANATOMY"}</span><span>QUESTION {index + 1} OF {questions.length}</span></div>
+          <div className="question-body"><div className="question-copy"><div className="question-icon"><Target size={19} /></div><div><h1>{mode === "click" && question.targetId ? "Find the " + question.answer : question.prompt}</h1><p>{mode === "click" ? "The structure is not highlighted. Locate and click it on the 3D model." : mode === "write" ? "The highlighted structure is waiting for its name. Type it exactly, or use an accepted synonym." : "Choose the best answer. The next structure will appear automatically when you're correct."}</p></div></div>
+            {mode === "choose" && <div className="practice-options">{question.options.map((option, i) => <button key={option} className={selectedOption === option ? "practice-option selected" : "practice-option"} onClick={() => { setSelectedOption(option); checkAnswer(option); }} disabled={feedback === "correct"}><span>{String.fromCharCode(65 + i)}</span>{option}<i>{selectedOption === option && <CheckCircle2 size={16} />}</i></button>)}</div>}
+            {mode === "write" && <form className="type-answer" onSubmit={(event) => { event.preventDefault(); checkAnswer(typedAnswer); }}><input value={typedAnswer} onChange={(event) => { setTypedAnswer(event.target.value); if (feedbackRef.current !== "correct") { feedbackRef.current = null; setFeedback(null); } }} placeholder="Type the anatomical name…" autoFocus/><button className="button-primary" type="submit" disabled={!typedAnswer.trim() || feedback === "correct"}>Check <ArrowRight size={15} /></button></form>}
+            {mode === "click" && <div className="find-instruction"><Focus size={18} /><span>Click the matching structure in the model above. If your selection is wrong, you'll get another attempt.</span></div>}
+          </div>
+          {feedback && <div className={feedback === "correct" ? "answer-feedback correct-feedback" : "answer-feedback incorrect-feedback"}>{feedback === "correct" ? <CheckCircle2 size={18} /> : <X size={18} />}<div><strong>{feedback === "correct" ? "Exactly right!" : "Not quite — try again."}</strong><p>{feedback === "correct" ? question.explanation : "Take another look at the highlighted area and try once more."}</p></div>{feedback === "correct" && <span className="xp-earned">+12 XP</span>}</div>}
+          <div className="tray-footer"><span><Sparkles size={14} /> {feedback === "correct" ? "Moving to the next structure…" : "Correct answers move you forward automatically."}</span><button onClick={skipQuestion}>Skip this one <ArrowRight size={13} /></button></div>
+        </section>
+      </main>
+    </div>
+  );
+
+  const resultsScreen = (
+    <div className="results-screen"><div className="results-card"><div className="results-medal"><Trophy size={35} /></div><span className="eyebrow">SESSION COMPLETE</span><h1>Another layer of anatomy unlocked.</h1><p>You made it through the {TRACK_META[track].title} challenge.</p><div className="results-stats"><div><strong>{sessionScore}/{questions.length}</strong><span>Correct answers</span></div><div><strong>{formatTime(elapsed)}</strong><span>Time spent</span></div><div><strong>+{sessionScore * 12} XP</strong><span>Points earned</span></div></div><div className="results-note">{sessionScore === questions.length ? "Perfect run. Your recall is getting sharper." : "Good work. Review the missed concepts, then take another round."}</div><div className="results-actions"><button className="button-primary" onClick={() => startPractice(track, mode)}><RotateCcw size={15} /> Play again</button><button className="button-secondary" onClick={() => { setScreen("explore"); setActiveNav("Explore"); }}>Return to anatomy <ArrowRight size={15} /></button></div></div></div>
+  );
+
+  if (screen === "practice") return practiceScreen;
+  if (screen === "results") return resultsScreen;
+
   return (
     <div className="app-shell">
-      <header className="topbar">
-        <div className="brand-block">
-          <button className="icon-button mobile-menu" aria-label="Menu"><Menu size={18} /></button>
-          <div className="brand-mark">B</div>
-          <span className="brand-name">BAMS</span>
-          <span className="brand-divider" />
-          <span className="product-name">Anatomy Lab</span>
-          <span className="prototype-pill">Prototype</span>
-        </div>
-        <div className="top-actions">
-          <span className="top-status"><span className="status-dot" /> Learning mode</span>
-          <span className="top-divider" />
-          <button className="top-icon" title="Study guide"><BookOpen size={17} /></button>
-          <button className="top-icon" title="Help"><CircleHelp size={17} /></button>
-          <div className="avatar">J</div>
-        </div>
-      </header>
-
-      <div className="workspace">
-        <aside className="left-panel">
-          <div className="left-heading">
-            <div>
-              <div className="eyebrow">ANATOMY EXPLORER</div>
-              <h2>Explore</h2>
-            </div>
-            <button className="quiet-icon" aria-label="Collapse navigation"><ChevronDown size={17} /></button>
-          </div>
-
-          <label className="search-box">
-            <Search size={16} />
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Find a structure" />
-            <kbd>/</kbd>
-          </label>
-
-          <div className="track-switcher">
-            <button className={track === "digestive" ? "track-choice active" : "track-choice"} onClick={() => { setTrack("digestive"); setMode("choose"); }}>
-              <span className="track-icon digest"><Activity size={16} /></span>
-              <span><strong>Digestive</strong><small>Lesson 7</small></span>
-              <ChevronRight size={15} />
-            </button>
-            <button className={track === "respiratory" ? "track-choice active" : "track-choice"} onClick={() => { setTrack("respiratory"); setMode("choose"); }}>
-              <span className="track-icon resp"><Activity size={16} /></span>
-              <span><strong>Respiratory</strong><small>Model test</small></span>
-              <ChevronRight size={15} />
-            </button>
-          </div>
-
-          <div className="tree-heading">
-            <span>{track === "digestive" ? "LESSON STRUCTURES" : "RESPIRATORY STRUCTURES"}</span>
-            <span>{structures.length}</span>
-          </div>
-          <div className="structure-tree">
-            {Object.entries(groupedStructures).map(([group, items]) => (
-              <div className="tree-group" key={group}>
-                <div className="tree-group-title"><ChevronDown size={14} /><span>{group}</span><small>{items.length}</small></div>
-                {items.map((structure) => (
-                  <button key={structure.id} className={selectedId === structure.id ? "tree-item selected" : "tree-item"} onClick={() => focusStructure(structure.id)}>
-                    <span className="tree-color" style={{ background: structure.color }} />
-                    <span>{structure.label}</span>
-                    {selectedId === structure.id && <span className="tree-selected-dot" />}
-                  </button>
-                ))}
-              </div>
-            ))}
-            {filteredStructures.length === 0 && <div className="empty-search">No matching structures.</div>}
-          </div>
-
-          <div className="left-bottom">
-            <div className="mini-progress-head"><span>Question sequence</span><strong>{questionIndex + 1}/{questions.length}</strong></div>
-            <div className="progress-track"><span style={{ width: `${Math.min(100, (questionIndex + 1) / questions.length * 100)}%` }} /></div>
-            <div className="left-bottom-note"><Clock3 size={13} /> Your practice stays on this page.</div>
-          </div>
-        </aside>
-
-        <main className="center-panel">
-          <div className="stage-topline">
-            <div className="crumbs"><span>Explore</span><ChevronRight size={14} /><strong>{modelName}</strong></div>
-            <div className="stage-tools">
-              <button className="stage-tool" onClick={() => viewerRef.current?.reset()} title="Reset view"><RotateCcw size={15} /><span>Reset</span></button>
-              <button className="stage-tool" onClick={() => viewerRef.current?.zoom(0.85)} title="Zoom in"><ZoomIn size={15} /><span>Zoom in</span></button>
-              <button className="stage-tool" onClick={() => viewerRef.current?.zoom(1.18)} title="Zoom out"><ZoomOut size={15} /><span>Zoom out</span></button>
-            </div>
-          </div>
-
-          <div className="viewer-stage" ref={viewerStageRef}>
-            <div className="viewer-grid" />
-            <div className="model-caption">
-              <span className="model-kicker">3D ANATOMY</span>
-              <strong>{MODEL_TITLES[question.model]}</strong>
-              <small>Drag to rotate · scroll to zoom · click a structure</small>
-            </div>
-            <div className="viewer-view-chip"><span className="green-pip" />{question.targetId ? "Target focused" : "Regional overview"}</div>
-            {renderModel()}
-            {mode === "click" && question.clickSupported && !feedback && (
-              <div className="stage-instruction"><Target size={16} /> Click the target structure in the 3D model.</div>
-            )}
-            {!question.clickSupported && (
-              <div className="stage-notice"><Layers3 size={15} /> This lesson concept is not a separate mesh in the supplied model.</div>
-            )}
-            {selectedStructure && mode !== "click" && (
-              <div className="selected-float"><span className="tree-color" style={{ background: selectedStructure.color }} />{selectedStructure.label}<button onClick={() => setSelectedId(null)} aria-label="Clear selection"><X size={13} /></button></div>
-            )}
-          </div>
-
-          <div className="stage-footer">
-            <div className="stage-footer-left"><span className="legend-dot" /><span>Selectable structures</span><span className="footer-separator" /><span>Model credit and licence are available in the viewer.</span></div>
-            <button className="subtle-link" onClick={() => setShowStructureList((value) => !value)}>{showStructureList ? "Hide" : "Show"} structure list <ChevronDown size={14} /></button>
-          </div>
-          {showStructureList && (
-            <div className="quick-parts">
-              <div className="quick-parts-title">{question.model === "vessels" ? "Mesenteric vascular structures" : question.model === "lungs" ? "Airway and lung structures" : "Small intestine"}</div>
-              <div className="quick-part-list">
-                {structures.slice(0, question.model === "vessels" ? 7 : question.model === "lungs" ? 8 : 6).map((structure) => (
-                  <button key={structure.id} className={selectedId === structure.id ? "quick-part selected" : "quick-part"} onClick={() => focusStructure(structure.id)}>
-                    <span className="tree-color" style={{ background: structure.color }} />{structure.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </main>
-
-        <aside className="right-panel">
-          <div className="lesson-header">
-            <div className="lesson-kicker"><span className="lesson-dot" />{track === "digestive" ? "DIGESTIVE ANATOMY" : "RESPIRATORY ANATOMY"}<span className="free-pill">Study</span></div>
-            <h1>{track === "digestive" ? "Jejunum, ileum & mesentery" : "Lungs & bronchial tree"}</h1>
-            <p>{track === "digestive" ? "Anatomy · Lesson 7" : "Interactive model · test module"}</p>
-          </div>
-
-          <div className="depth-tabs">
-            {(["Basics", "Detailed", "Advanced"] as DepthTab[]).map((tab) => (
-              <button key={tab} className={depth === tab ? "depth-tab active" : "depth-tab"} onClick={() => setDepth(tab)}>{tab}</button>
-            ))}
-          </div>
-
-          {depth === "Basics" ? (
-            <>
-              <section className="challenge-section">
-                <div className="section-label"><span>YOUR CHALLENGE</span><span>{questionIndex + 1} / {questions.length}</span></div>
-                <div className="question-prompt">{question.prompt}</div>
-                <div className="mode-picker" role="group" aria-label="Answer mode">
-                  <button className={mode === "choose" ? "mode-option active" : "mode-option"} onClick={() => setMode("choose")}>
-                    <span className="mode-icon"><Target size={17} /></span><strong>Choose</strong><small>Pick an answer</small>
-                  </button>
-                  <button className={mode === "click" ? "mode-option active" : "mode-option"} onClick={() => setMode("click")} disabled={clickModeUnavailable} title={clickModeUnavailable ? "This concept is not a separate selectable mesh in this model." : "Click the target in the 3D model"}>
-                    <span className="mode-icon"><Focus size={17} /></span><strong>3D click</strong><small>Pick the part</small>
-                  </button>
-                  <button className={mode === "write" ? "mode-option active" : "mode-option"} onClick={() => setMode("write")}>
-                    <span className="mode-icon"><BookOpen size={17} /></span><strong>Write</strong><small>Name it yourself</small>
-                  </button>
-                </div>
-
-                {mode === "choose" && (
-                  <div className="answer-options">
-                    {question.options.map((option, index) => (
-                      <button key={option} className={`answer-option ${selectedOption === option ? "selected" : ""} ${feedback === "correct" && normalizeAnswer(option) === normalizeAnswer(question.answer) ? "correct" : ""}`} onClick={() => { setSelectedOption(option); setFeedback(null); }}>
-                        <span className="option-letter">{String.fromCharCode(65 + index)}</span><span>{option}</span>{selectedOption === option && <Check size={16} />}
-                      </button>
-                    ))}
-                    <button className="primary-button" disabled={!selectedOption || feedback === "correct"} onClick={() => handleCheck()}>Check answer <ArrowRight size={15} /></button>
-                  </div>
-                )}
-
-                {mode === "write" && (
-                  <div className="write-answer">
-                    <label htmlFor="typed-answer">Your answer</label>
-                    <input id="typed-answer" value={typedAnswer} onChange={(event) => { setTypedAnswer(event.target.value); setFeedback(null); }} onKeyDown={(event) => { if (event.key === "Enter") handleCheck(); }} placeholder="Type the anatomical name…" />
-                    <div className="write-hint">Spelling and approved synonyms are checked.</div>
-                    <button className="primary-button" disabled={!typedAnswer.trim() || feedback === "correct"} onClick={() => handleCheck()}>Check answer <ArrowRight size={15} /></button>
-                  </div>
-                )}
-
-                {mode === "click" && (
-                  <div className="click-help">
-                    <div className="click-help-icon"><Target size={19} /></div>
-                    <div><strong>Choose the structure in the 3D model</strong><p>The target is framed, but its name is not highlighted. Click the matching structure in the model.</p></div>
-                  </div>
-                )}
-
-                {feedback && (
-                  <div className={feedback === "correct" ? "feedback correct-feedback" : "feedback incorrect-feedback"}>
-                    <div className="feedback-title">{feedback === "correct" ? <><CheckCircle2 size={17} /> Correct</> : <><X size={17} /> Not quite — try again</>}</div>
-                    {feedback === "correct" && <p>{question.explanation}</p>}
-                    {feedback === "incorrect" && <p>Look carefully at the model and try another answer.</p>}
-                  </div>
-                )}
-
-                <div className="question-navigation">
-                  <button className="quiet-nav" onClick={() => goToQuestion(-1)}><ArrowLeft size={14} /> Previous</button>
-                  <button className="quiet-nav next" onClick={() => goToQuestion(1)}>{feedback === "correct" ? "Next question" : "Skip question"} <ArrowRight size={14} /></button>
-                </div>
-              </section>
-            </>
-          ) : depth === "Detailed" ? (
-            <section className="content-pane">
-              <div className="section-label"><span>LESSON NOTES</span><span>FROM LESSON 7</span></div>
-              {track === "digestive" ? (
-                <>
-                  <h3>Jejuno-ileum</h3>
-                  <p>It extends from the duodenojejunal angle to the ileocecal junction. The jejunum is proximal; the ileum is distal. The lesson states that there is no precise anatomical boundary between them. The short handout gives a total length of 5–6 m and an average diameter of about 3 cm.</p>
-                  <h3>Position and configuration</h3>
-                  <p>The jejuno-ileum occupies the inframesocolic compartment. Your source describes about 16 mobile loops: the jejunal group is mainly left-sided and transverse, while the ileal group is mainly right-sided and vertical.</p>
-                  <h3>Wall structure</h3>
-                  <p>The handout lists four tunics: serosa, muscular layer, submucosa and mucosa (which bears intestinal villi).</p>
-                  <h3>Fixity and mesentery</h3>
-                  <p>The loops are mobile. They are held at their two ends and attached to the posterior abdominal wall by the mesentery, a double-layered peritoneal fold carrying the vasculonervous pedicle.</p>
-                  <h3>Root of the mesentery</h3>
-                  <p>Runs obliquely from the duodenojejunal angle toward the ileocecal junction. The source describes a length of approximately 15 cm.</p>
-                  <div className="sequence-card"><strong>Structures crossed, in order</strong><ol><li>Uncinate process of pancreas</li><li>Third part of duodenum (D3)</li><li>Inferior vena cava</li><li>Right ureter</li><li>Right gonadal vessels</li></ol></div>
-                  <h3>Vascularisation</h3>
-                  <p>Intestinal branches of the superior mesenteric artery form successive arterial arcades. The terminal arcades give rise to the vasa recta, which reach the intestinal loops.</p>
-                  <p>Venous drainage follows the arterial arrangement. Lymphatics pass through juxta-intestinal, intermediate and central groups before reaching the mesenteric and aortic groups described in the handout.</p>
-                </>
-              ) : (
-                <>
-                  <h3>Airway tree</h3><p>The OrganUI model provides selectable trachea, right bronchial tree and left bronchial tree structures.</p>
-                  <h3>Bronchopulmonary segments</h3><p>Use the tree to explore the segmented lung model. This test currently includes the apical segment of the right upper lobe plus the main airway structures.</p>
-                </>
-              )}
-            </section>
-          ) : (
-            <section className="content-pane">
-              <div className="section-label"><span>ANATOMICAL RELATIONSHIPS</span><span>ADVANCED</span></div>
-              {track === "digestive" ? (
-                <>
-                  <h3>Root of the mesentery</h3>
-                  <div className="relationship-flow">
-                    {[
-                      "Duodenojejunal angle",
-                      "Uncinate process",
-                      "D3",
-                      "Inferior vena cava",
-                      "Right ureter",
-                      "Right gonadal vessels",
-                      "Ileocecal junction",
-                    ].map((item, index) => <div className="flow-step" key={item}><span>{index + 1}</span><strong>{item}</strong>{index < 6 && <ArrowDown size={14} />}</div>)}
-                  </div>
-                  <h3>Relations of the jejuno-ileum</h3>
-                  <div className="relation-grid">
-                    <div><b>Anterior</b><span>Greater omentum and anterior abdominal wall</span></div>
-                    <div><b>Posterior</b><span>Posterior wall and retroperitoneal structures</span></div>
-                    <div><b>Superior</b><span>Transverse colon and its mesocolon</span></div>
-                    <div><b>Inferior</b><span>Sigmoid colon and pelvic organs</span></div>
-                    <div><b>Right</b><span>Ascending colon and caecum</span></div>
-                    <div><b>Left</b><span>Descending colon</span></div>
-                  </div>
-                </>
-              ) : (
-                <><h3>What this prototype covers</h3><p>Trachea, right and left bronchial trees, and selected bronchopulmonary segments. The left and right model structures are grouped where the source model groups them.</p></>
-              )}
-            </section>
-          )}
-
-          <div className="right-bottom-note"><Sparkles size={14} /><span>Learn the structure, then retrieve it from memory.</span></div>
-        </aside>
+      <header className="topbar"><div className="brand-block"><div className="brand-mark">B</div><span className="brand-name">BAMS</span><span className="brand-divider" /><span className="product-name">Anatomy Lab</span><span className="prototype-pill">Learning studio</span></div><div className="top-actions"><span className="top-status"><span className="status-dot" /> Your anatomy workspace</span><span className="top-divider" /><div className="avatar">S</div></div></header>
+      <div className="app-body">
+        <aside className="app-navigation"><div className="nav-top-label">STUDY SPACE</div><button className={screen === "home" ? "nav-item active" : "nav-item"} onClick={() => { setScreen("home"); setActiveNav("Home"); }}><Home size={17} />Home</button><button className="nav-item" onClick={() => startPractice("digestive", "choose")}><CalendarDays size={17} />Daily challenge<span className="new-pill">NEW</span></button><button className="nav-item" onClick={() => startPractice("respiratory", "click")}><Target size={17} />Games</button><button className="nav-item" onClick={() => startPractice("digestive", "write")}><Trophy size={17} />Challenges</button><div className="nav-divider" /><div className="nav-top-label">ANATOMY</div><button className={screen === "explore" && track === "digestive" ? "nav-item active" : "nav-item"} onClick={() => startExplore("digestive")}><Activity size={17} />Digestive</button><button className={screen === "explore" && track === "respiratory" ? "nav-item active" : "nav-item"} onClick={() => startExplore("respiratory")}><Brain size={17} />Respiratory</button><div className="nav-bottom"><div className="nav-bottom-icon"><Sparkles size={16} /></div><strong>Curiosity is a skill.</strong><p>Build it one structure at a time.</p></div></aside>
+        {screen === "home" ? homeScreen : exploreScreen}
       </div>
     </div>
   );
