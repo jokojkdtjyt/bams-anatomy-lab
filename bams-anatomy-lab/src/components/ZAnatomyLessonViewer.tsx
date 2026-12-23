@@ -41,6 +41,8 @@ type Props = {
   showLabels?: boolean;
   handMode?: boolean;
   hiddenIds?: string[];
+  highlightIds?: string[];
+  highlightColor?: string;
   className?: string;
 };
 
@@ -63,6 +65,8 @@ export function ZAnatomyLessonViewer({
   showLabels = false,
   handMode = false,
   hiddenIds = [],
+  highlightIds = [],
+  highlightColor = "#d94b45",
   className = "",
 }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -83,6 +87,8 @@ export function ZAnatomyLessonViewer({
   const statusRef = useRef(onStatus);
   const labelsRef = useRef(showLabels);
   const hiddenIdsRef = useRef(hiddenIds);
+  const highlightIdsRef = useRef(highlightIds);
+  const highlightColorRef = useRef(highlightColor);
 
   useEffect(() => { pickRef.current = onPick; }, [onPick]);
   useEffect(() => { modeRef.current = mode; }, [mode]);
@@ -90,6 +96,8 @@ export function ZAnatomyLessonViewer({
   useEffect(() => { statusRef.current = onStatus; }, [onStatus]);
   useEffect(() => { labelsRef.current = showLabels; }, [showLabels]);
   useEffect(() => { hiddenIdsRef.current = hiddenIds; }, [hiddenIds]);
+  useEffect(() => { highlightIdsRef.current = highlightIds; }, [highlightIds]);
+  useEffect(() => { highlightColorRef.current = highlightColor; }, [highlightColor]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -176,7 +184,18 @@ export function ZAnatomyLessonViewer({
           const original = originals[index] as THREE.MeshStandardMaterial | undefined;
           const mat = material as THREE.MeshStandardMaterial;
           if (!original || !mat.color) return;
-          if (modeRef.current === "explore") {
+          if (modeRef.current === "explore" && highlightIdsRef.current.length && highlightIdsRef.current.includes(String(id))) {
+            mat.color.set(highlightColorRef.current);
+            mat.opacity = 1;
+            mat.transparent = false;
+            mat.emissive.set(highlightColorRef.current);
+            mat.emissiveIntensity = 0.32;
+          } else if (modeRef.current === "explore" && highlightIdsRef.current.length) {
+            mat.color.copy(original.color);
+            mat.opacity = 0.16;
+            mat.transparent = true;
+            mat.emissive.set(0x000000);
+          } else if (modeRef.current === "explore") {
             mat.color.copy(original.color);
             mat.opacity = 0.92;
             mat.transparent = false;
@@ -448,7 +467,19 @@ export function ZAnatomyLessonViewer({
       materials.forEach((material) => {
         const mat = material as THREE.MeshStandardMaterial;
         const isTarget = Boolean(focusId && id === focusId);
-        if (mode === "explore") {
+        if (mode === "explore" && highlightIds.length && highlightIds.includes(String(id))) {
+          mat.color.set(highlightColor);
+          mat.opacity = 1;
+          mat.transparent = false;
+          mat.emissive.set(highlightColor);
+          mat.emissiveIntensity = 0.32;
+        } else if (mode === "explore" && highlightIds.length) {
+          const original = (mesh.userData.lessonMaterials as THREE.MeshStandardMaterial[] | undefined)?.[materials.indexOf(material)];
+          if (original?.color) mat.color.copy(original.color);
+          mat.opacity = 0.16;
+          mat.transparent = true;
+          mat.emissive.set(0x000000);
+        } else if (mode === "explore") {
           const original = (mesh.userData.lessonMaterials as THREE.MeshStandardMaterial[] | undefined)?.[materials.indexOf(material)];
           if (original?.color) mat.color.copy(original.color);
           mat.opacity = 0.92;
@@ -476,7 +507,7 @@ export function ZAnatomyLessonViewer({
       });
     }
     if (focusId) engine.frame(focusId);
-  }, [focusId, mode]);
+  }, [focusId, mode, highlightIds, highlightColor]);
 
   useEffect(() => {
     const engine = engineRef.current;
