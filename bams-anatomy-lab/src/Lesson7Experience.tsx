@@ -297,7 +297,7 @@ export default function Lesson7Experience() {
 
           <aside className="l7-right-panel">
             <div className="l7-reader-head">
-              <span className="l7-caption-kicker">NOW EXPLORING <b>0${activeSection + 1} / 06</b></span>
+              <span className="l7-caption-kicker">NOW EXPLORING <b>{String(activeSection + 1).padStart(2, "0")} / 06</b></span>
               <h2>{SECTIONS[activeSection].title}</h2>
               <p>{SECTIONS[activeSection].summary}</p>
               <div className={"l7-reader-rule tone-" + (activeSection + 1)} />
@@ -305,11 +305,6 @@ export default function Lesson7Experience() {
             <div className="l7-reader-notes">
               <span className="l7-caption-kicker">FROM YOUR COURSE</span>
               <p>{SECTIONS[activeSection].detail}</p>
-            </div>
-            <div className="l7-reader-selected">
-              <span className="l7-caption-kicker">SELECTED IN THE MODEL</span>
-              <h3>{selectedMeta.label}</h3>
-              <p>{selectedMeta.description}</p>
             </div>
             <div className="l7-depth-area">
               <div className="l7-depth-heading"><span className="l7-caption-kicker">LEARNING DEPTH</span><span>Choose your detail</span></div>
