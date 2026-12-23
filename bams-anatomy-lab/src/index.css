@@ -416,3 +416,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(76,139,208,.
   .tray-footer { align-items: flex-start; }
   .results-card { padding: 25px 16px; }
 }
+
+.reward-token.unlocked-token { background: #fff1d8; border: 1px solid #f3dfbb; color: #c68936; }
+.collection-row .lock-mark { transition: color .2s ease; }
+.collection-row:has(.unlocked-token) .lock-mark { color: #4b9675; }
