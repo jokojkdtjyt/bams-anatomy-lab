@@ -241,7 +241,8 @@ export default function Lesson7Experience() {
   const rateRecall = (rating: "again" | "hard" | "solid") => {
     if (!question) return;
     setRecallRatings((current) => ({ ...current, [rating]: current[rating] + 1 }));
-    if (rating === "again" && !requeuedIds.includes(question.id)) {
+    const shouldRetry = rating === "again" && !requeuedIds.includes(question.id);
+    if (shouldRetry) {
       setSessionQuestions((current) => [...current, question]);
       setRequeuedIds((current) => [...current, question.id]);
     }
@@ -249,7 +250,14 @@ export default function Lesson7Experience() {
     setAnswerRevealed(false);
     setTyped("");
     setHintLevel(0);
-    moveNext();
+    // If the final prompt is sent back for another pass, jump to that new
+    // queue item instead of showing the completion screen prematurely.
+    if (shouldRetry && questionIndex + 1 >= questions.length) {
+      setQuestionIndex(questionIndex + 1);
+      window.setTimeout(() => inputRef.current?.focus(), 80);
+    } else {
+      moveNext();
+    }
   };
 
   const markWrong = () => {
@@ -415,7 +423,7 @@ export default function Lesson7Experience() {
             <div className="l7-answer-bottom"><span>{questionIndex + 1} / {questions.length}</span><div className="l7-bottom-actions">{!answerRevealed && feedback !== "correct" ? <><button className="l7-hint-button" onClick={advanceHint}><CircleHelp size={16} />{hintLabel}{hintLevel > 0 && <small>{hintLevel}/5</small>}</button><button className="l7-show-answer" onClick={revealAnswer}><Eye size={16} />Show answer</button><button onClick={moveNext}>Skip <ArrowRight size={15} /></button></> : <span className="l7-next-auto">Rate your recall to continue</span>}</div></div>
             <div className="l7-bottom-progress"><span style={{ width: ((questionIndex + 1) / questions.length * 100) + "%" }} /></div>
           </section>
-          {showSessionSummary && <div className="l7-session-summary"><div className="l7-session-card"><span className="l7-caption-kicker">SESSION COMPLETE</span><h2>Good work. Now make it stick.</h2><p>You completed {questions.length} prompts in {formatTime(elapsed)}.</p><div className="l7-session-metrics"><div><strong>{correct}</strong><small>Correct first try</small></div><div><strong>{recallRatings.solid}</strong><small>Solid recall</small></div><div><strong>{recallRatings.hard}</strong><small>Hard recall</small></div><div><strong>{recallRatings.again}</strong><small>Needs another pass</small></div></div><p className="l7-session-note">{requeuedIds.length ? `${requeuedIds.length} difficult prompt${requeuedIds.length===1?" was":"s were"} brought back once during this session.` : "No prompts needed an extra retry. Keep the momentum."}</p><button className="l7-primary" onClick={() => { setShowSessionSummary(false); setPage("explore"); }}>Back to lesson <ArrowRight size={14} /></button></div></div>}
+          {showSessionSummary && <div className="l7-session-summary"><div className="l7-session-card"><span className="l7-caption-kicker">SESSION COMPLETE</span><h2>Good work. Now make it stick.</h2><p>You completed {questions.length} prompts in {formatTime(elapsed)}.</p><div className="l7-session-metrics"><div><strong>{correct}</strong><small>Correct answers</small></div><div><strong>{recallRatings.solid}</strong><small>Solid recall</small></div><div><strong>{recallRatings.hard}</strong><small>Hard recall</small></div><div><strong>{recallRatings.again}</strong><small>Needs another pass</small></div></div><p className="l7-session-note">{requeuedIds.length ? `${requeuedIds.length} difficult prompt${requeuedIds.length===1?" was":"s were"} brought back once during this session.` : "No prompts needed an extra retry. Keep the momentum."}</p><button className="l7-primary" onClick={() => { setShowSessionSummary(false); setPage("explore"); }}>Back to lesson <ArrowRight size={14} /></button></div></div>}
           {settingsOpen && <div className="l7-settings-popover"><div className="l7-settings-head"><strong>Session settings</strong><button onClick={() => setSettingsOpen(false)}><X size={14} /></button></div><button onClick={() => setSound((v) => !v)}>{sound ? <Volume2 size={15} /> : <VolumeX size={15} />}{sound ? "Sound on" : "Sound off"}</button><button onClick={advanceHint}><CircleHelp size={15} />{hintLabel}</button><button onClick={() => { setTyped(""); setFeedback(null); setAnswerRevealed(false); setHintLevel(0); setQuestionIndex(0); setElapsed(0); setStreak(0); setCorrect(0); }}><RotateCcw size={15} />Restart round</button></div>}
         </div>
       )}
