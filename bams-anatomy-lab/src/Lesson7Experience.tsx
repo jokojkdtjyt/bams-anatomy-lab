@@ -382,7 +382,7 @@ export default function Lesson7Experience() {
           <section className="l7-answer-area">
             <div className="l7-question-context">{question.context}</div>
             <div className="l7-question-prompt">{mode === "type" ? question.prompt : mode === "find" ? "Find the " + question.answer : question.targetId ? "Which structure is highlighted?" : question.prompt}</div>
-            {mode === "type" && (
+            {(mode === "type" || answerRevealed) && (
               <form className="l7-type-form" onSubmit={checkTyped}>
                 <input ref={inputRef} value={typed} onChange={(e) => { setTyped(e.target.value); if (feedback === "wrong") setFeedback(null); }} placeholder="Type the anatomical name" autoComplete="off" autoCapitalize="none" spellCheck={false} disabled={feedback === "correct"} />
                 <button type="submit" disabled={!typed.trim() || feedback === "correct"} aria-label="Check answer"><ArrowRight size={18} /></button>
