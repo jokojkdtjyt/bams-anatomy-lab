@@ -429,7 +429,7 @@ export default function Lesson7Experience() {
                 <button onClick={() => setHiddenStructures([])} disabled={hiddenStructures.length === 0}><Eye size={14} />Show all{hiddenStructures.length ? " (" + hiddenStructures.length + ")" : ""}</button>
                 <button className={showLabels ? "active" : ""} onClick={() => setShowLabels((value) => !value)} aria-pressed={showLabels}><Tags size={14} />{showLabels ? "Hide names" : "Show names"}</button>
               </div>
-              <ZAnatomyLessonViewer focusId={selectedStructure} mode="explore" showLabels={showLabels} handMode={handMode} hiddenIds={hiddenStructures} onPick={handleModelPick} onStatus={setViewerStatus} className="l7-viewer-explore" />
+              <ZAnatomyLessonViewer focusId={selectedStructure} mode="explore" showLabels={showLabels} handMode={handMode} hiddenIds={hiddenStructures} highlightIds={activeTool === "pathways" ? (pathwayId === "arterial" ? ["sma", "ileal-branch", "jejunum"] : pathwayId === "venous" ? ["smv", "portal-vein", "jejunum"] : []) : []} highlightColor={pathwayId === "arterial" ? "#d94b45" : pathwayId === "venous" ? "#3979c6" : pathwayId === "lymph" ? "#29966b" : "#d69a32"} onPick={handleModelPick} onStatus={setViewerStatus} className="l7-viewer-explore" />
               <div className="l7-model-help">Drag to turn · Scroll to zoom · Select a structure to inspect</div>
             </section>
 
@@ -496,7 +496,7 @@ export default function Lesson7Experience() {
                 <div className="anatomy-pathway-tabs">{ANATOMICAL_PATHWAYS.map(item => <button className={pathwayId === item.id ? "active" : ""} key={item.id} onClick={() => setPathwayId(item.id)}>{item.title.split(" ")[0]}</button>)}</div>
                 <h4>{currentPathway.title}</h4><small>{currentPathway.subtitle}</small>
                 <ol className="anatomy-pathway-steps">{currentPathway.steps.map((step,index)=><li key={step}><span>{index+1}</span><strong>{step}</strong></li>)}</ol>
-                <p className="anatomy-pathway-note">{currentPathway.note}</p>
+                <p className="anatomy-pathway-note">{currentPathway.note}</p>{(pathwayId === "lymph" || pathwayId === "nerve") && <p className="anatomy-pathway-note">This route is shown as a study sequence only. The current 3D model does not contain mapped lymphatic or autonomic nerve meshes yet.</p>}
               </div>}
               {activeTool === "teachback" && <div className="anatomy-tool-panel">
                 <div className="anatomy-tool-panel-head"><strong>Teach-back</strong><span>Recall without looking</span></div>
