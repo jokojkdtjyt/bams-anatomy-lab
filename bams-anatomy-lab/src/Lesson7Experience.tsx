@@ -152,13 +152,18 @@ export default function Lesson7Experience() {
   const [elapsed, setElapsed] = useState(0);
   const [streak, setStreak] = useState(0);
   const [correct, setCorrect] = useState(0);
+  const [sessionQuestions, setSessionQuestions] = useState<Question[]>([]);
+  const [requeuedIds, setRequeuedIds] = useState<string[]>([]);
+  const [recallRatings, setRecallRatings] = useState({ again: 0, hard: 0, solid: 0 });
+  const [showSessionSummary, setShowSessionSummary] = useState(false);
   const [search, setSearch] = useState("");
   const [activeSection, setActiveSection] = useState(0);
   const [viewerStatus, setViewerStatus] = useState("Loading model…");
   const inputRef = useRef<HTMLInputElement>(null);
   const nextTimer = useRef<number | null>(null);
   const allQuestions = SETS[level];
-  const questions = mode === "find" ? allQuestions.filter((item) => Boolean(item.targetId)) : allQuestions;
+  const sourceQuestions = mode === "find" ? allQuestions.filter((item) => Boolean(item.targetId)) : allQuestions;
+  const questions = sessionQuestions.length ? sessionQuestions : sourceQuestions;
   const question = questions[questionIndex] || questions[0];
   const selectedMeta = LESSON7_STRUCTURES.find((item) => item.id === selectedStructure) || LESSON7_STRUCTURES[0];
 
@@ -181,6 +186,10 @@ export default function Lesson7Experience() {
     if (nextTimer.current !== null) window.clearTimeout(nextTimer.current);
     setMode(nextMode);
     setLevel(nextLevel);
+    setSessionQuestions(nextMode === "find" ? SETS[nextLevel].filter((item) => Boolean(item.targetId)) : SETS[nextLevel]);
+    setRequeuedIds([]);
+    setRecallRatings({ again: 0, hard: 0, solid: 0 });
+    setShowSessionSummary(false);
     setQuestionIndex(0);
     setTyped("");
     setFeedback(null);
@@ -196,11 +205,7 @@ export default function Lesson7Experience() {
 
   const moveNext = () => {
     if (questionIndex + 1 >= questions.length) {
-      setPage("explore");
-      setTyped("");
-      setFeedback(null);
-      setAnswerRevealed(false);
-      setHintLevel(0);
+      setShowSessionSummary(true);
       return;
     }
     setQuestionIndex((v) => v + 1);
@@ -231,7 +236,20 @@ export default function Lesson7Experience() {
     setStreak((v) => v + 1);
     playTone(true, sound);
     if (nextTimer.current !== null) window.clearTimeout(nextTimer.current);
-    nextTimer.current = window.setTimeout(moveNext, 850);
+  };
+
+  const rateRecall = (rating: "again" | "hard" | "solid") => {
+    if (!question) return;
+    setRecallRatings((current) => ({ ...current, [rating]: current[rating] + 1 }));
+    if (rating === "again" && !requeuedIds.includes(question.id)) {
+      setSessionQuestions((current) => [...current, question]);
+      setRequeuedIds((current) => [...current, question.id]);
+    }
+    setFeedback(null);
+    setAnswerRevealed(false);
+    setTyped("");
+    setHintLevel(0);
+    moveNext();
   };
 
   const markWrong = () => {
@@ -392,10 +410,12 @@ export default function Lesson7Experience() {
             {mode === "find" && !answerRevealed && <div className="l7-find-line"><Focus size={16} /><span>Click the requested structure in the floating model.</span></div>}
             {feedback && <div className={feedback === "correct" ? "l7-feedback good" : "l7-feedback bad"}>{feedback === "correct" ? <Check size={16} /> : <X size={16} />}<div><strong>{feedback === "correct" ? "Correct!" : "Not quite. Try again."}</strong>{feedback === "correct" && <p>{question.explanation}</p>}</div></div>}
             {answerRevealed && <div className="l7-feedback revealed-answer"><Eye size={18} /><div><strong>Answer revealed</strong><p>{question.explanation}</p><small>Shown in the answer field above · not counted as correct.</small></div></div>}
+            {(feedback === "correct" || answerRevealed) && <div className="l7-recall-checkpoint"><div><strong>How well did you retrieve it?</strong><small>Your rating shapes this session. “Again” brings it back once.</small></div><div className="l7-recall-buttons"><button className="again" onClick={() => rateRecall("again")}>Again</button><button className="hard" onClick={() => rateRecall("hard")}>Hard</button><button className="solid" onClick={() => rateRecall("solid")}>Solid <Check size={13} /></button></div></div>}
             {hintLevel > 0 && <div className="l7-hint"><CircleHelp size={16} /><div className="l7-hint-copy">{hintLevel === 1 ? <><strong>Clue</strong><span>{question.hint}</span></> : <><strong>Letter clue</strong><span className="l7-letter-pattern">{letterPattern(question.answer, hintLevel - 1)}</span><small>Underscores show the letters still hidden.</small></>}</div></div>}
-            <div className="l7-answer-bottom"><span>{questionIndex + 1} / {questions.length}</span><div className="l7-bottom-actions">{!answerRevealed && feedback !== "correct" ? <><button className="l7-hint-button" onClick={advanceHint}><CircleHelp size={16} />{hintLabel}{hintLevel > 0 && <small>{hintLevel}/5</small>}</button><button className="l7-show-answer" onClick={revealAnswer}><Eye size={16} />Show answer</button><button onClick={moveNext}>Skip <ArrowRight size={15} /></button></> : answerRevealed ? <button className="l7-continue-answer" onClick={moveNext}>Continue <ArrowRight size={15} /></button> : <span className="l7-next-auto">Next structure…</span>}</div></div>
+            <div className="l7-answer-bottom"><span>{questionIndex + 1} / {questions.length}</span><div className="l7-bottom-actions">{!answerRevealed && feedback !== "correct" ? <><button className="l7-hint-button" onClick={advanceHint}><CircleHelp size={16} />{hintLabel}{hintLevel > 0 && <small>{hintLevel}/5</small>}</button><button className="l7-show-answer" onClick={revealAnswer}><Eye size={16} />Show answer</button><button onClick={moveNext}>Skip <ArrowRight size={15} /></button></> : <span className="l7-next-auto">Rate your recall to continue</span>}</div></div>
             <div className="l7-bottom-progress"><span style={{ width: ((questionIndex + 1) / questions.length * 100) + "%" }} /></div>
           </section>
+          {showSessionSummary && <div className="l7-session-summary"><div className="l7-session-card"><span className="l7-caption-kicker">SESSION COMPLETE</span><h2>Good work. Now make it stick.</h2><p>You completed {questions.length} prompts in {formatTime(elapsed)}.</p><div className="l7-session-metrics"><div><strong>{correct}</strong><small>Correct first try</small></div><div><strong>{recallRatings.solid}</strong><small>Solid recall</small></div><div><strong>{recallRatings.hard}</strong><small>Hard recall</small></div><div><strong>{recallRatings.again}</strong><small>Needs another pass</small></div></div><p className="l7-session-note">{requeuedIds.length ? `${requeuedIds.length} difficult prompt${requeuedIds.length===1?" was":"s were"} brought back once during this session.` : "No prompts needed an extra retry. Keep the momentum."}</p><button className="l7-primary" onClick={() => { setShowSessionSummary(false); setPage("explore"); }}>Back to lesson <ArrowRight size={14} /></button></div></div>}
           {settingsOpen && <div className="l7-settings-popover"><div className="l7-settings-head"><strong>Session settings</strong><button onClick={() => setSettingsOpen(false)}><X size={14} /></button></div><button onClick={() => setSound((v) => !v)}>{sound ? <Volume2 size={15} /> : <VolumeX size={15} />}{sound ? "Sound on" : "Sound off"}</button><button onClick={advanceHint}><CircleHelp size={15} />{hintLabel}</button><button onClick={() => { setTyped(""); setFeedback(null); setAnswerRevealed(false); setHintLevel(0); setQuestionIndex(0); setElapsed(0); setStreak(0); setCorrect(0); }}><RotateCcw size={15} />Restart round</button></div>}
         </div>
       )}
