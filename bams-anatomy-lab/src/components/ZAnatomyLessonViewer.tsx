@@ -306,7 +306,7 @@ export function ZAnatomyLessonViewer({
         }
         styleMeshes(focusRef.current);
         if (focusRef.current) frame(focusRef.current);
-        statusRef.current?.(objectMap.size ? "Ready" : "Model loaded; checking structure names…");
+        statusRef.current?.("Ready · " + objectMap.size + "/" + LESSON7_STRUCTURES.length + " course structures mapped");
       } catch (error) {
         console.error("Z-Anatomy model load failed", error);
         statusRef.current?.("Model could not be loaded");
@@ -374,7 +374,7 @@ export function ZAnatomyLessonViewer({
         mat.needsUpdate = true;
       });
     }
-    if (focusId && mode !== "explore") engine.frame(focusId);
+    if (focusId) engine.frame(focusId);
   }, [focusId, mode]);
 
   return <div ref={hostRef} className={"z-anatomy-viewport " + className} aria-label="Interactive Lesson 7 anatomical model" />;
