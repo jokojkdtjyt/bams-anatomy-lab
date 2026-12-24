@@ -126,14 +126,14 @@ export default function CTExplorer() {
           <div style={{ position:"absolute", inset:0, transform:`scale(${zoom})`, transformOrigin:"center center" }}>
             <MedicalViewer scanFile={scan.url} viewerRef={viewerRef} windowPreset={windowPreset} viewMode="single" plane={plane} onSliceChange={setSlice} onStatus={setStatus} />
           </div>
-          {display === "pins" && workspace === "atlas" && <svg viewBox="0 0 1000 700" preserveAspectRatio="none" style={{ position:"absolute", inset:0, width:"100%", height:"100%", pointerEvents:"none" }} aria-label="Repères anatomiques">
-            {STRUCTURES.map((item) => {
-              const x=item.x*10, y=item.y*7, side=x>520?-1:1, labelX=x+side*38, labelY=y-30;
-              return <g key={item.id} onClick={() => setSelected(item.id)} style={{ cursor:"pointer", pointerEvents:"auto" }}>
-                <path d={`M ${x} ${y} L ${x+side*22} ${y-10} L ${labelX} ${labelY}`} stroke="#ddd" strokeWidth="1.3" fill="none" />
-                <circle cx={x} cy={y} r="4.5" fill="#fff" stroke="#000" strokeWidth="1.5" />
-                <rect x={side>0?labelX:labelX-130} y={labelY-12} width="130" height="24" rx="12" fill="#090909" stroke="#555" />
-                <text x={side>0?labelX+8:labelX-122} y={labelY+4} fill="#eee" fontSize="11">{item.label}</text>
+          {display === "pins" && workspace === "atlas" && studyLabels && plane === "axial" && <svg viewBox="0 0 1000 700" preserveAspectRatio="none" style={{ position:"absolute", inset:0, width:"100%", height:"100%", pointerEvents:"none" }} aria-label="Repères issus de la segmentation">
+            {slicePins.map((item) => {
+              const x=item.x*1000, y=item.y*700, side=x>520?-1:1, labelX=x+side*34, labelY=y-24;
+              return <g key={item.label+"-"+item.slice} onClick={() => setSelected(item.label)} style={{ cursor:"pointer", pointerEvents:"auto" }}>
+                <path d={"M "+x+" "+y+" L "+(x+side*18)+" "+(y-8)+" L "+labelX+" "+labelY} stroke={selected===item.label?"#fff":"#b8c0ca"} strokeWidth="1.2" fill="none" />
+                <circle cx={x} cy={y} r={selected===item.label?5:3.5} fill="#fff" stroke="#090909" strokeWidth="1.5" />
+                <rect x={side>0?labelX:labelX-132} y={labelY-11} width="132" height="22" rx="11" fill="#090909" stroke="#555" />
+                <text x={side>0?labelX+7:labelX-125} y={labelY+4} fill="#eee" fontSize="10">{item.label.replaceAll("_"," ")}</text>
               </g>;
             })}
           </svg>}
@@ -159,7 +159,8 @@ export default function CTExplorer() {
             <span style={{ fontSize:9, color:"#888", whiteSpace:"nowrap" }}>COUPE {slice}</span>
             <input aria-label="Défilement des coupes" type="range" min="0" max="200" value={slice} onChange={e=>jumpToSlice(Number(e.target.value))} style={{ width:105, accentColor:"#ddd" }} />
           </div>}
-          {display==="masks" && <div style={{ position:"absolute", top:52, left:"50%", transform:"translateX(-50%)", zIndex:8, padding:"8px 12px", border:"1px solid #333", borderRadius:9, background:"#080808", color:"#aaa", fontSize:10, whiteSpace:"nowrap" }}>Données TotalSegmentator non chargées</div>}
+          {display==="masks" && <div style={{ position:"absolute", top:52, left:"50%", transform:"translateX(-50%)", zIndex:8, padding:"8px 12px", border:"1px solid #333", borderRadius:9, background:"#080808", color:"#aaa", fontSize:10, whiteSpace:"nowrap" }}>Masques couleur non chargés · les repères utilisent les données importées</div>}
+          {display==="pins" && !studyLabels && <div style={{ position:"absolute", top:52, left:"50%", transform:"translateX(-50%)", zIndex:8, padding:"8px 12px", border:"1px solid #333", borderRadius:9, background:"#080808", color:"#aaa", fontSize:10 }}>Importez study_labels.json pour afficher les vrais repères</div>}
           {workspace==="cases" && <div style={{ position:"absolute", top:55, left:14, zIndex:8, padding:10, border:"1px solid #333", background:"#090909", color:"#aaa", fontSize:10 }}>Cas pédagogiques · repères illustratifs</div>}
         </section>
 
