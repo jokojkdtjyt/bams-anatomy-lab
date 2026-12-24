@@ -14,6 +14,7 @@ export type ScanDataset = {
 const BASE = import.meta.env.BASE_URL;
 const DEMO_SCAN = "https://niivue.github.io/niivue-demo-images/mni152.nii.gz";
 const DEMO_MASK = "https://niivue.github.io/niivue-demo-images/aal.nii.gz";
+const DEMO_MASK_FALLBACK = "https://niivue.com/demos/images/aal.nii.gz";
 const AAL_LABELS = "https://niivue.com/demos/images/aal.json";
 
 export const SCANS: Record<ScanId, ScanDataset> = {
@@ -25,7 +26,7 @@ export const SCANS: Record<ScanId, ScanDataset> = {
     pinsUrl: `${BASE}scans/pins.json`,
     window: "brain",
     fallbackScanUrl: DEMO_SCAN,
-    fallbackMaskUrl: DEMO_MASK,
+    fallbackMaskUrl: DEMO_MASK_FALLBACK,
   },
   unite1: {
     label: "Thorax & Abdomen CT (Unité 1)",
