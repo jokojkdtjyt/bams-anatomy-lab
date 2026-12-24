@@ -30,12 +30,12 @@ export default function MedicalViewer({ scanFile, viewerRef, windowPreset = "sof
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const nv = new NiiVue({ backgroundColor: [0, 0, 0, 1] });
+    const nv = new NiiVue({ backgroundColor: [0, 0, 0, 1] } as any) as any;
     nv.opts.isNearestInterpolation = false;
     nv.is3DCrosshairVisible = false;
     nv.isColorbarVisible = false;
     nv.isOrientCubeVisible = false;
-    viewerRef.current = nv;
+    viewerRef.current = nv as NiiVue;
     let alive = true;
 
     // NiiVue's imageLoaded event is the authoritative point to force the single axial viewport.
