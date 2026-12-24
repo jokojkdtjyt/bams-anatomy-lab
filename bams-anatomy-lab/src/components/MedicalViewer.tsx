@@ -20,6 +20,7 @@ const WINDOWS: Record<string, [number, number]> = {
 export default function MedicalViewer({ scanFile, viewerRef, windowPreset = "soft", plane = "axial", onSliceChange, onIdentified, onStatus }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
+  const [attached, setAttached] = useState(false);
   const callbacks = useRef({ onSliceChange, onIdentified, onStatus });
   const planeRef = useRef(plane);
 
@@ -50,6 +51,7 @@ export default function MedicalViewer({ scanFile, viewerRef, windowPreset = "sof
       if (!alive) return;
       nv.setSliceType(nv.sliceTypeAxial);
       nv.resizeListener();
+      setAttached(true);
     }).catch((e: unknown) => callbacks.current.onStatus?.(e instanceof Error ? e.message : "Viewer initialisation failed"));
 
     const onLocation = (event: Event) => {
@@ -82,7 +84,7 @@ export default function MedicalViewer({ scanFile, viewerRef, windowPreset = "sof
 
   useEffect(() => {
     const nv = viewerRef.current as any;
-    if (!nv || !scanFile) return;
+    if (!nv || !attached || !scanFile) return;
     const name = typeof scanFile === "string" ? scanFile.split("/").pop() || "CT volume" : scanFile.name;
     const [cal_min, cal_max] = WINDOWS[windowPreset] || WINDOWS.soft;
     callbacks.current.onStatus?.("Loading " + name + "…");
@@ -106,7 +108,7 @@ export default function MedicalViewer({ scanFile, viewerRef, windowPreset = "sof
       }
     };
     void load();
-  }, [scanFile, windowPreset, viewerRef]);
+  }, [scanFile, windowPreset, viewerRef, attached]);
 
   useEffect(() => {
     const nv = viewerRef.current as any;
