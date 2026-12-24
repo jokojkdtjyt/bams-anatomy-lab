@@ -61,7 +61,7 @@ export default function CTExplorer(){
  const [revealed,setRevealed]=useState(false);
  const currentCase=CASES.find(c=>c.id===selectedCase)||CASES[0];
  const scanFile=scanId==="upload"?upload:SCANS[scanId].url;
- const visiblePins=useMemo(()=>PINS.filter(p=>p.scan===scanId&&(scanId==="abdomen"?(slice===0||(slice>=20&&slice<=180)):Math.abs(p.slice-slice)<=8)&&(!query||p.label.en.toLowerCase().includes(query.toLowerCase())||p.label.fr.toLowerCase().includes(query.toLowerCase()))),[scanId,slice,query]);
+ const visiblePins=useMemo(()=>PINS.filter(p=>p.scan===scanId&&(scanId==="abdomen"||Math.abs(p.slice-slice)<=8)&&(!query||p.label.en.toLowerCase().includes(query.toLowerCase())||p.label.fr.toLowerCase().includes(query.toLowerCase()))),[scanId,slice,query]);
 
  useEffect(()=>{if(scanId!=="upload"&&scanId!=="brain")setWindowPreset(SCANS[scanId].window);if(scanId==="brain")setWindowPreset("brain");},[scanId]);
  const selectScan=(id:ScanId)=>{setScanId(id);setRevealed(false);setActivePin(null);setStatus(id==="upload"?"Choose a local NIfTI file":"Loading "+SCANS[id].label+"…");};
