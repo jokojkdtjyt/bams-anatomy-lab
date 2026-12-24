@@ -3611,3 +3611,72 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(76,139,208,.
  .ct-clean .ct-scan-summary { height:auto; min-height:35px; flex-wrap:wrap; }
  .ct-clean .ct-library-select { flex-wrap:wrap; }
 }
+
+
+/* Desktop CT layout correction: preserve the course tree and lesson panel. */
+@media (min-width: 1024px) {
+  .l7-explore-shell {
+    display:grid !important;
+    grid-template-columns: minmax(190px, 238px) minmax(0, 1fr) minmax(280px, 350px) !important;
+    height:100dvh;
+    min-height:600px;
+    overflow:hidden;
+  }
+  .l7-explore-shell > .l7-sidebar,
+  .l7-explore-shell > .l7-right-panel { display:flex !important; min-width:0; }
+  .l7-explore-shell > .l7-explore-main { grid-column:2; min-width:0; width:auto; height:100%; overflow:hidden; }
+  .l7-explore-shell > .l7-right-panel { grid-column:3; }
+  .l7-explore-shell .l7-model-stage.ct-mode-active {
+    display:flex;
+    flex:1 1 auto;
+    min-width:0;
+    min-height:0;
+    height:auto;
+    max-height:none;
+    overflow-y:auto;
+    overflow-x:hidden;
+    padding:0;
+  }
+  .l7-explore-shell .l7-model-stage.ct-mode-active > .ct-explorer {
+    width:100%;
+    max-width:none;
+    min-width:0;
+    min-height:0;
+    height:auto;
+    margin:0;
+    padding:12px 14px 16px;
+    overflow:visible;
+    box-sizing:border-box;
+  }
+  .l7-explore-shell .l7-model-caption { display:none; }
+}
+/* Keep the NIfTI canvas a true 4:3 imaging viewport, never a stretched strip. */
+.ct-clean .ct-viewer-layout { display:block; min-width:0; min-height:0; }
+.ct-clean .ct-scan-panel { display:flex; flex-direction:column; width:100%; min-width:0; min-height:0; border:0; background:transparent; }
+.ct-clean .ct-scan-stage {
+  position:relative;
+  width:100%;
+  height:auto !important;
+  aspect-ratio:4 / 3;
+  max-height:540px;
+  min-height:0 !important;
+  margin:0 auto;
+  overflow:hidden;
+  border-radius:12px;
+  background:#05080d;
+}
+.ct-clean .ct-scan-stage .ct-canvas {
+  position:absolute;
+  inset:0;
+  display:block;
+  width:100% !important;
+  height:100% !important;
+  max-width:100%;
+  object-fit:contain;
+}
+.ct-clean .ct-pin-layer { position:absolute; inset:0; width:100%; height:100%; }
+.ct-clean .ct-scan-footer { min-height:28px; height:auto; flex:0 0 auto; }
+@media (max-width: 1023px) {
+  .l7-explore-shell .l7-model-stage.ct-mode-active { overflow-y:auto; }
+  .ct-clean .ct-scan-stage { max-height:none; }
+}
