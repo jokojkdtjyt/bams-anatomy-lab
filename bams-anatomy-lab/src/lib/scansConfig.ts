@@ -36,6 +36,6 @@ export const SCANS: Record<ScanId, ScanDataset> = {
     pinsUrl: `${BASE}scans/unite1_pins.json`,
     window: "soft",
     fallbackScanUrl: DEMO_SCAN,
-    fallbackMaskUrl: DEMO_MASK,
+    fallbackMaskUrl: DEMO_MASK_FALLBACK,
   },
 };
