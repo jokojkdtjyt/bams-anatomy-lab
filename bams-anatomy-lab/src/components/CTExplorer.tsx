@@ -36,6 +36,7 @@ export default function CTExplorer() {
   const [studyLabels, setStudyLabels] = useState<StudyLabelsDocument | null>(null);
   const [studyError, setStudyError] = useState("");
   const [studyFileName, setStudyFileName] = useState("");
+  const [customScan, setCustomScan] = useState<File | null>(null);
   const [slice, setSlice] = useState(100);
   const [zoom, setZoom] = useState(1);
   const [drawer, setDrawer] = useState<Drawer>(null);
@@ -124,7 +125,7 @@ export default function CTExplorer() {
       <main className="ct-workspace">
         <section className="ct-scan">
           <div style={{ position:"absolute", inset:0, transform:`scale(${zoom})`, transformOrigin:"center center" }}>
-            <MedicalViewer scanFile={scan.url} viewerRef={viewerRef} windowPreset={windowPreset} viewMode="single" plane={plane} onSliceChange={setSlice} onStatus={setStatus} />
+            <MedicalViewer scanFile={customScan ?? scan.url} viewerRef={viewerRef} windowPreset={windowPreset} viewMode="single" plane={plane} onSliceChange={setSlice} onStatus={setStatus} />
           </div>
           {display === "pins" && workspace === "atlas" && studyLabels && plane === "axial" && <svg viewBox="0 0 1000 700" preserveAspectRatio="none" style={{ position:"absolute", inset:0, width:"100%", height:"100%", pointerEvents:"none" }} aria-label="Repères issus de la segmentation">
             {slicePins.map((item) => {
@@ -174,8 +175,12 @@ export default function CTExplorer() {
             <p style={{ margin:"7px 0 0", color:"#666", fontSize:11 }}>{studyLabels ? structures.length+" structures · "+slicePins.length+" repères sur cette coupe" : "Aucune segmentation importée"}</p>
           </div>
           <div style={{ padding:"0 14px 14px" }}>
-            <label style={{ display:"block", color:"#aaa", fontSize:10, marginBottom:7 }}>CHARGER LES DONNÉES ANATOMIQUES</label>
+            <label style={{ display:"block", color:"#aaa", fontSize:10, marginBottom:7 }}>VOLUME CT (NIFTI)</label>
+            <input type="file" accept=".nii,.nii.gz,.gz" onChange={e=>{const file=e.target.files?.[0] ?? null; setCustomScan(file); if(file) setStatus("Chargement du CT · "+file.name);}} style={{ width:"100%", color:"#888", fontSize:10 }} />
+            {customScan && <p style={{ color:"#8b9", fontSize:10, margin:"5px 0 12px" }}>✓ {customScan.name}</p>}
+            <label style={{ display:"block", color:"#aaa", fontSize:10, margin:"12px 0 7px" }}>DONNÉES DE SEGMENTATION</label>
             <input type="file" accept=".json,application/json" onChange={e=>handleStudyLabels(e.target.files?.[0])} style={{ width:"100%", color:"#888", fontSize:10 }} />
+            <p style={{ color:"#777", fontSize:9, lineHeight:1.5, marginTop:7 }}>Le CT et la segmentation doivent provenir exactement du même examen.</p>
             {studyFileName && <p style={{ color:"#8b9", fontSize:10, margin:"7px 0" }}>✓ {studyFileName}</p>}
             {studyError && <p style={{ color:"#f88", fontSize:10, margin:"7px 0" }}>{studyError}</p>}
             {studyLabels && <p style={{ color:"#777", fontSize:9, lineHeight:1.5 }}>Source : {studyLabels.source}<br/>Dimensions : {studyLabels.dimensions.join(" × ")} voxels<br/>Coupe active : {activeSlice}</p>}
