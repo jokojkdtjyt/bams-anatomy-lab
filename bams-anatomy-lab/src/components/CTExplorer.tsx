@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type CSSProperties } from "react";
 import NiiVue from "@niivue/niivue";
 import MedicalViewer from "./MedicalViewer";
 
@@ -20,7 +20,7 @@ const STRUCTURES = [
   { id: "bowel", label: "Jéjuno-iléon", x: 48, y: 63, slice: 125 },
 ];
 
-const buttonStyle: React.CSSProperties = {
+const buttonStyle: CSSProperties = {
   border: "1px solid rgba(255,255,255,.13)", borderRadius: 999, background: "rgba(255,255,255,.055)",
   color: "#e8edf4", padding: "8px 12px", fontSize: 11, cursor: "pointer", whiteSpace: "nowrap",
 };
@@ -42,11 +42,6 @@ export default function CTExplorer() {
 
   const scan = SCANS[region];
   const active = useMemo(() => STRUCTURES.find((item) => item.id === selected) || STRUCTURES[0], [selected]);
-
-  useEffect(() => {
-    const exit = () => window.dispatchEvent(new CustomEvent("bams:ct-exit"));
-    return () => { void exit; };
-  }, []);
 
   const changeRegion = (value: Region) => {
     setRegion(value);
