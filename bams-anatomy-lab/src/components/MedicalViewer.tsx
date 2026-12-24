@@ -31,13 +31,14 @@ const WINDOWS: Record<string, [number, number]> = {
 
 function normalizeLabels(raw: any): LabelMap {
   const output: LabelMap = {};
-  if (Array.isArray(raw)) {
-    raw.forEach((entry, index) => {
-      const id = Number(entry?.id ?? entry?.index ?? index);
+  const entries = Array.isArray(raw?.labels) ? raw.labels : Array.isArray(raw) ? raw : null;
+  if (entries) {
+    entries.forEach((entry: any, index: number) => {
+      const id = Number(raw?.I?.[index] ?? entry?.id ?? entry?.index ?? index);
       if (!Number.isFinite(id) || id === 0) return;
       const name = typeof entry === "string" ? entry : String(entry?.name ?? entry?.label ?? `Region ${id}`);
-      const rgb = entry?.color ?? [raw.R?.[index], raw.G?.[index], raw.B?.[index]];
-      const color = Array.isArray(rgb) ? "#" + rgb.slice(0, 3).map((v: number) => Math.round(Number(v) > 1 ? Number(v) : Number(v) * 255).toString(16).padStart(2, "0")).join("") : "#9aa0aa";
+      const rgb = entry?.color ?? [raw?.R?.[index], raw?.G?.[index], raw?.B?.[index]];
+      const color = Array.isArray(rgb) && rgb.every((v: unknown) => Number.isFinite(Number(v))) ? "#" + rgb.slice(0, 3).map((v: number) => Math.round(Number(v) > 1 ? Number(v) : Number(v) * 255).toString(16).padStart(2, "0")).join("") : "#9aa0aa";
       output[id] = { name_fr: name.replaceAll("_", " "), name_en: name.replaceAll("_", " "), name_ar: name, category: "AAL atlas", color };
     });
   } else if (raw && typeof raw === "object") {
@@ -153,7 +154,7 @@ export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, s
           fetch(pinsUrl).then((response) => response.ok ? response.json() : { pins: [] }).catch(() => ({ pins: [] })),
         ]);
         if (cancelled) return;
-        labelsRef.current = normalizeLabels(labelsResponse.labels ?? labelsResponse);
+        labelsRef.current = normalizeLabels(labelsResponse);
         pinsRef.current = Array.isArray(pinsResponse) ? { pins: pinsResponse } : { pins: Array.isArray(pinsResponse?.pins) ? pinsResponse.pins : [] };
       } catch (error) {
         callbacks.current.onStatus?.("Label metadata unavailable · " + (error instanceof Error ? error.message : String(error)));
