@@ -43,7 +43,12 @@ export default function MedicalViewer({ scanFile, viewerRef, windowPreset = "med
       const d = (event as CustomEvent).detail;
       const vals = d?.values || [];
       const z = Number(d?.vox?.[2] ?? d?.voxel?.[2] ?? vals?.[2]?.value ?? vals?.[2]);
-      if (Number.isFinite(z)) callbacks.current.onSliceChange?.(Math.round(z));
+      const volume = (viewerRef.current as any)?.volumes?.[0];
+      const zCount = Number(volume?.dims?.[3] ?? volume?.dims?.[2] ?? 200);
+      if (Number.isFinite(z)) {
+        const normalized = z >= 0 && z <= 1 ? z : z / Math.max(1, zCount - 1);
+        callbacks.current.onSliceChange?.(Math.round(normalized * 200));
+      }
       const found = vals.map((v: unknown) => typeof v === "string" ? v : (v as { label?: string })?.label).find(Boolean);
       if (found) callbacks.current.onIdentified?.(String(found));
     };
@@ -86,6 +91,15 @@ export default function MedicalViewer({ scanFile, viewerRef, windowPreset = "med
         const sliceTypeName = viewModeRef.current === "multiplanar" ? "sliceTypeMultiplanar" : ({ axial: "sliceTypeAxial", coronal: "sliceTypeCoronal", sagittal: "sliceTypeSagittal" } as const)[planeRef.current];
         const sliceType = nv[sliceTypeName];
         if (sliceType !== undefined) nv.setSliceType(sliceType);
+        const zCount = Number(nv.volumes?.[0]?.dims?.[3] ?? nv.volumes?.[0]?.dims?.[2] ?? 200);
+        const middleVoxel = Math.round((Math.max(1, zCount) - 1) / 2);
+        callbacks.current.onSliceChange?.(100);
+        if (nv.setCrosshairPos && nv.volumes?.[0]?.vox2mm) {
+          const dims = nv.volumes[0].dims || [];
+          const center = [Math.round((dims[1] || 1) / 2), Math.round((dims[2] || 1) / 2), middleVoxel];
+          const mm = nv.volumes[0].vox2mm(center);
+          if (mm) nv.setCrosshairPos(mm);
+        }
         callbacks.current.onStatus?.("Loaded · " + name);
       })
       .catch((e: unknown) => callbacks.current.onStatus?.("Scan load failed · " + (e instanceof Error ? e.message : String(e))));
