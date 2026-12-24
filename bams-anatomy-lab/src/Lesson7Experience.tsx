@@ -212,7 +212,7 @@ export default function Lesson7Experience() {
   const [recallRatings, setRecallRatings] = useState({ again: 0, hard: 0, solid: 0 });
   const [showSessionSummary, setShowSessionSummary] = useState(false);
   const [search, setSearch] = useState("");
-  const [libraryOpen, setLibraryOpen] = useState(true);
+  const [libraryOpen, setLibraryOpen] = useState(false);
   const [expandedSystem, setExpandedSystem] = useState("digestive");
   const [activeTool, setActiveTool] = useState<LearningTool | null>(null);
   const [rightTab, setRightTab] = useState<"lesson" | "practice" | "tools">("lesson");
