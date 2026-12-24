@@ -55,10 +55,11 @@ export default function MedicalViewer({ scanFile, viewerRef, windowPreset = "med
     nv.addEventListener("locationChange", onLocation);
     const resizeObserver = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => nv.resizeListener()) : null;
     if (canvas.parentElement) resizeObserver?.observe(canvas.parentElement);
-    window.addEventListener("resize", nv.resizeListener);
+    const handleResize = () => nv.resizeListener();
+    window.addEventListener("resize", handleResize);
     return () => {
       resizeObserver?.disconnect();
-      window.removeEventListener("resize", nv.resizeListener);
+      window.removeEventListener("resize", handleResize);
       alive = false;
       nv.removeEventListener("locationChange", onLocation);
       nv.destroy();
