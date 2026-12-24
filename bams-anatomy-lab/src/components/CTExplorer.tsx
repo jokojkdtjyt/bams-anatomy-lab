@@ -171,22 +171,29 @@ export default function CTExplorer() {
               <h2 style={{ margin:0, fontSize:19, fontWeight:550, color:"#f1f1f1" }}>Structures</h2>
               <button style={{ ...pill, padding:"6px 9px" }} onClick={()=>setWorkspace(v=>v==="atlas"?"cases":"atlas")}>{workspace==="atlas"?"Atlas":"Cas"}</button>
             </div>
-            <p style={{ margin:"7px 0 0", color:"#666", fontSize:11 }}>{STRUCTURES.length} repères · sélectionnez une structure</p>
+            <p style={{ margin:"7px 0 0", color:"#666", fontSize:11 }}>{studyLabels ? structures.length+" structures · "+slicePins.length+" repères sur cette coupe" : "Aucune segmentation importée"}</p>
+          </div>
+          <div style={{ padding:"0 14px 14px" }}>
+            <label style={{ display:"block", color:"#aaa", fontSize:10, marginBottom:7 }}>CHARGER LES DONNÉES ANATOMIQUES</label>
+            <input type="file" accept=".json,application/json" onChange={e=>handleStudyLabels(e.target.files?.[0])} style={{ width:"100%", color:"#888", fontSize:10 }} />
+            {studyFileName && <p style={{ color:"#8b9", fontSize:10, margin:"7px 0" }}>✓ {studyFileName}</p>}
+            {studyError && <p style={{ color:"#f88", fontSize:10, margin:"7px 0" }}>{studyError}</p>}
+            {studyLabels && <p style={{ color:"#777", fontSize:9, lineHeight:1.5 }}>Source : {studyLabels.source}<br/>Dimensions : {studyLabels.dimensions.join(" × ")} voxels<br/>Coupe active : {activeSlice}</p>}
           </div>
           <div>
-            {STRUCTURES.map(item=><button key={item.id} className={`ct-side-button ${selected===item.id?"active":""}`} onClick={()=>{setSelected(item.id); if(item.slice) jumpToSlice(item.slice);}}>
-              <span style={{ width:6, height:6, borderRadius:"50%", background:selected===item.id?"#eee":"#444", flexShrink:0 }} />
-              <span style={{ flex:1 }}>{item.label}</span>
-              <span style={{ color:"#555", fontSize:10 }}>›</span>
+            {structures.map(item=><button key={item.label} className={"ct-side-button "+(selected===item.label?"active":"")} onClick={()=>{setSelected(item.label); jumpToSlice(Math.round((item.peakSlice/Math.max(1,(studyLabels?.dimensions[2] ?? 1)-1))*200));}}>
+              <span style={{ width:6, height:6, borderRadius:"50%", background:selected===item.label?"#eee":"#444", flexShrink:0 }} />
+              <span style={{ flex:1 }}>{item.label.replaceAll("_"," ")}</span>
+              <span style={{ color:"#555", fontSize:10 }}>{item.volume.toLocaleString()} vox</span>
             </button>)}
           </div>
-          <div style={{ margin:"18px 14px", padding:"15px 14px", border:"1px solid #262626", borderRadius:12, background:"#0d0d0d" }}>
+          {active && <div style={{ margin:"18px 14px", padding:"15px 14px", border:"1px solid #262626", borderRadius:12, background:"#0d0d0d" }}>
             <div style={{ color:"#666", fontSize:9, letterSpacing:".14em" }}>STRUCTURE SÉLECTIONNÉE</div>
-            <h3 style={{ margin:"10px 0 5px", color:"#f2f2f2", fontSize:16, fontWeight:550 }}>{active.label}</h3>
-            <div style={{ color:"#777", fontSize:10, marginBottom:10 }}>{active.group}</div>
-            <p style={{ margin:0, color:"#aaa", fontSize:12, lineHeight:1.65 }}>{active.description}</p>
+            <h3 style={{ margin:"10px 0 5px", color:"#f2f2f2", fontSize:16, fontWeight:550 }}>{active.label.replaceAll("_"," ")}</h3>
+            <div style={{ color:"#777", fontSize:10, marginBottom:10 }}>Volume segmenté : {active.volume.toLocaleString()} voxels</div>
+            <p style={{ margin:0, color:"#aaa", fontSize:11, lineHeight:1.6 }}>Coupe centrale : {active.peakSlice}. Boîte voxel : {active.bbox.join(", ")}.</p>
             <button style={{ ...pill, marginTop:14, width:"100%", textAlign:"center" }} onClick={()=>setDrawer("fiche")}>Ouvrir la fiche anatomique ↗</button>
-          </div>
+          </div>}
           <div style={{ padding:"0 14px 18px", display:"grid", gridTemplateColumns:"1fr 1fr", gap:7 }}>
             <button style={pill} onClick={()=>setDrawer("slice")}>Sur cette coupe</button>
             <button style={pill} onClick={()=>setDrawer("3d")}>Vue 3D</button>
@@ -198,9 +205,9 @@ export default function CTExplorer() {
         <section onClick={e=>e.stopPropagation()} style={{ width:"min(560px,100vw)", maxHeight:"70dvh", overflow:"auto", padding:22, border:"1px solid #333", borderBottom:0, borderRadius:"16px 16px 0 0", background:"#090909", color:"#eee" }}>
           <button style={{ ...pill, float:"right" }} onClick={()=>setDrawer(null)}>Fermer ×</button>
           <div style={{ color:"#666", fontSize:9, letterSpacing:".14em", marginTop:22 }}>{drawer==="fiche"?"FICHE ANATOMIQUE":drawer==="3d"?"ANATOMIE 3D":"STRUCTURES SUR LA COUPE"}</div>
-          <h2 style={{ fontSize:21, fontWeight:550, margin:"10px 0" }}>{drawer==="fiche"?active.label:drawer==="3d"?"Vue 3D":"Structures visibles"}</h2>
-          <p style={{ color:"#aaa", fontSize:12, lineHeight:1.7 }}>{drawer==="fiche"?active.description:drawer==="3d"?"Le visualiseur 3D reste un espace séparé pour le moment.": "Choisissez une structure pour la sélectionner et accéder à son niveau de coupe."}</p>
-          {drawer==="slice" && STRUCTURES.map(item=><button key={item.id} className="ct-side-button" onClick={()=>{setSelected(item.id);jumpToSlice(item.slice);setDrawer(null);}}>{item.label}<span style={{ marginLeft:"auto", color:"#666" }}>Coupe {item.slice}</span></button>)}
+          <h2 style={{ fontSize:21, fontWeight:550, margin:"10px 0" }}>{drawer==="fiche"?(active?.label.replaceAll("_"," ") ?? "Structure"):drawer==="3d"?"Vue 3D":"Structures visibles"}</h2>
+          <p style={{ color:"#aaa", fontSize:12, lineHeight:1.7 }}>{drawer==="fiche"?(active ? "Structure issue de "+(studyLabels?.source ?? "la segmentation importée")+". Volume : "+active.volume+" voxels. Coupe centrale : "+active.peakSlice+"." : "Importez un fichier study_labels.json pour consulter les structures.") :drawer==="3d"?"Le visualiseur 3D reste un espace séparé pour le moment.": "Structures segmentées visibles sur la coupe actuelle."}</p>
+          {drawer==="slice" && slicePins.map(item=><button key={item.label+"-"+item.slice} className="ct-side-button" onClick={()=>{setSelected(item.label);setDrawer(null);}}>{item.label.replaceAll("_"," ")}<span style={{ marginLeft:"auto", color:"#666" }}>Coupe {item.slice}</span></button>)}
         </section>
       </div>}
     </section>
