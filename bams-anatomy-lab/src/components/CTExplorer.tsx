@@ -50,9 +50,6 @@ export default function CTExplorer(){
  const [plane,setPlane]=useState<Plane>("axial");
  const [viewMode,setViewMode]=useState<ViewMode>("single");
  const [windowPreset,setWindowPreset]=useState("mediastinum");
- const [showData,setShowData]=useState(false);
- const [showTools,setShowTools]=useState(false);
- const [showIndex,setShowIndex]=useState(false);
  const [status,setStatus]=useState("Starting default abdominal CT…");
  const [slice,setSlice]=useState(100);
  const [activePin,setActivePin]=useState<string|null>(null);
@@ -65,11 +62,10 @@ export default function CTExplorer(){
 
  useEffect(()=>{if(scanId!=="upload"&&scanId!=="brain")setWindowPreset(SCANS[scanId].window);if(scanId==="brain")setWindowPreset("brain");},[scanId]);
  const selectScan=(id:ScanId)=>{setScanId(id);setRevealed(false);setActivePin(null);setStatus(id==="upload"?"Choose a local NIfTI file":"Loading "+SCANS[id].label+"…");};
- const chooseCase=(item:Case)=>{setWorkspace("cases");setSelectedCase(item.id);selectScan(item.scan);setShowIndex(false);};
+ const chooseCase=(item:Case)=>{setWorkspace("cases");setSelectedCase(item.id);selectScan(item.scan);};
  const revealCase=()=>{setRevealed(true);setActivePin(currentCase.id);const nv=viewerRef.current as any;try{const volume=nv?.volumes?.[0];if(volume&&nv.setCrosshairPos){const mm=volume.vox2mm?.([Math.round(volume.dims?.[1]*currentCase.x)||0,Math.round(volume.dims?.[2]*currentCase.y)||0,currentCase.slice]);if(mm)nv.setCrosshairPos(mm);}}catch{/* Some NIfTI volumes expose no voxel-to-mm helper. */}};
  const selectPin=(pin:Pin)=>{setActivePin(pin.id);const nv=viewerRef.current as any;try{const volume=nv?.volumes?.[0];const mm=volume?.vox2mm?.([Math.round((volume.dims?.[1]||1)*pin.x),Math.round((volume.dims?.[2]||1)*pin.y),pin.slice]);if(mm)nv?.setCrosshairPos?.(mm);}catch{/* Pin remains selectable if the volume lacks voxel geometry metadata. */}};
  const setUploadFile=(file:File|null)=>{setUpload(file);if(file){setScanId("upload");setStatus("Loading uploaded scan…");}};
- const title=workspace==="atlas"?"Normal Atlas":"Clinical Cases";
  const [category,setCategory]=useState("All");
  const [showUpload,setShowUpload]=useState(false);
  const activeScanLabel=scanId==="upload"?(upload?.name||"Local scan"):SCANS[scanId].label;
@@ -77,7 +73,7 @@ export default function CTExplorer(){
  const moveSlice=(value:number)=>{setSlice(value);const nv=viewerRef.current as any;const volume=nv?.volumes?.[0];if(!volume?.vox2mm)return;const dims=volume.dims||[];const z=Math.round((Math.max(1,Number(dims[3]||dims[2]||200))-1)*(value/200));const mm=volume.vox2mm([Math.round((dims[1]||1)/2),Math.round((dims[2]||1)/2),z]);if(mm)nv.setCrosshairPos?.(mm);};
  return <section className="ct-explorer ct-rad-workspace">
   <header className="ct-rad-toolbar">
-   <div className="ct-rad-mode"><button className={workspace==="atlas"?"active":""} onClick={()=>{setWorkspace("atlas");setRevealed(false);}}>Normal Atlas</button><button className={workspace==="cases"?"active":""} onClick={()=>{setWorkspace("cases");setShowIndex(false);}}>Clinical Cases</button></div>
+   <div className="ct-rad-mode"><button className={workspace==="atlas"?"active":""} onClick={()=>{setWorkspace("atlas");setRevealed(false);}}>Normal Atlas</button><button className={workspace==="cases"?"active":""} onClick={()=>{setWorkspace("cases");}}>Clinical Cases</button></div>
    <label className="ct-rad-select"><span>SCAN</span><select value={scanId==="upload"?"upload":scanId} onChange={e=>e.target.value==="upload"?setShowUpload(true):selectScan(e.target.value as ScanId)}><option value="abdomen">Thorax & Abdomen CT</option><option value="chest">Chest CT</option><option value="brain">Brain MRI</option><option value="upload">Uploaded scan</option></select></label>
    <div className="ct-rad-planes">{(["axial","coronal","sagittal"] as Plane[]).map(p=><button key={p} className={viewMode==="single"&&plane===p?"active":""} onClick={()=>{setPlane(p);setViewMode("single");}}>{p[0].toUpperCase()+p.slice(1)}</button>)}<button className={viewMode==="multiplanar"?"active":""} onClick={()=>setViewMode("multiplanar")}>Multi-View</button></div>
    <label className="ct-rad-select"><span>WINDOW</span><select value={windowPreset} onChange={e=>setWindowPreset(e.target.value)}><option value="mediastinum">Soft tissue</option><option value="lung">Lung</option><option value="bone">Bone</option><option value="brain">Brain</option></select></label>
