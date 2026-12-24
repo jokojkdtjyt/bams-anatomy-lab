@@ -1,0 +1,6 @@
+{
+  "format": "bams-pins-v1",
+  "coordinateSpace": "voxel",
+  "description": "Add voxel-space pin coordinates for the matching segmentation here. Hover identification is provided by the NIfTI label value and label table.",
+  "pins": []
+}
