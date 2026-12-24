@@ -13,17 +13,20 @@ const SCANS: Record<Region, { label: string; url: string; window: string }> = {
   brain: { label: "Tête / Cerveau", url: "https://niivue.github.io/niivue-demo-images/mni152.nii.gz", window: "brain" },
 };
 const STRUCTURES = [
-  { id: "aorta", label: "Aorte abdominale", x: 52, y: 54, slice: 105 },
-  { id: "liver", label: "Foie", x: 68, y: 36, slice: 95 },
-  { id: "spleen", label: "Rate", x: 31, y: 39, slice: 95 },
-  { id: "kidney", label: "Rein droit", x: 69, y: 59, slice: 105 },
-  { id: "bowel", label: "Jéjuno-iléon", x: 48, y: 63, slice: 125 },
+  { id: "aorta", label: "Aorte abdominale", x: 52, y: 54, slice: 105, group: "Vascularisation", description: "Grand axe artériel rétro-péritonéal. Repère central sur une coupe abdominale." },
+  { id: "liver", label: "Foie", x: 68, y: 36, slice: 95, group: "Organes", description: "Organe parenchymateux de l'hypochondre droit, sous le diaphragme." },
+  { id: "spleen", label: "Rate", x: 31, y: 39, slice: 95, group: "Organes", description: "Organe lymphoïde situé dans l'hypochondre gauche." },
+  { id: "kidney", label: "Rein droit", x: 69, y: 59, slice: 105, group: "Appareil urinaire", description: "Organe rétro-péritonéal de part et d'autre de la colonne lombaire." },
+  { id: "bowel", label: "Jéjuno-iléon", x: 48, y: 63, slice: 125, group: "Tube digestif", description: "Segments mobiles de l'intestin grêle, suspendus par le mésentère." },
 ];
 
-const buttonStyle: CSSProperties = {
-  border: "1px solid rgba(255,255,255,.13)", borderRadius: 999, background: "rgba(255,255,255,.055)",
-  color: "#e8edf4", padding: "8px 12px", fontSize: 11, cursor: "pointer", whiteSpace: "nowrap",
+const pill: CSSProperties = {
+  border: "1px solid #303030", borderRadius: 999, background: "#101010",
+  color: "#d5d5d5", padding: "8px 12px", fontSize: 11, cursor: "pointer",
+  whiteSpace: "nowrap", lineHeight: 1,
 };
+const muted = "#777";
+const panel: CSSProperties = { background: "#080808", borderLeft: "1px solid #202020", minWidth: 0, minHeight: 0, overflow: "auto" };
 
 export default function CTExplorer() {
   const viewerRef = useRef<NiiVue | null>(null);
@@ -38,18 +41,15 @@ export default function CTExplorer() {
   const [slice, setSlice] = useState(100);
   const [zoom, setZoom] = useState(1);
   const [drawer, setDrawer] = useState<Drawer>(null);
-  const [status, setStatus] = useState("Initialisation du scanner…");
+  const [status, setStatus] = useState("Initialisation…");
+  const [showTools, setShowTools] = useState(true);
 
   const scan = SCANS[region];
   const active = useMemo(() => STRUCTURES.find((item) => item.id === selected) || STRUCTURES[0], [selected]);
 
   const changeRegion = (value: Region) => {
-    setRegion(value);
-    setWindowPreset(SCANS[value].window);
-    setSlice(100);
-    setStatus("Chargement du volume…");
+    setRegion(value); setWindowPreset(SCANS[value].window); setSlice(100); setStatus("Chargement du volume…");
   };
-
   const jumpToSlice = (value: number) => {
     setSlice(value);
     const nv = viewerRef.current as any;
@@ -61,100 +61,134 @@ export default function CTExplorer() {
     const mm = volume.vox2mm([Math.round((dims[1] || 1) / 2), Math.round((dims[2] || 1) / 2), z]);
     if (mm) nv.setCrosshairPos?.(mm);
   };
-
   const changePlane = (value: Plane) => {
     setPlane(value);
     const nv = viewerRef.current as any;
     const key = value === "axial" ? "sliceTypeAxial" : value === "coronal" ? "sliceTypeCoronal" : "sliceTypeSagittal";
     if (nv && nv[key] !== undefined) nv.setSliceType(nv[key]);
   };
-
   const changeWindow = (value: string) => {
     setWindowPreset(value);
     const nv = viewerRef.current as any;
     const limits: Record<string, [number, number]> = { soft: [-160, 240], lung: [-1000, 400], bone: [-300, 1500], brain: [0, 100] };
     const volume = nv?.volumes?.[0];
-    if (volume) {
-      [volume.cal_min, volume.cal_max] = limits[value] || limits.soft;
-      nv.updateGLVolume?.();
-    }
+    if (volume) { [volume.cal_min, volume.cal_max] = limits[value] || limits.soft; nv.updateGLVolume?.(); }
   };
 
   return (
-    <section className="ct-explorer ct-black-screen" style={{ position: "fixed", inset: 0, zIndex: 9999, width: "100vw", height: "100dvh", overflow: "hidden", background: "#000", color: "#f8fafc", display: "flex", flexDirection: "column", fontFamily: "Inter, system-ui, sans-serif" }}>
-      <header style={{ position: "relative", zIndex: 20, height: 62, minHeight: 62, display: "flex", alignItems: "center", gap: 12, padding: "0 18px", background: "rgba(8,10,13,.88)", borderBottom: "1px solid rgba(255,255,255,.09)", backdropFilter: "blur(20px)", overflowX: "auto" }}>
-        <button style={{ ...buttonStyle, padding: "8px 13px" }} onClick={() => window.dispatchEvent(new CustomEvent("bams:ct-exit"))}>← 3D anatomy</button>
-        <select aria-label="Region" value={region} onChange={(e) => changeRegion(e.target.value as Region)} style={{ ...buttonStyle, background: "#11161d", maxWidth: 170 }}>
-          <option value="abdomen">Tronc / Abdomen</option><option value="chest">Thorax / Poumon</option><option value="brain">Tête / Cerveau</option>
+    <section className="ct-explorer" style={{ position: "fixed", inset: 0, zIndex: 9999, width: "100vw", height: "100dvh", overflow: "hidden", background: "#000", color: "#eee", display: "flex", flexDirection: "column", fontFamily: "Inter, system-ui, sans-serif" }}>
+      <style>{`
+        .ct-workspace { display:grid; grid-template-columns:minmax(0,1fr) 340px; flex:1; min-height:0; }
+        .ct-scan { position:relative; min-width:0; min-height:0; overflow:hidden; background:#000; }
+        .ct-side { background:#080808; border-left:1px solid #202020; min-width:0; min-height:0; overflow:auto; }
+        .ct-toolbar { position:absolute; left:50%; bottom:20px; transform:translateX(-50%); display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px; max-width:calc(100% - 28px); padding:9px 11px; border:1px solid #333; border-radius:16px; background:rgba(12,12,12,.94); backdrop-filter:blur(18px); box-shadow:0 12px 45px #000; }
+        .ct-toolbar button { padding:8px 10px; }
+        .ct-side-button { display:flex; width:100%; align-items:center; gap:10px; padding:12px 14px; border:0; border-top:1px solid #1c1c1c; background:transparent; color:#aaa; text-align:left; cursor:pointer; font-size:12px; }
+        .ct-side-button.active { background:#171717; color:#fff; box-shadow:inset 2px 0 #eee; }
+        .ct-side-button:hover { background:#151515; color:#fff; }
+        @media(max-width:760px) {
+          .ct-workspace { grid-template-columns:minmax(0,1fr) 245px; }
+          .ct-side-button { padding:10px; }
+        }
+        @media(max-width:560px) {
+          .ct-workspace { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) 38%; }
+          .ct-side { border-left:0; border-top:1px solid #222; }
+          .ct-toolbar { bottom:10px; gap:4px; padding:7px; }
+          .ct-toolbar button { padding:7px 8px; font-size:10px; }
+        }
+      `}</style>
+
+      <header style={{ height:54, minHeight:54, display:"flex", alignItems:"center", gap:12, padding:"0 16px", background:"#050505", borderBottom:"1px solid #202020", overflowX:"auto" }}>
+        <button style={pill} onClick={() => window.dispatchEvent(new CustomEvent("bams:ct-exit"))}>← Retour</button>
+        <span style={{ fontSize:12, fontWeight:600, letterSpacing:".04em", whiteSpace:"nowrap" }}>CT / EXPLORER</span>
+        <span style={{ color:"#555", fontSize:11 }}>·</span>
+        <select aria-label="Région" value={region} onChange={(e) => changeRegion(e.target.value as Region)} style={{ ...pill, background:"#090909", maxWidth:160 }}>
+          <option value="abdomen">Abdomen</option><option value="chest">Thorax</option><option value="brain">Cerveau</option>
         </select>
-        <div style={{ display: "flex", gap: 4, padding: 3, border: "1px solid #ffffff18", borderRadius: 999 }}>
-          <button style={{ ...buttonStyle, border: 0, background: workspace === "atlas" ? "#ffffff1b" : "transparent" }} onClick={() => setWorkspace("atlas")}>Normal Atlas</button>
-          <button style={{ ...buttonStyle, border: 0, background: workspace === "cases" ? "#ffffff1b" : "transparent" }} onClick={() => setWorkspace("cases")}>Clinical Cases</button>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 9, marginLeft: "auto", whiteSpace: "nowrap", fontSize: 11 }}>
-          <span style={{ color: "#fff" }}>● {active.label}</span>
-          <button style={buttonStyle} onClick={() => setDrawer("fiche")}>Fiche</button>
-        </div>
-        <div style={{ display: "flex", gap: 3 }}>
-          {(["fr", "en", "ar"] as Language[]).map((item) => <button key={item} style={{ ...buttonStyle, padding: "7px 9px", background: language === item ? "#ffffff20" : "transparent" }} onClick={() => setLanguage(item)}>{item.toUpperCase()}</button>)}
+        <div style={{ marginLeft:"auto", display:"flex", gap:5 }}>
+          {(["fr","en","ar"] as Language[]).map((item) => <button key={item} style={{ ...pill, padding:"7px 9px", color:language===item?"#fff":"#666", borderColor:language===item?"#555":"#222" }} onClick={() => setLanguage(item)}>{item.toUpperCase()}</button>)}
         </div>
       </header>
 
-      <main style={{ position: "relative", flex: 1, minHeight: 0, overflow: "hidden", background: "#000" }}>
-        <div style={{ position: "absolute", inset: 0, background: "#000", overflow: "hidden" }}>
-          <div style={{ position: "absolute", inset: 0, transform: `scale(${zoom})`, transformOrigin: "center center" }}>
+      <main className="ct-workspace">
+        <section className="ct-scan">
+          <div style={{ position:"absolute", inset:0, transform:`scale(${zoom})`, transformOrigin:"center center" }}>
             <MedicalViewer scanFile={scan.url} viewerRef={viewerRef} windowPreset={windowPreset} viewMode="single" plane={plane} onSliceChange={setSlice} onStatus={setStatus} />
           </div>
-          {display === "pins" && workspace === "atlas" && (
-            <svg viewBox="0 0 1000 700" preserveAspectRatio="none" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }} aria-label="Anatomical reference pins">
-              {STRUCTURES.map((item) => {
-                const x = item.x * 10, y = item.y * 7, side = x > 520 ? -1 : 1, labelX = x + side * 120, labelY = y - 38;
-                return <g key={item.id} onClick={() => setSelected(item.id)} style={{ cursor: "pointer", pointerEvents: "auto" }}>
-                  <path d={`M ${x} ${y} L ${x + side * 38} ${y - 16} L ${labelX} ${labelY}`} stroke="rgba(255,255,255,.9)" strokeWidth="1.7" fill="none" />
-                  <circle cx={x} cy={y} r="5.5" fill="#fff" stroke="#dcecff" strokeWidth="2" style={{ filter: "drop-shadow(0 0 7px #fff)" }} />
-                  <rect x={side > 0 ? labelX : labelX - 142} y={labelY - 13} width="142" height="26" rx="13" fill="#151a22" stroke="#ffffff50" />
-                  <text x={side > 0 ? labelX + 10 : labelX - 132} y={labelY + 4} fill="#fff" fontSize="12">{item.label}</text>
-                </g>;
-              })}
-            </svg>
-          )}
-        </div>
+          {display === "pins" && workspace === "atlas" && <svg viewBox="0 0 1000 700" preserveAspectRatio="none" style={{ position:"absolute", inset:0, width:"100%", height:"100%", pointerEvents:"none" }} aria-label="Repères anatomiques">
+            {STRUCTURES.map((item) => {
+              const x=item.x*10, y=item.y*7, side=x>520?-1:1, labelX=x+side*38, labelY=y-30;
+              return <g key={item.id} onClick={() => setSelected(item.id)} style={{ cursor:"pointer", pointerEvents:"auto" }}>
+                <path d={`M ${x} ${y} L ${x+side*22} ${y-10} L ${labelX} ${labelY}`} stroke="#ddd" strokeWidth="1.3" fill="none" />
+                <circle cx={x} cy={y} r="4.5" fill="#fff" stroke="#000" strokeWidth="1.5" />
+                <rect x={side>0?labelX:labelX-130} y={labelY-12} width="130" height="24" rx="12" fill="#090909" stroke="#555" />
+                <text x={side>0?labelX+8:labelX-122} y={labelY+4} fill="#eee" fontSize="11">{item.label}</text>
+              </g>;
+            })}
+          </svg>}
+          <div style={{ position:"absolute", top:14, left:16, zIndex:5, color:"#999", fontSize:10, letterSpacing:".08em", textTransform:"uppercase", pointerEvents:"none" }}>
+            {scan.label} <span style={{ marginLeft:8, color:"#555" }}>· {status}</span>
+          </div>
+          <div className="ct-toolbar" style={{ zIndex:10 }}>
+            <button style={{ ...pill, background:display==="pins"?"#292929":"#101010", color:display==="pins"?"#fff":"#888" }} onClick={() => setDisplay("pins")}>Repères</button>
+            <button style={{ ...pill, background:display==="clean"?"#292929":"#101010", color:display==="clean"?"#fff":"#888" }} onClick={() => setDisplay("clean")}>Clean</button>
+            <button style={{ ...pill, background:display==="masks"?"#292929":"#101010", color:display==="masks"?"#fff":"#888" }} onClick={() => setDisplay("masks")}>Masks</button>
+            <button style={{ ...pill, background:quiz?"#292929":"#101010", color:quiz?"#fff":"#888" }} onClick={() => setQuiz(v=>!v)}>Quiz</button>
+            <span style={{ width:1, height:22, background:"#333", margin:"0 2px" }} />
+            {(["axial","coronal","sagittal"] as Plane[]).map(item=><button key={item} style={{ ...pill, background:plane===item?"#292929":"#101010", color:plane===item?"#fff":"#888" }} onClick={()=>changePlane(item)}>{item[0].toUpperCase()+item.slice(1)}</button>)}
+            <select aria-label="Fenêtre" value={windowPreset} onChange={e=>changeWindow(e.target.value)} style={{ ...pill, background:"#101010" }}>
+              <option value="soft">Tissus</option><option value="lung">Poumon</option><option value="bone">Os</option><option value="brain">Cerveau</option>
+            </select>
+            <button style={pill} onClick={()=>setZoom(v=>Math.max(.5,v-.1))}>−</button>
+            <span style={{ fontSize:10, color:"#aaa", minWidth:34, textAlign:"center" }}>{Math.round(zoom*100)}%</span>
+            <button style={pill} onClick={()=>setZoom(v=>Math.min(2,v+.1))}>＋</button>
+            <button style={pill} onClick={()=>setShowTools(v=>!v)}>{showTools?"Masquer":"Outils"}</button>
+          </div>
+          {showTools && <div style={{ position:"absolute", top:14, right:14, zIndex:8, display:"flex", alignItems:"center", gap:8, padding:"8px 11px", border:"1px solid #292929", borderRadius:12, background:"#090909eF" }}>
+            <span style={{ fontSize:9, color:"#888", whiteSpace:"nowrap" }}>COUPE {slice}</span>
+            <input aria-label="Défilement des coupes" type="range" min="0" max="200" value={slice} onChange={e=>jumpToSlice(Number(e.target.value))} style={{ width:105, accentColor:"#ddd" }} />
+          </div>}
+          {display==="masks" && <div style={{ position:"absolute", top:52, left:"50%", transform:"translateX(-50%)", zIndex:8, padding:"8px 12px", border:"1px solid #333", borderRadius:9, background:"#080808", color:"#aaa", fontSize:10, whiteSpace:"nowrap" }}>Données TotalSegmentator non chargées</div>}
+          {workspace==="cases" && <div style={{ position:"absolute", top:55, left:14, zIndex:8, padding:10, border:"1px solid #333", background:"#090909", color:"#aaa", fontSize:10 }}>Cas pédagogiques · repères illustratifs</div>}
+        </section>
 
-        <div style={{ position: "absolute", top: 18, left: 20, zIndex: 5, color: "#aeb8c6", fontSize: 10, letterSpacing: ".12em", textTransform: "uppercase", pointerEvents: "none" }}>{scan.label} <span style={{ marginLeft: 12, color: "#7890a6" }}>· {status}</span></div>
-
-        <div style={{ position: "absolute", left: "50%", bottom: 78, transform: "translateX(-50%)", zIndex: 10, display: "flex", alignItems: "center", gap: 12, width: "min(640px,94vw)", padding: "10px 16px", borderRadius: 999, border: "1px solid #ffffff20", background: "rgba(17,21,28,.88)", backdropFilter: "blur(22px)", boxShadow: "0 10px 40px #0009" }}>
-          <span style={{ fontSize: 9, color: "#b9c4d1", whiteSpace: "nowrap" }}>SLICE {slice} / 200</span>
-          <input aria-label="Slice scrubber" type="range" min="0" max="200" value={slice} onChange={(e) => jumpToSlice(Number(e.target.value))} style={{ flex: 1, minWidth: 40, accentColor: "#fff" }} />
-          <button style={buttonStyle} onClick={() => setZoom((v) => Math.max(.5, v - .1))}>−</button><span style={{ fontSize: 10, minWidth: 35 }}>{Math.round(zoom * 100)}%</span><button style={buttonStyle} onClick={() => setZoom((v) => Math.min(2, v + .1))}>＋</button>
-        </div>
-
-        <footer style={{ position: "absolute", left: "50%", bottom: 15, transform: "translateX(-50%)", zIndex: 12, display: "flex", alignItems: "center", justifyContent: "center", flexWrap: "wrap", gap: 6, width: "min(920px,96vw)", padding: "8px 10px", border: "1px solid #ffffff1c", borderRadius: 18, background: "rgba(17,21,28,.9)", backdropFilter: "blur(24px)", boxShadow: "0 12px 48px #000a" }}>
-          <button style={{ ...buttonStyle, background: display === "masks" ? "#ffffff24" : "transparent" }} onClick={() => setDisplay("masks")}>Couleur / Masks</button>
-          <button style={{ ...buttonStyle, background: display === "clean" ? "#ffffff24" : "transparent" }} onClick={() => setDisplay("clean")}>Scanner / Clean</button>
-          <button style={{ ...buttonStyle, background: display === "pins" ? "#ffffff24" : "transparent" }} onClick={() => setDisplay("pins")}>IMAIOS Pins</button>
-          <button style={{ ...buttonStyle, background: quiz ? "#ffffff24" : "transparent" }} onClick={() => setQuiz((v) => !v)}>Quiz</button>
-          <span style={{ width: 1, height: 24, background: "#ffffff20", margin: "0 4px" }} />
-          {(["axial", "coronal", "sagittal"] as Plane[]).map((item) => <button key={item} style={{ ...buttonStyle, background: plane === item ? "#ffffff24" : "transparent" }} onClick={() => changePlane(item)}>{item[0].toUpperCase() + item.slice(1)}</button>)}
-          <select aria-label="Window preset" value={windowPreset} onChange={(e) => changeWindow(e.target.value)} style={{ ...buttonStyle, background: "#11161d" }}>
-            <option value="soft">Parties molles</option><option value="lung">Poumon</option><option value="bone">Os</option>
-          </select>
-          <button style={buttonStyle} onClick={() => setDrawer("slice")}>Sur la coupe</button>
-          <button style={buttonStyle} onClick={() => setDrawer("fiche")}>Fiche</button>
-          <button style={buttonStyle} onClick={() => setDrawer("3d")}>3D</button>
-        </footer>
-
-        {display === "masks" && <div style={{ position: "absolute", top: 58, left: "50%", transform: "translateX(-50%)", zIndex: 8, padding: "8px 14px", borderRadius: 99, border: "1px solid #ffffff22", background: "#10151ddd", color: "#b8c4d2", fontSize: 10 }}>Segmentation labels are not loaded · TotalSegmentator data required</div>}
-        {quiz && <div style={{ position: "absolute", right: 20, top: 60, zIndex: 8, padding: 12, borderRadius: 12, background: "#10151ddd", border: "1px solid #ffffff20", fontSize: 11 }}>Quiz mode · Select a pin to reveal its name</div>}
-        {workspace === "cases" && <div style={{ position: "absolute", top: 60, right: 20, zIndex: 8, padding: 14, maxWidth: 260, borderRadius: 12, background: "#10151ddd", border: "1px solid #ffffff20", fontSize: 11 }}>Clinical case library · teaching markers are illustrative, not confirmed findings.</div>}
+        <aside className="ct-side">
+          <div style={{ padding:"18px 16px 14px" }}>
+            <div style={{ color:"#666", fontSize:9, letterSpacing:".16em" }}>ANATOMIE · {region.toUpperCase()}</div>
+            <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginTop:9 }}>
+              <h2 style={{ margin:0, fontSize:19, fontWeight:550, color:"#f1f1f1" }}>Structures</h2>
+              <button style={{ ...pill, padding:"6px 9px" }} onClick={()=>setWorkspace(v=>v==="atlas"?"cases":"atlas")}>{workspace==="atlas"?"Atlas":"Cas"}</button>
+            </div>
+            <p style={{ margin:"7px 0 0", color:"#666", fontSize:11 }}>{STRUCTURES.length} repères · sélectionnez une structure</p>
+          </div>
+          <div>
+            {STRUCTURES.map(item=><button key={item.id} className={`ct-side-button ${selected===item.id?"active":""}`} onClick={()=>{setSelected(item.id); if(item.slice) jumpToSlice(item.slice);}}>
+              <span style={{ width:6, height:6, borderRadius:"50%", background:selected===item.id?"#eee":"#444", flexShrink:0 }} />
+              <span style={{ flex:1 }}>{item.label}</span>
+              <span style={{ color:"#555", fontSize:10 }}>›</span>
+            </button>)}
+          </div>
+          <div style={{ margin:"18px 14px", padding:"15px 14px", border:"1px solid #262626", borderRadius:12, background:"#0d0d0d" }}>
+            <div style={{ color:"#666", fontSize:9, letterSpacing:".14em" }}>STRUCTURE SÉLECTIONNÉE</div>
+            <h3 style={{ margin:"10px 0 5px", color:"#f2f2f2", fontSize:16, fontWeight:550 }}>{active.label}</h3>
+            <div style={{ color:"#777", fontSize:10, marginBottom:10 }}>{active.group}</div>
+            <p style={{ margin:0, color:"#aaa", fontSize:12, lineHeight:1.65 }}>{active.description}</p>
+            <button style={{ ...pill, marginTop:14, width:"100%", textAlign:"center" }} onClick={()=>setDrawer("fiche")}>Ouvrir la fiche anatomique ↗</button>
+          </div>
+          <div style={{ padding:"0 14px 18px", display:"grid", gridTemplateColumns:"1fr 1fr", gap:7 }}>
+            <button style={pill} onClick={()=>setDrawer("slice")}>Sur cette coupe</button>
+            <button style={pill} onClick={()=>setDrawer("3d")}>Vue 3D</button>
+          </div>
+        </aside>
       </main>
 
-      {drawer && <div onClick={() => setDrawer(null)} style={{ position: "fixed", inset: 0, zIndex: 30, display: "flex", alignItems: "flex-end", justifyContent: "center", background: "#0009", backdropFilter: "blur(5px)" }}>
-        <section onClick={(e) => e.stopPropagation()} style={{ width: "min(620px,100vw)", maxHeight: "70dvh", overflow: "auto", padding: 24, border: "1px solid #ffffff20", borderBottom: 0, borderRadius: "22px 22px 0 0", background: "#10151d", color: "#f4f7fb", boxShadow: "0 -18px 60px #000a" }}>
-          <button style={{ ...buttonStyle, float: "right" }} onClick={() => setDrawer(null)}>Close ×</button>
-          <div style={{ color: "#8190a2", fontSize: 9, letterSpacing: ".14em", marginTop: 20 }}>{drawer === "fiche" ? "STRUCTURE PROFILE" : drawer === "3d" ? "3D ANATOMY" : "CURRENT SLICE"}</div>
-          <h2 style={{ fontSize: 22, margin: "10px 0" }}>{drawer === "fiche" ? active.label : drawer === "3d" ? "3D structure view" : "Structures sur la coupe"}</h2>
-          <p style={{ color: "#aab5c3", fontSize: 12, lineHeight: 1.6 }}>{drawer === "fiche" ? "Structure profile panel. Verified origins, course, relations and branches can be added here." : drawer === "3d" ? "The 3D anatomy viewer remains a separate workspace. Use the Back control to return to the 3D anatomy view." : STRUCTURES.map((item) => item.label).join(" · ")}</p>
-          {drawer === "slice" && STRUCTURES.map((item) => <button key={item.id} onClick={() => { setSelected(item.id); jumpToSlice(item.slice); setDrawer(null); }} style={{ ...buttonStyle, display: "block", width: "100%", textAlign: "left", marginTop: 6 }}>{item.label} · slice {item.slice}</button>)}
+      {drawer && <div onClick={()=>setDrawer(null)} style={{ position:"fixed", inset:0, zIndex:30, display:"flex", alignItems:"flex-end", justifyContent:"center", background:"#000b", backdropFilter:"blur(5px)" }}>
+        <section onClick={e=>e.stopPropagation()} style={{ width:"min(560px,100vw)", maxHeight:"70dvh", overflow:"auto", padding:22, border:"1px solid #333", borderBottom:0, borderRadius:"16px 16px 0 0", background:"#090909", color:"#eee" }}>
+          <button style={{ ...pill, float:"right" }} onClick={()=>setDrawer(null)}>Fermer ×</button>
+          <div style={{ color:"#666", fontSize:9, letterSpacing:".14em", marginTop:22 }}>{drawer==="fiche"?"FICHE ANATOMIQUE":drawer==="3d"?"ANATOMIE 3D":"STRUCTURES SUR LA COUPE"}</div>
+          <h2 style={{ fontSize:21, fontWeight:550, margin:"10px 0" }}>{drawer==="fiche"?active.label:drawer==="3d"?"Vue 3D":"Structures visibles"}</h2>
+          <p style={{ color:"#aaa", fontSize:12, lineHeight:1.7 }}>{drawer==="fiche"?active.description:drawer==="3d"?"Le visualiseur 3D reste un espace séparé pour le moment.": "Choisissez une structure pour la sélectionner et accéder à son niveau de coupe."}</p>
+          {drawer==="slice" && STRUCTURES.map(item=><button key={item.id} className="ct-side-button" onClick={()=>{setSelected(item.id);jumpToSlice(item.slice);setDrawer(null);}}>{item.label}<span style={{ marginLeft:"auto", color:"#666" }}>Coupe {item.slice}</span></button>)}
         </section>
       </div>}
     </section>
