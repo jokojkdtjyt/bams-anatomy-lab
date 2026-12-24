@@ -3506,3 +3506,15 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(76,139,208,.
 .ct-clean .ct-library-select span { color:#91a0ae; font-size:8px; font-weight:800; letter-spacing:.1em; }
 .ct-clean .ct-library-select select { max-width:260px; padding:7px 9px; border:1px solid #dfe7ee; border-radius:5px; background:#fff; color:#4f657c; font-size:10px; }
 @media(max-width:700px){.ct-clean .ct-scan-summary{align-items:stretch;flex-direction:column}.ct-clean .ct-library-select select{max-width:none;width:100%}}
+
+
+/* When CT Explorer is active it becomes its own full-width page, not a narrow card between lesson panels. */
+.l7-explore-shell.ct-full-workspace { grid-template-columns:minmax(0,1fr); }
+.l7-explore-shell.ct-full-workspace > .l7-sidebar,
+.l7-explore-shell.ct-full-workspace > .l7-right-panel { display:none !important; }
+.l7-explore-shell.ct-full-workspace > .l7-explore-main { grid-column:1; width:100%; min-width:0; }
+.l7-explore-shell.ct-full-workspace .l7-explore-header { max-width:1500px; width:100%; margin:0 auto; padding-left:22px; padding-right:22px; }
+.l7-explore-shell.ct-full-workspace .l7-model-stage.ct-mode-active { width:100%; min-height:0; height:auto; overflow:visible; }
+.l7-explore-shell.ct-full-workspace .l7-model-caption { display:none; }
+.l7-explore-shell.ct-full-workspace .l7-viewer-switch { padding-left:22px; padding-right:22px; }
+.l7-explore-shell.ct-full-workspace .ct-clean { max-width:1500px; margin:0 auto; }
