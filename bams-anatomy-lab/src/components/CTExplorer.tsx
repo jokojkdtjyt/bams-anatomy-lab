@@ -122,7 +122,7 @@ export default function CTExplorer() {
       <main className="ct-workspace">
         <section className="ct-scan">
           <div style={{ position:"absolute", inset:0, transform:`scale(${zoom})`, transformOrigin:"center center" }}>
-            <MedicalViewer scanFile={customScan ?? scan.scanUrl} maskUrl={scan.maskUrl} labelsUrl={scan.labelsUrl} pinsUrl={scan.pinsUrl} showMasks={display === "masks"} maskOpacity={0.48} viewerRef={viewerRef} windowPreset={windowPreset} viewMode="single" plane={plane} onSliceChange={setSlice} onIdentified={setHoveredLabel} onStatus={setStatus} />
+            <MedicalViewer scanFile={customScan ?? scan.scanUrl} maskUrl={scan.maskUrl} labelsUrl={scan.labelsUrl} pinsUrl={scan.pinsUrl} fallbackScanUrl={scan.fallbackScanUrl} fallbackMaskUrl={scan.fallbackMaskUrl} showMasks={display === "masks"} maskOpacity={0.48} viewerRef={viewerRef} windowPreset={windowPreset} viewMode="single" plane={plane} onSliceChange={setSlice} onIdentified={setHoveredLabel} onStatus={setStatus} />
           </div>
           {display === "pins" && workspace === "atlas" && studyLabels && plane === "axial" && <svg viewBox="0 0 1000 700" preserveAspectRatio="none" style={{ position:"absolute", inset:0, width:"100%", height:"100%", pointerEvents:"none" }} aria-label="Repères issus de la segmentation">
             {slicePins.map((item) => {
