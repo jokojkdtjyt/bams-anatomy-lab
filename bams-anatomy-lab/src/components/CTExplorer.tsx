@@ -25,8 +25,8 @@ export default function CTExplorer() {
   const [workspace, setWorkspace] = useState<"atlas" | "cases">("atlas");
   const [language, setLanguage] = useState<Language>("fr");
   const [plane, setPlane] = useState<Plane>("axial");
-  const [windowPreset, setWindowPreset] = useState("soft");
-  const [display, setDisplay] = useState<"masks" | "clean" | "pins">("pins");
+  const [windowPreset, setWindowPreset] = useState("brain");
+  const [display, setDisplay] = useState<"masks" | "clean" | "pins">("masks");
   const [quiz, setQuiz] = useState(false);
   const [selected, setSelected] = useState("");
   const [studyLabels, setStudyLabels] = useState<StudyLabelsDocument | null>(null);
