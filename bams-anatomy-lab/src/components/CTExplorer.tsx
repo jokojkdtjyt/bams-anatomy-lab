@@ -54,14 +54,14 @@ export default function CTExplorer(){
  const [showTools,setShowTools]=useState(false);
  const [showIndex,setShowIndex]=useState(false);
  const [status,setStatus]=useState("Starting default abdominal CT…");
- const [slice,setSlice]=useState(0);
+ const [slice,setSlice]=useState(100);
  const [activePin,setActivePin]=useState<string|null>(null);
  const [query,setQuery]=useState("");
  const [selectedCase,setSelectedCase]=useState(CASES[0].id);
  const [revealed,setRevealed]=useState(false);
  const currentCase=CASES.find(c=>c.id===selectedCase)||CASES[0];
  const scanFile=scanId==="upload"?upload:SCANS[scanId].url;
- const visiblePins=useMemo(()=>PINS.filter(p=>p.scan===scanId&&(scanId==="abdomen"||Math.abs(p.slice-slice)<=8)&&(!query||p.label.en.toLowerCase().includes(query.toLowerCase())||p.label.fr.toLowerCase().includes(query.toLowerCase()))),[scanId,slice,query]);
+ const visiblePins=useMemo(()=>PINS.filter(p=>p.scan===scanId&&p.slice>=30&&p.slice<=170&&Math.abs((p.slice/200)-(slice/200))<=0.36&&(!query||p.label.en.toLowerCase().includes(query.toLowerCase())||p.label.fr.toLowerCase().includes(query.toLowerCase()))),[scanId,slice,query]);
 
  useEffect(()=>{if(scanId!=="upload"&&scanId!=="brain")setWindowPreset(SCANS[scanId].window);if(scanId==="brain")setWindowPreset("brain");},[scanId]);
  const selectScan=(id:ScanId)=>{setScanId(id);setRevealed(false);setActivePin(null);setStatus(id==="upload"?"Choose a local NIfTI file":"Loading "+SCANS[id].label+"…");};
