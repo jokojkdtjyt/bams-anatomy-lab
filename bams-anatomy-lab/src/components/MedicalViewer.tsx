@@ -30,10 +30,11 @@ export default function MedicalViewer({ scanFile, viewerRef, windowPreset = "med
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const nv = new NiiVue({ backgroundColor: [0.025, 0.035, 0.05, 1] });
+    const nv = new NiiVue({ backgroundColor: [0, 0, 0, 1] });
+    nv.opts.isNearestInterpolation = false;
     nv.is3DCrosshairVisible = true;
     nv.isColorbarVisible = false;
-    nv.isOrientCubeVisible = true;
+    nv.isOrientCubeVisible = false;
     viewerRef.current = nv;
     let alive = true;
     void nv.attachToCanvas(canvas)
@@ -94,6 +95,8 @@ export default function MedicalViewer({ scanFile, viewerRef, windowPreset = "med
     callbacks.current.onStatus?.("Loading " + name + "…");
     void nv.loadVolumes([{ url: scanFile, name, colormap: "gray", cal_min, cal_max }])
       .then(() => {
+        // Keep the first rendered frame axial; never expose NiiVue's default four-pane layout.
+        nv.setSliceType(nv.sliceTypeAxial);
         const sliceTypeName = viewModeRef.current === "multiplanar" ? "sliceTypeMultiplanar" : ({ axial: "sliceTypeAxial", coronal: "sliceTypeCoronal", sagittal: "sliceTypeSagittal" } as const)[planeRef.current];
         const sliceType = nv[sliceTypeName];
         if (sliceType !== undefined) nv.setSliceType(sliceType);
