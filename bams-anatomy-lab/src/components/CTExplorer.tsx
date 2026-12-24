@@ -6,20 +6,15 @@ type Language = "fr" | "en" | "ar";
 type Region = "abdomen" | "chest" | "brain";
 type Plane = "axial" | "coronal" | "sagittal";
 type Drawer = "fiche" | "3d" | "slice" | null;
+type StudyLabel = { label: string; slice: number; x: number; y: number; peakSlice: number; volume: number };
+type StudyStructure = { label: string; peakSlice: number; volume: number; bbox: number[] };
+type StudyLabelsDocument = { format: "bams-study-labels-v1"; source: string; dimensions: [number, number, number]; labels: StudyLabel[]; structures: StudyStructure[] };
 
 const SCANS: Record<Region, { label: string; url: string; window: string }> = {
   abdomen: { label: "Tronc / Abdomen", url: "https://niivue.github.io/niivue-demo-images/CT_Abdo.nii.gz", window: "soft" },
   chest: { label: "Thorax / Poumon", url: "https://niivue.github.io/niivue-demo-images/CT_AVM.nii.gz", window: "lung" },
   brain: { label: "Tête / Cerveau", url: "https://niivue.github.io/niivue-demo-images/mni152.nii.gz", window: "brain" },
 };
-const STRUCTURES = [
-  { id: "aorta", label: "Aorte abdominale", x: 52, y: 54, slice: 105, group: "Vascularisation", description: "Grand axe artériel rétro-péritonéal. Repère central sur une coupe abdominale." },
-  { id: "liver", label: "Foie", x: 68, y: 36, slice: 95, group: "Organes", description: "Organe parenchymateux de l'hypochondre droit, sous le diaphragme." },
-  { id: "spleen", label: "Rate", x: 31, y: 39, slice: 95, group: "Organes", description: "Organe lymphoïde situé dans l'hypochondre gauche." },
-  { id: "kidney", label: "Rein droit", x: 69, y: 59, slice: 105, group: "Appareil urinaire", description: "Organe rétro-péritonéal de part et d'autre de la colonne lombaire." },
-  { id: "bowel", label: "Jéjuno-iléon", x: 48, y: 63, slice: 125, group: "Tube digestif", description: "Segments mobiles de l'intestin grêle, suspendus par le mésentère." },
-];
-
 const pill: CSSProperties = {
   border: "1px solid #303030", borderRadius: 999, background: "#101010",
   color: "#d5d5d5", padding: "8px 12px", fontSize: 11, cursor: "pointer",
@@ -37,7 +32,10 @@ export default function CTExplorer() {
   const [windowPreset, setWindowPreset] = useState("soft");
   const [display, setDisplay] = useState<"masks" | "clean" | "pins">("pins");
   const [quiz, setQuiz] = useState(false);
-  const [selected, setSelected] = useState("aorta");
+  const [selected, setSelected] = useState("");
+  const [studyLabels, setStudyLabels] = useState<StudyLabelsDocument | null>(null);
+  const [studyError, setStudyError] = useState("");
+  const [studyFileName, setStudyFileName] = useState("");
   const [slice, setSlice] = useState(100);
   const [zoom, setZoom] = useState(1);
   const [drawer, setDrawer] = useState<Drawer>(null);
@@ -45,7 +43,20 @@ export default function CTExplorer() {
   const [showTools, setShowTools] = useState(true);
 
   const scan = SCANS[region];
-  const active = useMemo(() => STRUCTURES.find((item) => item.id === selected) || STRUCTURES[0], [selected]);
+  const structures = studyLabels?.structures ?? [];
+  const active = useMemo(() => structures.find((item) => item.label === selected) || structures[0] || null, [selected, studyLabels]);
+  const activeSlice = studyLabels ? Math.round((slice / 200) * Math.max(0, studyLabels.dimensions[2] - 1)) : 0;
+  const slicePins = studyLabels?.labels.filter((item) => item.slice === activeSlice) ?? [];
+  const handleStudyLabels = async (file?: File) => {
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text()) as StudyLabelsDocument;
+      if (parsed.format !== "bams-study-labels-v1" || !Array.isArray(parsed.labels) || !Array.isArray(parsed.structures) || !Array.isArray(parsed.dimensions) || parsed.dimensions.length !== 3) throw new Error("Format study_labels.json non reconnu.");
+      if (!parsed.structures.length || !parsed.labels.length) throw new Error("Aucune structure exploitable dans ce fichier.");
+      setStudyLabels(parsed); setStudyFileName(file.name); setSelected(parsed.structures[0].label); setStudyError("");
+      setStatus("Atlas chargé · " + parsed.structures.length + " structures");
+    } catch (error) { setStudyError(error instanceof Error ? error.message : "Impossible de lire ce fichier."); }
+  };
 
   const changeRegion = (value: Region) => {
     setRegion(value); setWindowPreset(SCANS[value].window); setSlice(100); setStatus("Chargement du volume…");
