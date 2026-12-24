@@ -25,7 +25,7 @@ export default function MedicalViewer({ scanFile, viewerRef, windowPreset = "med
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const nv = new NiiVue({ backgroundColor: [0.025, 0.035, 0.05, 1], isColorbar: false });
+    const nv = new NiiVue({ backgroundColor: [0.025, 0.035, 0.05, 1] });
     nv.is3DCrosshairVisible = true;
     nv.isColorbarVisible = false;
     nv.isOrientCubeVisible = true;
