@@ -12,6 +12,8 @@ type Props = {
   maskUrl: string;
   labelsUrl: string;
   pinsUrl: string;
+  fallbackScanUrl?: string;
+  fallbackMaskUrl?: string;
   showMasks?: boolean;
   maskOpacity?: number;
   viewerRef: MutableRefObject<NiiVue | null>;
@@ -57,7 +59,7 @@ function normalizeLabels(raw: any): LabelMap {
   return output;
 }
 
-export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, showMasks = true, maskOpacity = 0.48, viewerRef, windowPreset = "soft", plane = "axial", onSliceChange, onIdentified, onStatus }: Props) {
+export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, fallbackScanUrl = DEMO_SCAN, fallbackMaskUrl = DEMO_MASK, showMasks = true, maskOpacity = 0.48, viewerRef, windowPreset = "soft", plane = "axial", onSliceChange, onIdentified, onStatus }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
   const [attached, setAttached] = useState(false);
@@ -164,7 +166,7 @@ export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, s
 
       const primaryScan = scanFile || DEMO_SCAN;
       const primaryMask = maskUrl || DEMO_MASK;
-      const attempts = [{ scan: primaryScan, mask: primaryMask, fallback: false }, { scan: DEMO_SCAN, mask: DEMO_MASK, fallback: true }];
+      const attempts = [{ scan: primaryScan, mask: primaryMask, fallback: false }, { scan: fallbackScanUrl, mask: fallbackMaskUrl, fallback: true }];
       let loaded = false;
       for (const attempt of attempts) {
         try {
@@ -194,7 +196,7 @@ export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, s
     };
     void load();
     return () => { cancelled = true; };
-  }, [scanFile, maskUrl, labelsUrl, pinsUrl, windowPreset, viewerRef, attached]);
+  }, [scanFile, maskUrl, labelsUrl, pinsUrl, fallbackScanUrl, fallbackMaskUrl, windowPreset, viewerRef, attached]);
 
   useEffect(() => {
     const nv = viewerRef.current as any;
