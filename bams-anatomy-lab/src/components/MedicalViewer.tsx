@@ -171,10 +171,40 @@ export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, f
       for (const attempt of attempts) {
         try {
           await nv.loadVolumes([
-            { url: attempt.scan, name: attempt.fallback ? "MNI152 fallback" : name, colormap: "gray", opacity: 1.0, cal_min, cal_max },
+            { url: attempt.scan, name: attempt.fallback ? "MNI152 fallback" : name, colormap: "gray", opacity: 1.0, calMin: cal_min, calMax: cal_max },
             { url: attempt.mask, name: "AAL / organ segmentation", colormap: "actc", opacity: showMasks ? maskOpacity : 0.0, isNearestInterpolation: true },
           ]);
           if (cancelled) return;
+          // If pins.json has no coordinates yet, derive one voxel-space centroid per
+          // integer label from the loaded mask. Explicit pins.json entries take priority.
+          const maskVolume = nv.volumes?.[1];
+          const image = maskVolume?.img as ArrayLike<number> | undefined;
+          const mdims = maskVolume?.dims || [];
+          const nx = Number(mdims[1] || 0), ny = Number(mdims[2] || 0);
+          if (!pinsRef.current.pins.length && image && nx > 0 && ny > 0) {
+            const sums = new Map<number, { x: number; y: number; z: number; count: number }>();
+            const planeSize = nx * ny;
+            for (let index = 0; index < image.length; index++) {
+              const labelId = Math.round(Number(image[index]));
+              if (!labelId) continue;
+              const point = sums.get(labelId) || { x: 0, y: 0, z: 0, count: 0 };
+              point.x += index % nx;
+              point.y += Math.floor(index / nx) % ny;
+              point.z += Math.floor(index / planeSize);
+              point.count++;
+              sums.set(labelId, point);
+            }
+            pinsRef.current = {
+              pins: Array.from(sums.entries()).map(([labelId, point]) => ({
+                labelId,
+                name: labelsRef.current[labelId]?.name_en,
+                x: point.x / point.count,
+                y: point.y / point.count,
+                z: point.z / point.count,
+                coordinateSpace: "voxel" as const,
+              })),
+            };
+          }
           nv.setSliceType(nv.sliceTypeAxial);
           nv.resizeListener();
           const volume = nv.volumes?.[0];
