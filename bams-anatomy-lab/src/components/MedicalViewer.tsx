@@ -6,6 +6,8 @@ type Props = {
   scanFile: File | string | null;
   viewerRef: MutableRefObject<NiiVue | null>;
   windowPreset?: string;
+  viewMode?: "single" | "multiplanar";
+  plane?: "axial" | "coronal" | "sagittal";
   onSliceChange?: (slice: number) => void;
   onIdentified?: (label: string) => void;
   onStatus?: (status: string) => void;
@@ -16,7 +18,7 @@ const WINDOWS: Record<string, [number, number]> = {
 };
 
 /** Shared NiiVue rendering surface. Loads the selected public or local NIfTI volume. */
-export default function MedicalViewer({ scanFile, viewerRef, windowPreset = "mediastinum", onSliceChange, onIdentified, onStatus }: Props) {
+export default function MedicalViewer({ scanFile, viewerRef, windowPreset = "mediastinum", viewMode = "single", plane = "axial", onSliceChange, onIdentified, onStatus }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
   const callbacks = useRef({ onSliceChange, onIdentified, onStatus });
@@ -32,7 +34,7 @@ export default function MedicalViewer({ scanFile, viewerRef, windowPreset = "med
     viewerRef.current = nv;
     let alive = true;
     void nv.attachToCanvas(canvas)
-      .then(() => { if (alive) setReady(true); })
+      .then(() => { if (alive) { nv.setSliceType(nv.sliceTypeAxial); setReady(true); } })
       .catch((e: unknown) => callbacks.current.onStatus?.(e instanceof Error ? e.message : "Viewer initialisation failed"));
     const onLocation = (event: Event) => {
       const d = (event as CustomEvent).detail;
@@ -53,6 +55,14 @@ export default function MedicalViewer({ scanFile, viewerRef, windowPreset = "med
 
   useEffect(() => {
     const nv = viewerRef.current as any;
+    if (!nv || !ready) return;
+    const sliceTypeName = viewMode === "multiplanar" ? "sliceTypeMultiplanar" : ({ axial: "sliceTypeAxial", coronal: "sliceTypeCoronal", sagittal: "sliceTypeSagittal" } as const)[plane];
+    const sliceType = nv[sliceTypeName];
+    if (sliceType !== undefined) nv.setSliceType(sliceType);
+  }, [ready, viewMode, plane, viewerRef]);
+
+  useEffect(() => {
+    const nv = viewerRef.current as any;
     if (!nv || !ready || !scanFile) return;
     const [cal_min, cal_max] = WINDOWS[windowPreset] || WINDOWS.mediastinum;
     if (nv.volumes?.length) {
@@ -69,9 +79,14 @@ export default function MedicalViewer({ scanFile, viewerRef, windowPreset = "med
     const [cal_min, cal_max] = WINDOWS[windowPreset] || WINDOWS.mediastinum;
     callbacks.current.onStatus?.("Loading " + name + "…");
     void nv.loadVolumes([{ url: scanFile, name, colormap: "gray", cal_min, cal_max }])
-      .then(() => callbacks.current.onStatus?.("Loaded · " + name))
+      .then(() => {
+        const sliceTypeName = viewMode === "multiplanar" ? "sliceTypeMultiplanar" : ({ axial: "sliceTypeAxial", coronal: "sliceTypeCoronal", sagittal: "sliceTypeSagittal" } as const)[plane];
+        const sliceType = nv[sliceTypeName];
+        if (sliceType !== undefined) nv.setSliceType(sliceType);
+        callbacks.current.onStatus?.("Loaded · " + name);
+      })
       .catch((e: unknown) => callbacks.current.onStatus?.("Scan load failed · " + (e instanceof Error ? e.message : String(e))));
-  }, [scanFile, ready, viewerRef]);
+  }, [scanFile, ready, viewerRef, viewMode, plane]);
 
   return <canvas ref={canvasRef} className="ct-canvas" aria-label="Interactive medical scan viewer" />;
 }
