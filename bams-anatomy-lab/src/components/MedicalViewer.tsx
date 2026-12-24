@@ -23,8 +23,6 @@ export default function MedicalViewer({ scanFile, viewerRef, windowPreset = "med
   const latestScan = useRef<File | string | null>(scanFile);
   const latestWindow = useRef(windowPreset);
   useEffect(() => { callbacks.current = { onSliceChange, onIdentified, onStatus }; }, [onSliceChange, onIdentified, onStatus]);
-  useEffect(() => { latestScan.current = scanFile; }, [scanFile]);
-  useEffect(() => { latestWindow.current = windowPreset; }, [windowPreset]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -35,30 +33,8 @@ export default function MedicalViewer({ scanFile, viewerRef, windowPreset = "med
     nv.isOrientCubeVisible = true;
     viewerRef.current = nv;
     let alive = true;
-    const loadSelected = async () => {
-      const source = latestScan.current;
-      if (!source) return;
-      const [calMin, calMax] = WINDOWS[latestWindow.current] || WINDOWS.mediastinum;
-      callbacks.current.onStatus?.("Loading scan volume…");
-      try {
-        await nv.loadVolumes([{
-          url: source,
-          name: typeof source === "string" ? source.split("/").pop() || "Course scan" : source.name,
-          colormap: "gray",
-          cal_min: calMin,
-          cal_max: calMax,
-        } as any]);
-        if (alive) callbacks.current.onStatus?.("Scan loaded · ready to explore");
-      } catch (e) {
-        if (alive) callbacks.current.onStatus?.("Scan load failed · " + (e instanceof Error ? e.message : String(e)));
-      }
-    };
     void nv.attachToCanvas(canvas)
-      .then(async () => {
-        if (!alive) return;
-        setReady(true);
-        await loadSelected();
-      })
+      .then(() => { if (alive) setReady(true); })
       .catch((e: unknown) => callbacks.current.onStatus?.(e instanceof Error ? e.message : "Viewer initialisation failed"));
     const onLocation = (event: Event) => {
       const d = (event as CustomEvent).detail;
