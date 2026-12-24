@@ -407,7 +407,7 @@ export default function Lesson7Experience() {
           </main>
         </div>
       ) : (
-        <div className={"l7-explore-shell" + (viewerMode === "ct" ? " ct-full-workspace" : "")}>
+        <div className="l7-explore-shell">
           <header className="l7-global-bar">
             <div className="l7-brand"><div className="l7-brand-mark">B</div><span>BAMS</span><small>ANATOMY LAB</small></div>
             <div className="l7-global-path"><button className="anatomy-back-library" onClick={() => setLibraryOpen(true)}><LibraryBig size={13} /> All systems</button><ChevronRight size={12} /><span>DIGESTIVE SYSTEM</span><ChevronRight size={12} /><strong>Jejuno-ileum & mesentery</strong></div>
