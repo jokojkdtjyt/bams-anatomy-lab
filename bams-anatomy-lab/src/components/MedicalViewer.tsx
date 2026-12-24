@@ -24,7 +24,7 @@ type Props = {
 };
 
 const DEMO_SCAN = "https://niivue.github.io/niivue-demo-images/mni152.nii.gz";
-const DEMO_MASK = "https://niivue.github.io/niivue-demo-images/aal.nii.gz";
+const DEMO_MASK = "https://niivue.com/demos/images/aal.nii.gz";
 const WINDOWS: Record<string, [number, number]> = {
   soft: [-160, 240], mediastinum: [-160, 240], lung: [-1000, 400], bone: [-300, 1500], brain: [30, 80],
 };
@@ -35,7 +35,7 @@ function normalizeLabels(raw: any): LabelMap {
     raw.forEach((entry, index) => {
       const id = Number(entry?.id ?? entry?.index ?? index);
       if (!Number.isFinite(id) || id === 0) return;
-      const name = String(entry?.name ?? entry?.label ?? `Region ${id}`);
+      const name = typeof entry === "string" ? entry : String(entry?.name ?? entry?.label ?? `Region ${id}`);
       const rgb = entry?.color ?? [raw.R?.[index], raw.G?.[index], raw.B?.[index]];
       const color = Array.isArray(rgb) ? "#" + rgb.slice(0, 3).map((v: number) => Math.round(Number(v) > 1 ? Number(v) : Number(v) * 255).toString(16).padStart(2, "0")).join("") : "#9aa0aa";
       output[id] = { name_fr: name.replaceAll("_", " "), name_en: name.replaceAll("_", " "), name_ar: name, category: "AAL atlas", color };
@@ -100,7 +100,12 @@ export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, s
       const vox = detail?.vox || detail?.voxel || [];
       const labelId = Number(values?.[1]?.value ?? values?.[1]);
       const metadata = labelsRef.current[labelId];
-      const pin = pinsRef.current.pins.find((item) => item.labelId === labelId);
+      const voxelPin = pinsRef.current.pins.find((item) => {
+        if (item.coordinateSpace === "mm" && detail?.mm) return Math.hypot(item.x - detail.mm[0], item.y - detail.mm[1], item.z - detail.mm[2]) < 8;
+        if (vox.length >= 3) return Math.hypot(item.x - Number(vox[0]), item.y - Number(vox[1]), item.z - Number(vox[2])) < 4;
+        return false;
+      });
+      const pin = pinsRef.current.pins.find((item) => item.labelId === labelId) || voxelPin;
       const name = pin?.name || metadata?.name_en || metadata?.name_fr;
       if (name) callbacks.current.onIdentified?.(name);
       else if (labelId === 0) callbacks.current.onIdentified?.("");
@@ -139,7 +144,12 @@ export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, s
     const load = async () => {
       try {
         const [labelsResponse, pinsResponse] = await Promise.all([
-          fetch(labelsUrl).then((response) => { if (!response.ok) throw new Error("Label table unavailable"); return response.json(); }),
+          fetch(labelsUrl).then(async (response) => {
+            if (response.ok) return response.json();
+            const fallback = await fetch("https://niivue.com/demos/images/aal.json");
+            if (!fallback.ok) throw new Error("Label table unavailable");
+            return fallback.json();
+          }),
           fetch(pinsUrl).then((response) => response.ok ? response.json() : { pins: [] }).catch(() => ({ pins: [] })),
         ]);
         if (cancelled) return;
