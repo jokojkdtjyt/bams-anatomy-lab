@@ -267,6 +267,12 @@ export default function Lesson7Experience() {
     if (nextTimer.current !== null) window.clearTimeout(nextTimer.current);
   }, []);
 
+  useEffect(() => {
+    const exitCT = () => setViewerMode("surface");
+    window.addEventListener("bams:ct-exit", exitCT);
+    return () => window.removeEventListener("bams:ct-exit", exitCT);
+  }, []);
+
   const openPractice = (nextMode: Mode, nextLevel: Level = level) => {
     if (nextTimer.current !== null) window.clearTimeout(nextTimer.current);
     setMode(nextMode);
