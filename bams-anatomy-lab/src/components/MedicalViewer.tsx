@@ -25,7 +25,7 @@ type Props = {
   onStatus?: (status: string) => void;
 };
 
-const DEMO_SCAN = "https://niivue.github.io/niivue-demo-images/mni152.nii.gz";
+const DEMO_SCAN = "https://niivue.com/demos/images/mni152.nii.gz";
 const DEMO_MASK = "https://niivue.com/demos/images/aal.nii.gz";
 const WINDOWS: Record<string, [number, number]> = {
   soft: [-160, 240], mediastinum: [-160, 240], lung: [-1000, 400], bone: [-300, 1500], brain: [30, 80],
