@@ -22,7 +22,10 @@ export default function MedicalViewer({ scanFile, viewerRef, windowPreset = "med
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
   const callbacks = useRef({ onSliceChange, onIdentified, onStatus });
+  const viewModeRef = useRef(viewMode);
+  const planeRef = useRef(plane);
   useEffect(() => { callbacks.current = { onSliceChange, onIdentified, onStatus }; }, [onSliceChange, onIdentified, onStatus]);
+  useEffect(() => { viewModeRef.current = viewMode; planeRef.current = plane; }, [viewMode, plane]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -80,13 +83,13 @@ export default function MedicalViewer({ scanFile, viewerRef, windowPreset = "med
     callbacks.current.onStatus?.("Loading " + name + "…");
     void nv.loadVolumes([{ url: scanFile, name, colormap: "gray", cal_min, cal_max }])
       .then(() => {
-        const sliceTypeName = viewMode === "multiplanar" ? "sliceTypeMultiplanar" : ({ axial: "sliceTypeAxial", coronal: "sliceTypeCoronal", sagittal: "sliceTypeSagittal" } as const)[plane];
+        const sliceTypeName = viewModeRef.current === "multiplanar" ? "sliceTypeMultiplanar" : ({ axial: "sliceTypeAxial", coronal: "sliceTypeCoronal", sagittal: "sliceTypeSagittal" } as const)[planeRef.current];
         const sliceType = nv[sliceTypeName];
         if (sliceType !== undefined) nv.setSliceType(sliceType);
         callbacks.current.onStatus?.("Loaded · " + name);
       })
       .catch((e: unknown) => callbacks.current.onStatus?.("Scan load failed · " + (e instanceof Error ? e.message : String(e))));
-  }, [scanFile, ready, viewerRef, viewMode, plane]);
+  }, [scanFile, ready, viewerRef]);
 
   return <canvas ref={canvasRef} className="ct-canvas" aria-label="Interactive medical scan viewer" />;
 }
