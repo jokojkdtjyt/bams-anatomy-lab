@@ -1,20 +1,16 @@
 import { useMemo, useRef, useState, type CSSProperties } from "react";
 import NiiVue from "@niivue/niivue";
 import MedicalViewer from "./MedicalViewer";
+import { SCANS, type ScanId } from "../lib/scansConfig";
 
 type Language = "fr" | "en" | "ar";
-type Region = "abdomen" | "chest" | "brain";
+type Region = ScanId;
 type Plane = "axial" | "coronal" | "sagittal";
 type Drawer = "fiche" | "3d" | "slice" | null;
 type StudyLabel = { label: string; slice: number; x: number; y: number; peakSlice: number; volume: number };
 type StudyStructure = { label: string; peakSlice: number; volume: number; bbox: number[] };
 type StudyLabelsDocument = { format: "bams-study-labels-v1"; source: string; dimensions: [number, number, number]; labels: StudyLabel[]; structures: StudyStructure[] };
 
-const SCANS: Record<Region, { label: string; url: string; window: string }> = {
-  abdomen: { label: "Tronc / Abdomen", url: "https://niivue.github.io/niivue-demo-images/CT_Abdo.nii.gz", window: "soft" },
-  chest: { label: "Thorax / Poumon", url: "https://niivue.github.io/niivue-demo-images/CT_AVM.nii.gz", window: "lung" },
-  brain: { label: "Tête / Cerveau", url: "https://niivue.github.io/niivue-demo-images/mni152.nii.gz", window: "brain" },
-};
 const pill: CSSProperties = {
   border: "1px solid #303030", borderRadius: 999, background: "#101010",
   color: "#d5d5d5", padding: "8px 12px", fontSize: 11, cursor: "pointer",
@@ -25,7 +21,7 @@ const panel: CSSProperties = { background: "#080808", borderLeft: "1px solid #20
 
 export default function CTExplorer() {
   const viewerRef = useRef<NiiVue | null>(null);
-  const [region, setRegion] = useState<Region>("abdomen");
+  const [region, setRegion] = useState<Region>("brain");
   const [workspace, setWorkspace] = useState<"atlas" | "cases">("atlas");
   const [language, setLanguage] = useState<Language>("fr");
   const [plane, setPlane] = useState<Plane>("axial");
@@ -41,6 +37,7 @@ export default function CTExplorer() {
   const [zoom, setZoom] = useState(1);
   const [drawer, setDrawer] = useState<Drawer>(null);
   const [status, setStatus] = useState("Initialisation…");
+  const [hoveredLabel, setHoveredLabel] = useState("");
   const [showTools, setShowTools] = useState(true);
 
   const scan = SCANS[region];
@@ -60,7 +57,7 @@ export default function CTExplorer() {
   };
 
   const changeRegion = (value: Region) => {
-    setRegion(value); setWindowPreset(SCANS[value].window); setSlice(100); setStatus("Chargement du volume…");
+    setRegion(value); setWindowPreset(SCANS[value].window); setSlice(100); setSelected(""); setHoveredLabel(""); setStatus("Chargement du volume…");
   };
   const jumpToSlice = (value: number) => {
     setSlice(value);
@@ -115,7 +112,7 @@ export default function CTExplorer() {
         <span style={{ fontSize:12, fontWeight:600, letterSpacing:".04em", whiteSpace:"nowrap" }}>CT / EXPLORER</span>
         <span style={{ color:"#555", fontSize:11 }}>·</span>
         <select aria-label="Région" value={region} onChange={(e) => changeRegion(e.target.value as Region)} style={{ ...pill, background:"#090909", maxWidth:160 }}>
-          <option value="abdomen">Abdomen</option><option value="chest">Thorax</option><option value="brain">Cerveau</option>
+          <option value="brain">Cerveau · Atlas AAL</option><option value="unite1">Thorax &amp; Abdomen CT (Unité 1)</option>
         </select>
         <div style={{ marginLeft:"auto", display:"flex", gap:5 }}>
           {(["fr","en","ar"] as Language[]).map((item) => <button key={item} style={{ ...pill, padding:"7px 9px", color:language===item?"#fff":"#666", borderColor:language===item?"#555":"#222" }} onClick={() => setLanguage(item)}>{item.toUpperCase()}</button>)}
@@ -125,7 +122,7 @@ export default function CTExplorer() {
       <main className="ct-workspace">
         <section className="ct-scan">
           <div style={{ position:"absolute", inset:0, transform:`scale(${zoom})`, transformOrigin:"center center" }}>
-            <MedicalViewer scanFile={customScan ?? scan.url} viewerRef={viewerRef} windowPreset={windowPreset} viewMode="single" plane={plane} onSliceChange={setSlice} onStatus={setStatus} />
+            <MedicalViewer scanFile={customScan ?? scan.scanUrl} maskUrl={scan.maskUrl} labelsUrl={scan.labelsUrl} pinsUrl={scan.pinsUrl} showMasks={display === "masks"} maskOpacity={0.48} viewerRef={viewerRef} windowPreset={windowPreset} viewMode="single" plane={plane} onSliceChange={setSlice} onIdentified={setHoveredLabel} onStatus={setStatus} />
           </div>
           {display === "pins" && workspace === "atlas" && studyLabels && plane === "axial" && <svg viewBox="0 0 1000 700" preserveAspectRatio="none" style={{ position:"absolute", inset:0, width:"100%", height:"100%", pointerEvents:"none" }} aria-label="Repères issus de la segmentation">
             {slicePins.map((item) => {
@@ -160,7 +157,8 @@ export default function CTExplorer() {
             <span style={{ fontSize:9, color:"#888", whiteSpace:"nowrap" }}>COUPE {slice}</span>
             <input aria-label="Défilement des coupes" type="range" min="0" max="200" value={slice} onChange={e=>jumpToSlice(Number(e.target.value))} style={{ width:105, accentColor:"#ddd" }} />
           </div>}
-          {display==="masks" && <div style={{ position:"absolute", top:52, left:"50%", transform:"translateX(-50%)", zIndex:8, padding:"8px 12px", border:"1px solid #333", borderRadius:9, background:"#080808", color:"#aaa", fontSize:10, whiteSpace:"nowrap" }}>Masques couleur non chargés · les repères utilisent les données importées</div>}
+          {display==="masks" && <div style={{ position:"absolute", top:52, left:"50%", transform:"translateX(-50%)", zIndex:8, padding:"8px 12px", border:"1px solid #333", borderRadius:9, background:"#080808", color:"#aaa", fontSize:10, whiteSpace:"nowrap" }}>Segmentation couleur · opacité 48%</div>}
+          {hoveredLabel && <div style={{ position:"absolute", top:52, left:14, zIndex:8, padding:"8px 12px", border:"1px solid #333", borderRadius:9, background:"#080808", color:"#eee", fontSize:11 }}>Structure sous le curseur : {hoveredLabel.replaceAll("_"," ")}</div>}
           {display==="pins" && !studyLabels && <div style={{ position:"absolute", top:52, left:"50%", transform:"translateX(-50%)", zIndex:8, padding:"8px 12px", border:"1px solid #333", borderRadius:9, background:"#080808", color:"#aaa", fontSize:10 }}>Importez study_labels.json pour afficher les vrais repères</div>}
           {workspace==="cases" && <div style={{ position:"absolute", top:55, left:14, zIndex:8, padding:10, border:"1px solid #333", background:"#090909", color:"#aaa", fontSize:10 }}>Cas pédagogiques · repères illustratifs</div>}
         </section>
@@ -172,7 +170,7 @@ export default function CTExplorer() {
               <h2 style={{ margin:0, fontSize:19, fontWeight:550, color:"#f1f1f1" }}>Structures</h2>
               <button style={{ ...pill, padding:"6px 9px" }} onClick={()=>setWorkspace(v=>v==="atlas"?"cases":"atlas")}>{workspace==="atlas"?"Atlas":"Cas"}</button>
             </div>
-            <p style={{ margin:"7px 0 0", color:"#666", fontSize:11 }}>{studyLabels ? structures.length+" structures · "+slicePins.length+" repères sur cette coupe" : "Aucune segmentation importée"}</p>
+            <p style={{ margin:"7px 0 0", color:"#666", fontSize:11 }}>{studyLabels ? structures.length+" structures · "+slicePins.length+" repères sur cette coupe" : "Atlas volumique · survolez une région pour l’identifier"}</p>
           </div>
           <div style={{ padding:"0 14px 14px" }}>
             <label style={{ display:"block", color:"#aaa", fontSize:10, marginBottom:7 }}>VOLUME CT (NIFTI)</label>
