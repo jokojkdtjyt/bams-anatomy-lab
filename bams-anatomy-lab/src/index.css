@@ -3871,3 +3871,5 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(76,139,208,.
  .ct-black-screen .ct-rad-footer>div{gap:1px}
  .ct-black-screen .ct-rad-footer button{padding:0 6px;font-size:7px}
 }
+
+.ct-mask-unavailable{position:absolute;z-index:4;left:50%;top:58px;transform:translateX(-50%);max-width:calc(100% - 24px);padding:8px 12px;border:1px solid #ffffff1a;border-radius:99px;background:#090b0fdd;color:#aeb9c7;font-size:9px;text-align:center;backdrop-filter:blur(12px);pointer-events:none}
