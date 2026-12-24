@@ -66,7 +66,7 @@ export default function CTExplorer(){
  const chooseCase=(item:Case)=>{setWorkspace("cases");setSelectedCase(item.id);selectScan(item.scan);};
  const revealCase=()=>{setRevealed(true);setActivePin(currentCase.id);const nv=viewerRef.current as any;try{const volume=nv?.volumes?.[0];if(volume&&nv.setCrosshairPos){const mm=volume.vox2mm?.([Math.round(volume.dims?.[1]*currentCase.x)||0,Math.round(volume.dims?.[2]*currentCase.y)||0,currentCase.slice]);if(mm)nv.setCrosshairPos(mm);}}catch{/* Some NIfTI volumes expose no voxel-to-mm helper. */}};
  const selectPin=(pin:Pin)=>{setActivePin(pin.id);const nv=viewerRef.current as any;try{const volume=nv?.volumes?.[0];const mm=volume?.vox2mm?.([Math.round((volume.dims?.[1]||1)*pin.x),Math.round((volume.dims?.[2]||1)*pin.y),pin.slice]);if(mm)nv?.setCrosshairPos?.(mm);}catch{/* Pin remains selectable if the volume lacks voxel geometry metadata. */}};
- const setUploadFile=(file:File|null)=>{setUpload(file);if(file){setScanId("upload");setStatus("Loading uploaded scan…");}};
+ const setUploadFile=(file:File|null)=>{if(file&&file.size>25*1024*1024){setStatus("File too large · choose a volume under 25 MB");return;}setUpload(file);if(file){setScanId("upload");setStatus("Loading uploaded scan…");}};
  const [category,setCategory]=useState("All");
  const [showUpload,setShowUpload]=useState(false);
  const [pinsOn,setPinsOn]=useState(true);
