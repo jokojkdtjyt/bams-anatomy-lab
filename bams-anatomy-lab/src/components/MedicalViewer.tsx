@@ -20,8 +20,6 @@ export default function MedicalViewer({ scanFile, viewerRef, windowPreset = "med
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
   const callbacks = useRef({ onSliceChange, onIdentified, onStatus });
-  const latestScan = useRef<File | string | null>(scanFile);
-  const latestWindow = useRef(windowPreset);
   useEffect(() => { callbacks.current = { onSliceChange, onIdentified, onStatus }; }, [onSliceChange, onIdentified, onStatus]);
 
   useEffect(() => {
