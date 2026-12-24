@@ -37,7 +37,7 @@ export default function MedicalViewer({ scanFile, viewerRef, windowPreset = "med
     viewerRef.current = nv;
     let alive = true;
     void nv.attachToCanvas(canvas)
-      .then(() => { if (alive) { nv.setSliceType(nv.sliceTypeAxial); setReady(true); } })
+      .then(() => { if (alive) { nv.setSliceType(nv.sliceTypeAxial); nv.resizeListener(); setReady(true); } })
       .catch((e: unknown) => callbacks.current.onStatus?.(e instanceof Error ? e.message : "Viewer initialisation failed"));
     const onLocation = (event: Event) => {
       const d = (event as CustomEvent).detail;
@@ -53,7 +53,12 @@ export default function MedicalViewer({ scanFile, viewerRef, windowPreset = "med
       if (found) callbacks.current.onIdentified?.(String(found));
     };
     nv.addEventListener("locationChange", onLocation);
+    const resizeObserver = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => nv.resizeListener()) : null;
+    if (canvas.parentElement) resizeObserver?.observe(canvas.parentElement);
+    window.addEventListener("resize", nv.resizeListener);
     return () => {
+      resizeObserver?.disconnect();
+      window.removeEventListener("resize", nv.resizeListener);
       alive = false;
       nv.removeEventListener("locationChange", onLocation);
       nv.destroy();
