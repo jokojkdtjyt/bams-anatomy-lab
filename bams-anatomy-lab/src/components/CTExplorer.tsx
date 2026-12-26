@@ -169,13 +169,13 @@ export default function CTExplorer() {
             <button style={pill} onClick={()=>setZoom(v=>Math.min(2,v+.1))}>＋</button>
             <button style={pill} onClick={()=>setShowTools(v=>!v)}>{showTools?"Masquer":"Outils"}</button></>}
           </div>
-          {modality !== "xray" && showTools && <div style={{ position:"absolute", top:14, right:14, zIndex:8, display:"flex", alignItems:"center", gap:8, padding:"8px 11px", border:"1px solid #292929", borderRadius:12, background:"#090909eF" }}>
+          {modality === "ct" && showTools && <div style={{ position:"absolute", top:14, right:14, zIndex:8, display:"flex", alignItems:"center", gap:8, padding:"8px 11px", border:"1px solid #292929", borderRadius:12, background:"#090909eF" }}>
             <span style={{ fontSize:9, color:"#888", whiteSpace:"nowrap" }}>COUPE {slice}</span>
             <input aria-label="Défilement des coupes" type="range" min="0" max="200" value={slice} onChange={e=>jumpToSlice(Number(e.target.value))} style={{ width:105, accentColor:"#ddd" }} />
           </div>}
-          {modality !== "xray" && display==="masks" && <div style={{ position:"absolute", top:52, left:"50%", transform:"translateX(-50%)", zIndex:8, padding:"8px 12px", border:"1px solid #333", borderRadius:9, background:"#080808", color:"#aaa", fontSize:10, whiteSpace:"nowrap" }}>Segmentation couleur · opacité 48%</div>}
-          {modality !== "xray" && hoveredLabel && <div style={{ position:"absolute", top:52, left:14, zIndex:8, padding:"8px 12px", border:"1px solid #333", borderRadius:9, background:"#080808", color:"#eee", fontSize:11 }}>Structure sous le curseur : {hoveredLabel.replaceAll("_"," ")}</div>}
-          {modality !== "xray" && display==="pins" && !studyLabels && <div style={{ position:"absolute", top:52, left:"50%", transform:"translateX(-50%)", zIndex:8, padding:"8px 12px", border:"1px solid #333", borderRadius:9, background:"#080808", color:"#aaa", fontSize:10 }}>Importez study_labels.json pour afficher les vrais repères</div>}
+          {modality === "ct" && display==="masks" && <div style={{ position:"absolute", top:52, left:"50%", transform:"translateX(-50%)", zIndex:8, padding:"8px 12px", border:"1px solid #333", borderRadius:9, background:"#080808", color:"#aaa", fontSize:10, whiteSpace:"nowrap" }}>Segmentation couleur · opacité 48%</div>}
+          {modality === "ct" && hoveredLabel && <div style={{ position:"absolute", top:52, left:14, zIndex:8, padding:"8px 12px", border:"1px solid #333", borderRadius:9, background:"#080808", color:"#eee", fontSize:11 }}>Structure sous le curseur : {hoveredLabel.replaceAll("_"," ")}</div>}
+          {modality === "ct" && display==="pins" && !studyLabels && <div style={{ position:"absolute", top:52, left:"50%", transform:"translateX(-50%)", zIndex:8, padding:"8px 12px", border:"1px solid #333", borderRadius:9, background:"#080808", color:"#aaa", fontSize:10 }}>Importez study_labels.json pour afficher les vrais repères</div>}
           {workspace==="cases" && <div style={{ position:"absolute", top:55, left:14, zIndex:8, padding:10, border:"1px solid #333", background:"#090909", color:"#aaa", fontSize:10 }}>Cas pédagogiques · repères illustratifs</div>}
         </section>
 
@@ -189,7 +189,7 @@ export default function CTExplorer() {
             <p style={{ margin:"7px 0 0", color:"#666", fontSize:11 }}>{modality === "xray" ? "Chest radiograph · PA and lateral projections" : modality === "mri" ? "MNI152 T1-weighted brain MRI · AAL atlas overlay" : studyLabels ? structures.length+" structures · "+slicePins.length+" repères sur cette coupe" : "TotalSegmentator CT · organ segmentation overlay"}</p>
           </div>
           <div style={{ padding:"0 14px 14px" }}>
-            {modality !== "xray" && <><label style={{ display:"block", color:"#aaa", fontSize:10, marginBottom:7 }}>{modality === "mri" ? "VOLUME MRI (NIFTI)" : "VOLUME CT (NIFTI)"}</label>
+            {modality === "ct" && <><label style={{ display:"block", color:"#aaa", fontSize:10, marginBottom:7 }}>VOLUME CT (NIFTI)</label>
             <input type="file" accept=".nii,.nii.gz,.gz" onChange={e=>{const file=e.target.files?.[0] ?? null; setCustomScan(file); if(file) setStatus("Chargement du CT · "+file.name);}} style={{ width:"100%", color:"#888", fontSize:10 }} />
             {customScan && <p style={{ color:"#8b9", fontSize:10, margin:"5px 0 12px" }}>✓ {customScan.name}</p>}
             <label style={{ display:"block", color:"#aaa", fontSize:10, margin:"12px 0 7px" }}>DONNÉES DE SEGMENTATION</label>
@@ -198,6 +198,7 @@ export default function CTExplorer() {
             {studyFileName && <p style={{ color:"#8b9", fontSize:10, margin:"7px 0" }}>✓ {studyFileName}</p>}
             {studyError && <p style={{ color:"#f88", fontSize:10, margin:"7px 0" }}>{studyError}</p>}
             {studyLabels && <p style={{ color:"#777", fontSize:9, lineHeight:1.5 }}>Source : {studyLabels.source}<br/>Dimensions : {studyLabels.dimensions.join(" × ")} voxels<br/>Coupe active : {activeSlice}</p>}</>}
+            {modality === "mri" && <div style={{color:"#aaa",fontSize:11,lineHeight:1.7}}>MNI152 T1-weighted brain MRI template · three orthogonal reference slices.<br/><a href="https://github.com/niivue/niivue-demo-images" target="_blank" rel="noreferrer" style={{color:"#9bbce0"}}>Dataset source and license</a></div>}
             {modality === "xray" && <div style={{color:"#aaa",fontSize:11,lineHeight:1.7}}>Reference radiograph<br/><a href="https://commons.wikimedia.org/wiki/File:Normal_posteroanterior_(PA)_chest_radiograph_(X-ray).jpg" target="_blank" rel="noreferrer" style={{color:"#9bbce0"}}>PA image · CC0</a><br/><a href="https://commons.wikimedia.org/wiki/File:Normal_lateral_chest_radiograph_(X-ray).jpg" target="_blank" rel="noreferrer" style={{color:"#9bbce0"}}>Lateral image · CC0</a></div>}
           </div>
           <div>
