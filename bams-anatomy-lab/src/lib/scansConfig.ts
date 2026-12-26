@@ -19,7 +19,7 @@ const AAL_LABELS = "https://niivue.com/demos/images/aal.json";
 
 export const SCANS: Record<ScanId, ScanDataset> = {
   brain: {
-    label: "MNI152 · AAL Atlas",
+    label: "MRI · MNI152 T1 + AAL Atlas",
     scanUrl: DEMO_SCAN,
     maskUrl: DEMO_MASK,
     labelsUrl: AAL_LABELS,
