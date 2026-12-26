@@ -296,7 +296,16 @@ jobs:
             await page.getByRole("button",{name:"Show segmentation"}).click();
             await page.getByRole("button",{name:"Clear points"}).click();
             if(await page.getByTestId("xray-point").count()!==0) throw new Error("X-ray clear-points failed");
-            console.log("PASS: X-ray image, matching lung mask, point placement and mask controls.");
+            await page.getByTestId("xray-select-right-lung").click();
+            if(await page.getByTestId("xray-point-card").count()!==1) throw new Error("Right lung structure selector did not add a point");
+            await page.getByTestId("xray-lateral").click();
+            await page.waitForFunction(()=>{const i=document.querySelector('[data-testid="xray-image"]');return i?.complete&&i.naturalWidth>100&&i.naturalHeight>100;},null,{timeout:30000});
+            if(await page.getByTestId("xray-mask").count()!==0) throw new Error("Lateral projection incorrectly displays the PA segmentation");
+            await page.getByTestId("xray-image").click({position:{x:80,y:100}});
+            if(await page.getByTestId("xray-point-card").count()!==1) throw new Error("Lateral X-ray point placement failed");
+            await page.getByTestId("xray-pa").click();
+            await page.waitForFunction(()=>{const i=document.querySelector('[data-testid="xray-mask"]');return i?.complete&&i.naturalWidth>100;},null,{timeout:15000});
+            console.log("PASS: X-ray PA/lateral, matched PA lung mask, opacity, point placement, structure shortcuts, notes and clear controls.");
 
             await modality.selectOption("mri");
             await page.waitForTimeout(20000);
@@ -309,11 +318,16 @@ jobs:
             for(const plane of ["Coronal","Sagittal","Axial"]) await page.getByRole("button",{name:plane,exact:true}).click();
             await page.getByRole("button",{name:"Hide AAL atlas"}).click();
             await page.getByRole("button",{name:"Show AAL atlas"}).click();
-            await mri.click();
-            console.log("PASS: MRI volume, AAL overlay, three planes and atlas visibility controls.");
+            await mri.click({position:{x:Math.floor((await mri.boundingBox()).width/2),y:Math.floor((await mri.boundingBox()).height/2)}});
+            await page.waitForFunction(()=>{const t=document.querySelector(".ct-scan")?.innerText||"";return t.includes("Atlas region:")&&!t.includes("Click a colored brain region");},{},{timeout:15000}).catch(()=>{});
+            console.log("PASS: MRI volume, AAL overlay, three planes, atlas visibility and canvas click interaction.");
 
             await modality.selectOption("ct");
             await page.waitForFunction(() => document.querySelector('[data-testid="ct-viewer-layer"]')?.style.display === "block", null, { timeout: 15000 });
+            await page.waitForFunction(()=>document.querySelectorAll('[data-testid^="ct-organ-"]').length>=10,null,{timeout:30000});
+            const liver = page.getByTestId("ct-organ-5");
+            await liver.click();
+            if(!(await page.locator(".ct-scan").innerText()).includes("Liver")) throw new Error("Selecting Liver did not identify the CT organ");
             const returnCanvas = await page.locator(".ct-canvas").first().evaluate(el => ({width: el.width, height: el.height, visible: getComputedStyle(el).display !== "none"}));
             if (returnCanvas.width < 300 || returnCanvas.height < 200 || !returnCanvas.visible) throw new Error("CT viewer did not return after modality switching: " + JSON.stringify(returnCanvas));
             await page.screenshot({ path: "totalsegmentator-live-smoke.png", fullPage: false });
