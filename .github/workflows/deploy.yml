@@ -294,6 +294,14 @@ jobs:
             if(await xrayNote.inputValue()!=="Left lung test note") throw new Error("X-ray annotation note did not persist");
             await page.getByRole("button",{name:"Hide segmentation"}).click();
             await page.getByRole("button",{name:"Show segmentation"}).click();
+            const xOpacity=page.getByLabel("X-ray segmentation opacity");
+            await xOpacity.press("End");
+            if(await xOpacity.inputValue()!=="100") throw new Error("X-ray opacity slider did not reach 100%");
+            await xOpacity.press("Home");
+            await page.getByRole("button",{name:"Hide points"}).click();
+            await page.getByRole("button",{name:"Show points"}).click();
+            await page.getByRole("button",{name:"＋",exact:true}).click();
+            await page.getByRole("button",{name:"−",exact:true}).click();
             await page.getByRole("button",{name:"Clear points"}).click();
             if(await page.getByTestId("xray-point").count()!==0) throw new Error("X-ray clear-points failed");
             await page.getByTestId("xray-select-right-lung").click();
@@ -318,6 +326,13 @@ jobs:
             for(const plane of ["Coronal","Sagittal","Axial"]) await page.getByRole("button",{name:plane,exact:true}).click();
             await page.getByRole("button",{name:"Hide AAL atlas"}).click();
             await page.getByRole("button",{name:"Show AAL atlas"}).click();
+            const mriOpacity=page.getByLabel("MRI atlas opacity");
+            await mriOpacity.press("End");
+            if(await mriOpacity.inputValue()!=="100") throw new Error("MRI atlas opacity slider did not reach 100%");
+            await mriOpacity.press("Home");
+            const mriSlice=page.getByLabel("MRI slice position");
+            await mriSlice.press("ArrowRight");
+            await mriSlice.press("ArrowLeft");
             await mri.click({position:{x:Math.floor((await mri.boundingBox()).width/2),y:Math.floor((await mri.boundingBox()).height/2)}});
             await page.waitForFunction(()=>{const t=document.querySelector(".ct-scan")?.innerText||"";return t.includes("Atlas region:")&&!t.includes("Click a colored brain region");},{},{timeout:15000});
             console.log("PASS: MRI volume, AAL overlay, three planes, atlas visibility and canvas click interaction.");
