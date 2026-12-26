@@ -80,8 +80,8 @@ jobs:
           mkdir -p public/scans
           curl --fail --location --connect-timeout 20 --max-time 180 --retry 3 --silent --show-error "https://raw.githubusercontent.com/Neurita/std_brains/master/atlases/aal_SPM12/aal/atlas/AAL.nii.gz" --output public/scans/aal.nii.gz
           curl --fail --location --connect-timeout 20 --max-time 180 --retry 3 --silent --show-error "https://raw.githubusercontent.com/Neurita/std_brains/master/atlases/aal_SPM12/aal/atlas/AAL.xml" --output /tmp/aal.xml
-          curl --fail --location --connect-timeout 20 --max-time 180 --retry 3 --silent --show-error "https://mia4lung.uib.es/staticfiles/assets/img/website_datasets/samples/jsrt/original.png" --output public/scans/jsrt_chest.png
-          curl --fail --location --connect-timeout 20 --max-time 180 --retry 3 --silent --show-error "https://mia4lung.uib.es/staticfiles/assets/img/website_datasets/samples/jsrt/gt.png" --output /tmp/jsrt_lung_mask.png
+          curl --fail --location --connect-timeout 20 --max-time 180 --retry 3 --silent --show-error "https://raw.githubusercontent.com/AshEshghi/Deep-Learning-Implementation-of-U-Net-for-Lung-Segmentation-in-Chest-X-ray-Images/main/results/preds/0_img.png" --output public/scans/jsrt_chest.png
+          curl --fail --location --connect-timeout 20 --max-time 180 --retry 3 --silent --show-error "https://raw.githubusercontent.com/AshEshghi/Deep-Learning-Implementation-of-U-Net-for-Lung-Segmentation-in-Chest-X-ray-Images/main/results/preds/0_gt.png" --output /tmp/jsrt_lung_mask.png
           test -s public/scans/aal.nii.gz
           test -s public/scans/mri_labels.json
           test -s public/scans/jsrt_chest.png
@@ -130,7 +130,7 @@ jobs:
 
           mask = Image.open("/tmp/jsrt_lung_mask.png").convert("L")
           base = Image.open(scans / "jsrt_chest.png").convert("L")
-          if mask.size != base.size or mask.size != (256, 256):
+          if mask.size != base.size or min(mask.size) < 100:
               raise SystemExit(f"FAIL: JSRT image/mask dimensions differ: {base.size}, {mask.size}")
           m = np.asarray(mask) > 127
           yy, xx = np.indices(m.shape)
@@ -272,16 +272,25 @@ jobs:
             await page.waitForFunction(() => {
               const i=document.querySelector('[data-testid="xray-image"]');
               const m=document.querySelector('[data-testid="xray-mask"]');
-              return i?.complete && i.naturalWidth===256 && m?.complete && m.naturalWidth===256;
+              return i?.complete && i.naturalWidth>100 && m?.complete && m.naturalWidth>100;
             }, null, {timeout:30000});
             const xray=page.getByTestId("xray-image");
             const box=await xray.boundingBox();
             if(!box) throw new Error("X-ray image not visible");
-            await page.mouse.click(box.x+box.width*0.25,box.y+box.height*0.5);
+            const sample=await page.getByTestId("xray-mask-sampler").evaluate(canvas=>{
+              const ctx=canvas.getContext("2d",{willReadFrequently:true});
+              const data=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+              const find=(left)=>{for(let y=0;y<canvas.height;y++)for(let x=0;x<canvas.width;x++){const k=(y*canvas.width+x)*4;if(data[k+3]>10 && (left?x<canvas.width/2:x>=canvas.width/2))return {x:x/canvas.width,y:y/canvas.height};}return null;};
+              return {right:find(true),left:find(false)};
+            });
+            if(!sample.right||!sample.left) throw new Error("Matched mask does not contain both lung regions");
+            await page.mouse.click(box.x+box.width*sample.right.x,box.y+box.height*sample.right.y);
             await page.getByText("Point 1 · Right lung").waitFor({timeout:10000});
-            const xrayNote=page.getByRole("textbox",{name:"Note for point 1"});
-            await xrayNote.fill("Right lung test note");
-            if(await xrayNote.inputValue()!=="Right lung test note") throw new Error("X-ray annotation note did not persist");
+            await page.mouse.click(box.x+box.width*sample.left.x,box.y+box.height*sample.left.y);
+            await page.getByText("Point 2 · Left lung").waitFor({timeout:10000});
+            const xrayNote=page.getByRole("textbox",{name:"Note for point 2"});
+            await xrayNote.fill("Left lung test note");
+            if(await xrayNote.inputValue()!=="Left lung test note") throw new Error("X-ray annotation note did not persist");
             await page.getByRole("button",{name:"Hide segmentation"}).click();
             await page.getByRole("button",{name:"Show segmentation"}).click();
             await page.getByRole("button",{name:"Clear points"}).click();
