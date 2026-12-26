@@ -159,8 +159,38 @@ jobs:
             await page.waitForTimeout(300);
             await page.getByRole("button", { name: "Masks", exact: true }).click();
             await page.waitForTimeout(300);
+            console.log("PASS: CT + segmentation; axial/coronal/sagittal and mask toggle passed.");
+
+            const modality = page.getByRole("combobox", { name: "Modality" });
+            await modality.selectOption("xray");
+            const xray = page.getByTestId("xray-image");
+            await page.waitForFunction(() => {
+              const img = document.querySelector('[data-testid="xray-image"]');
+              return img && img.complete && img.naturalWidth > 500;
+            }, null, { timeout: 30000 });
+            let xraySize = await xray.evaluate(img => ({ width: img.naturalWidth, height: img.naturalHeight }));
+            if (xraySize.width < 500 || xraySize.height < 500) throw new Error("PA chest radiograph failed: " + JSON.stringify(xraySize));
+            await page.getByRole("button", { name: "Lateral view", exact: true }).click();
+            await page.waitForFunction(() => {
+              const img = document.querySelector('[data-testid="xray-image"]');
+              return img && img.complete && img.naturalWidth > 500;
+            }, null, { timeout: 30000 });
+            xraySize = await xray.evaluate(img => ({ width: img.naturalWidth, height: img.naturalHeight }));
+            if (xraySize.width < 500 || xraySize.height < 500) throw new Error("Lateral chest radiograph failed: " + JSON.stringify(xraySize));
+            console.log("PASS: X-ray PA and lateral images loaded; lateral=" + JSON.stringify(xraySize));
+
+            await modality.selectOption("mri");
+            await page.waitForFunction(() => document.querySelector(".ct-scan")?.innerText.includes("MRI + AAL atlas loaded"), null, { timeout: 90000 });
+            const mriCanvas = page.locator(".ct-canvas").first();
+            const mriSize = await mriCanvas.evaluate(el => ({ width: el.width, height: el.height }));
+            if (mriSize.width < 300 || mriSize.height < 200) throw new Error("MRI canvas invalid: " + JSON.stringify(mriSize));
+            console.log("PASS: MNI152 T1 MRI + AAL atlas loaded; canvas=" + JSON.stringify(mriSize));
+
+            await modality.selectOption("ct");
+            await page.waitForFunction(() => document.querySelector(".ct-scan")?.innerText.includes("TotalSegmentator CT + organ segmentation loaded"), null, { timeout: 90000 });
             await page.screenshot({ path: "totalsegmentator-live-smoke.png", fullPage: false });
-            console.log("PASS: live CT + segmentation rendered; axial/coronal/sagittal and mask toggle passed; canvas=" + JSON.stringify(size));
+            console.log("PASS: CT -> X-ray (PA/lateral) -> MRI -> CT modality switching completed.");
+
             await browser.close();
           })().catch(error => { console.error(error); process.exit(1); });
           NODE
