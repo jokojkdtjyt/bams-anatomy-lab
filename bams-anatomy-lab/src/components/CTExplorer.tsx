@@ -153,10 +153,10 @@ export default function CTExplorer() {
         <section className="ct-scan">
           <div style={{ position:"absolute", inset:0, transform:`scale(${zoom})`, transformOrigin:"center center" }}>
             <div data-testid="ct-viewer-layer" style={{position:"absolute",inset:0,display:modality==="ct"?"block":"none"}}>
-              <MedicalViewer scanFile={SCANS.unite1.scanUrl} maskUrl={SCANS.unite1.maskUrl} labelsUrl={SCANS.unite1.labelsUrl} pinsUrl={SCANS.unite1.pinsUrl} fallbackScanUrl="" fallbackMaskUrl="" showMasks={display === "masks"} maskOpacity={0.48} viewerRef={viewerRef} windowPreset={modality === "ct" ? windowPreset : "soft"} viewMode="single" plane={plane} onSliceChange={setSlice} onIdentified={setHoveredLabel} onStatus={setStatus} />
+              <MedicalViewer scanFile={SCANS.unite1.scanUrl} maskUrl={SCANS.unite1.maskUrl} labelsUrl={SCANS.unite1.labelsUrl} pinsUrl={SCANS.unite1.pinsUrl} fallbackScanUrl="" fallbackMaskUrl="" showMasks={display === "masks"} maskOpacity={0.48} viewerRef={viewerRef} windowPreset={modality === "ct" ? windowPreset : "soft"} viewMode="single" plane={plane} onSliceChange={setSlice} onIdentified={setHoveredLabel} onStatus={value=>{if(modality==="ct")setStatus(value);}} />
             </div>
             <div data-testid="mri-viewer-layer" style={{position:"absolute",inset:0,display:modality==="mri"?"block":"none"}}>
-              <MedicalViewer scanFile={SCANS.brain.scanUrl} maskUrl={SCANS.brain.maskUrl} labelsUrl={SCANS.brain.labelsUrl} pinsUrl={SCANS.brain.pinsUrl} fallbackScanUrl="" fallbackMaskUrl="" showMasks={mriAtlasVisible} maskOpacity={mriOpacity} maskColormap="aal" viewerRef={mriViewerRef} windowPreset="brain" viewMode="single" plane={plane} onSliceChange={setSlice} onIdentified={setHoveredLabel} onStatus={setStatus} />
+              <MedicalViewer scanFile={SCANS.brain.scanUrl} maskUrl={SCANS.brain.maskUrl} labelsUrl={SCANS.brain.labelsUrl} pinsUrl={SCANS.brain.pinsUrl} fallbackScanUrl="" fallbackMaskUrl="" showMasks={mriAtlasVisible} maskOpacity={mriOpacity} maskColormap="aal" viewerRef={mriViewerRef} windowPreset="brain" viewMode="single" plane={plane} onSliceChange={setSlice} onIdentified={setHoveredLabel} onStatus={value=>{if(modality==="mri")setStatus(value);}} />
             </div>
             {modality === "xray" ? <XrayViewer /> : null}
           </div>
@@ -225,6 +225,11 @@ export default function CTExplorer() {
             {modality === "mri" && <div style={{color:"#aaa",fontSize:11,lineHeight:1.7}}>Interactive MNI152 T1 MRI volume with the AAL atlas. Change plane and slice, toggle the atlas, adjust opacity, then click a colored region to identify it.<br/><a href="https://niivue.github.io/mono/docs/guide/atlases" target="_blank" rel="noreferrer" style={{color:"#9bbce0"}}>Atlas interaction guide</a></div>}
             {modality === "xray" && <div style={{color:"#aaa",fontSize:11,lineHeight:1.7}}>JSRT sample chest radiograph with its matching bilateral lung ground-truth mask. Click anywhere on the image to identify whether it falls inside the right lung, left lung, or outside the segmented fields.</div>}
           </div>
+          {modality === "mri" && <div style={{margin:"0 14px 16px",padding:14,border:"1px solid #292929",borderRadius:11,background:"#0d0d0d"}}>
+            <div style={{fontSize:9,color:"#777",letterSpacing:".12em"}}>AAL ATLAS · CLICK IDENTIFICATION</div>
+            <div style={{fontSize:14,color:"#eee",marginTop:9}}>{hoveredLabel ? hoveredLabel.replaceAll("_"," ") : "Click a colored brain region"}</div>
+            <p style={{fontSize:10,color:"#888",lineHeight:1.6,margin:"7px 0 0"}}>{hoveredLabel ? "Region identified from the voxel label in the AAL segmentation volume." : "The colored overlay is a voxel-level anatomical atlas, not a decorative illustration."}</p>
+          </div>}
           <div>
             {structures.map(item=><button key={item.label} className={"ct-side-button "+(selected===item.label?"active":"")} onClick={()=>{setSelected(item.label); jumpToSlice(Math.round((item.peakSlice/Math.max(1,(studyLabels?.dimensions[2] ?? 1)-1))*200));}}>
               <span style={{ width:6, height:6, borderRadius:"50%", background:selected===item.label?"#eee":"#444", flexShrink:0 }} />
