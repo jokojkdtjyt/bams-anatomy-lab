@@ -218,10 +218,12 @@ export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, f
           loaded = true;
           break;
         } catch (error) {
-          if (attempt.fallback) callbacks.current.onStatus?.("Volume load failed · " + (error instanceof Error ? error.message : String(error)));
+          const reason = error instanceof Error ? error.message : String(error);
+          callbacks.current.onStatus?.((attempt.fallback ? "Fallback load failed · " : "Dataset load failed · ") + reason);
+          console.error("[BAMS CT] NIfTI load failed", { scan: attempt.scan, mask: attempt.mask, error });
         }
       }
-      if (!loaded && !cancelled) callbacks.current.onStatus?.("Could not load scan or fallback dataset.");
+      if (!loaded && !cancelled) callbacks.current.onStatus?.("CT DATA FAILED TO LOAD — check the error above and the dataset host.");
     };
     void load();
     return () => { cancelled = true; };
