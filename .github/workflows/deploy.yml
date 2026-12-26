@@ -40,6 +40,22 @@ jobs:
           cp "$CARDIO" public/models/05_cardiovascular.glb
           echo "Lesson 7 model assets:"
           du -h public/models/*
+      - name: Fetch real MNI152 T1 MRI sample
+        working-directory: bams-anatomy-lab
+        run: |
+          mkdir -p public/scans
+          curl --fail --location --retry 3 --silent --show-error \
+            "https://raw.githubusercontent.com/niivue/niivue-demo-images/main/mni152.nii.gz" \
+            --output public/scans/mni152.nii.gz
+          test -s public/scans/mni152.nii.gz
+          python -m pip install --quiet nibabel
+          python - <<'PY'
+          import nibabel as nib
+          image = nib.load("public/scans/mni152.nii.gz")
+          if len(image.shape) != 3 or min(image.shape) < 100:
+              raise SystemExit(f"FAIL: invalid MNI152 MRI dimensions {image.shape}")
+          print(f"PASS: MNI152 T1 MRI volume {image.shape}; file size={__import__('os').path.getsize('public/scans/mni152.nii.gz')} bytes")
+          PY
       - name: Fetch TotalSegmentator CT and matching organ mask
         working-directory: bams-anatomy-lab
         run: |
