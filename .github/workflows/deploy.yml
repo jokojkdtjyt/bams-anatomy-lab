@@ -40,6 +40,20 @@ jobs:
           cp "$CARDIO" public/models/05_cardiovascular.glb
           echo "Lesson 7 model assets:"
           du -h public/models/*
+      - name: Fetch TotalSegmentator CT and matching organ mask
+        working-directory: bams-anatomy-lab
+        run: |
+          mkdir -p public/scans
+          curl --fail --location --retry 3 --retry-delay 2 --silent --show-error \
+            "https://huggingface.co/datasets/MedOtter/totalsegmentator-organs/resolve/main/s0024/ct.nii.gz" \
+            --output public/scans/totalsegmentator_s0024_ct.nii.gz
+          curl --fail --location --retry 3 --retry-delay 2 --silent --show-error \
+            "https://huggingface.co/datasets/MedOtter/totalsegmentator-organs/resolve/main/s0024/organs_label.nii.gz" \
+            --output public/scans/totalsegmentator_s0024_organs.nii.gz
+          test -s public/scans/totalsegmentator_s0024_ct.nii.gz
+          test -s public/scans/totalsegmentator_s0024_organs.nii.gz
+          echo "TotalSegmentator assets downloaded:"
+          du -h public/scans/*
       - name: Build
         working-directory: bams-anatomy-lab
         run: npm run build
