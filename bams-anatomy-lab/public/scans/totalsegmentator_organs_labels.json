@@ -1,0 +1,170 @@
+{
+  "1": {
+    "name_en": "Spleen",
+    "name_fr": "Rate",
+    "name_ar": "الطحال",
+    "category": "Organ",
+    "color": "#e76f51"
+  },
+  "2": {
+    "name_en": "Right kidney",
+    "name_fr": "Rein droit",
+    "name_ar": "الكلية اليمنى",
+    "category": "Organ",
+    "color": "#2a9d8f"
+  },
+  "3": {
+    "name_en": "Left kidney",
+    "name_fr": "Rein gauche",
+    "name_ar": "الكلية اليسرى",
+    "category": "Organ",
+    "color": "#38bdf8"
+  },
+  "4": {
+    "name_en": "Gallbladder",
+    "name_fr": "Vésicule biliaire",
+    "name_ar": "المرارة",
+    "category": "Organ",
+    "color": "#e9c46a"
+  },
+  "5": {
+    "name_en": "Liver",
+    "name_fr": "Foie",
+    "name_ar": "الكبد",
+    "category": "Organ",
+    "color": "#f4a261"
+  },
+  "6": {
+    "name_en": "Stomach",
+    "name_fr": "Estomac",
+    "name_ar": "المعدة",
+    "category": "Organ",
+    "color": "#c084fc"
+  },
+  "7": {
+    "name_en": "Pancreas",
+    "name_fr": "Pancréas",
+    "name_ar": "البنكرياس",
+    "category": "Organ",
+    "color": "#fb7185"
+  },
+  "8": {
+    "name_en": "Right adrenal gland",
+    "name_fr": "Glande surrénale droite",
+    "name_ar": "الغدة الكظرية اليمنى",
+    "category": "Organ",
+    "color": "#f97316"
+  },
+  "9": {
+    "name_en": "Left adrenal gland",
+    "name_fr": "Glande surrénale gauche",
+    "name_ar": "الغدة الكظرية اليسرى",
+    "category": "Organ",
+    "color": "#facc15"
+  },
+  "10": {
+    "name_en": "Left upper lung lobe",
+    "name_fr": "Lobe supérieur gauche du poumon",
+    "name_ar": "الفص العلوي الأيسر للرئة",
+    "category": "Organ",
+    "color": "#60a5fa"
+  },
+  "11": {
+    "name_en": "Left lower lung lobe",
+    "name_fr": "Lobe inférieur gauche du poumon",
+    "name_ar": "الفص السفلي الأيسر للرئة",
+    "category": "Organ",
+    "color": "#2563eb"
+  },
+  "12": {
+    "name_en": "Right upper lung lobe",
+    "name_fr": "Lobe supérieur droit du poumon",
+    "name_ar": "الفص العلوي الأيمن للرئة",
+    "category": "Organ",
+    "color": "#34d399"
+  },
+  "13": {
+    "name_en": "Right middle lung lobe",
+    "name_fr": "Lobe moyen droit du poumon",
+    "name_ar": "الفص الأوسط الأيمن للرئة",
+    "category": "Organ",
+    "color": "#10b981"
+  },
+  "14": {
+    "name_en": "Right lower lung lobe",
+    "name_fr": "Lobe inférieur droit du poumon",
+    "name_ar": "الفص السفلي الأيمن للرئة",
+    "category": "Organ",
+    "color": "#059669"
+  },
+  "15": {
+    "name_en": "Esophagus",
+    "name_fr": "Œsophage",
+    "name_ar": "المريء",
+    "category": "Organ",
+    "color": "#a78bfa"
+  },
+  "16": {
+    "name_en": "Trachea",
+    "name_fr": "Trachée",
+    "name_ar": "القصبة الهوائية",
+    "category": "Organ",
+    "color": "#22d3ee"
+  },
+  "17": {
+    "name_en": "Thyroid gland",
+    "name_fr": "Glande thyroïde",
+    "name_ar": "الغدة الدرقية",
+    "category": "Organ",
+    "color": "#f472b6"
+  },
+  "18": {
+    "name_en": "Small bowel",
+    "name_fr": "Intestin grêle",
+    "name_ar": "الأمعاء الدقيقة",
+    "category": "Organ",
+    "color": "#fb923c"
+  },
+  "19": {
+    "name_en": "Duodenum",
+    "name_fr": "Duodénum",
+    "name_ar": "الاثنا عشر",
+    "category": "Organ",
+    "color": "#fbbf24"
+  },
+  "20": {
+    "name_en": "Colon",
+    "name_fr": "Côlon",
+    "name_ar": "القولون",
+    "category": "Organ",
+    "color": "#a3e635"
+  },
+  "21": {
+    "name_en": "Urinary bladder",
+    "name_fr": "Vessie",
+    "name_ar": "المثانة البولية",
+    "category": "Organ",
+    "color": "#818cf8"
+  },
+  "22": {
+    "name_en": "Prostate",
+    "name_fr": "Prostate",
+    "name_ar": "البروستاتا",
+    "category": "Organ",
+    "color": "#c084fc"
+  },
+  "23": {
+    "name_en": "Left kidney cyst",
+    "name_fr": "Kyste rénal gauche",
+    "name_ar": "كيسة الكلية اليسرى",
+    "category": "Finding",
+    "color": "#f87171"
+  },
+  "24": {
+    "name_en": "Right kidney cyst",
+    "name_fr": "Kyste rénal droit",
+    "name_ar": "كيسة الكلية اليمنى",
+    "category": "Finding",
+    "color": "#ef4444"
+  }
+}
