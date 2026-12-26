@@ -25,8 +25,8 @@ export const SCANS: Record<ScanId, ScanDataset> = {
     labelsUrl: AAL_LABELS,
     pinsUrl: `${BASE}scans/pins.json`,
     window: "brain",
-    fallbackScanUrl: "",
-    fallbackMaskUrl: "",
+    fallbackScanUrl: DEMO_SCAN,
+    fallbackMaskUrl: DEMO_MASK_FALLBACK,
   },
   unite1: {
     label: "Thorax & Abdomen CT (Unité 1)",
@@ -35,7 +35,7 @@ export const SCANS: Record<ScanId, ScanDataset> = {
     labelsUrl: "",
     pinsUrl: `${BASE}scans/unite1_pins.json`,
     window: "soft",
-    fallbackScanUrl: DEMO_SCAN,
-    fallbackMaskUrl: DEMO_MASK_FALLBACK,
+    fallbackScanUrl: "",
+    fallbackMaskUrl: "",
   },
 };
