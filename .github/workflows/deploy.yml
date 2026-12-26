@@ -115,13 +115,17 @@ jobs:
               rgb[0].append(round(r*255)); rgb[1].append(round(g*255)); rgb[2].append(round(b*255))
           cmap = {"I":label_ids,"labels":labels,"R":rgb[0],"G":rgb[1],"B":rgb[2]}
           (scans / "mri_labels.json").write_text(json.dumps(cmap))
-          mni_corners = nib.affines.apply_affine(mri.affine, np.array([[0,0,0],[mri.shape[0]-1,mri.shape[1]-1,mri.shape[2]-1]]))
-          aal_corners = nib.affines.apply_affine(aal.affine, np.array([[0,0,0],[aal.shape[0]-1,aal.shape[1]-1,aal.shape[2]-1]]))
+          from itertools import product
+          mni_idx=np.array(list(product(*[(0,n-1) for n in mri.shape])))
+          aal_idx=np.array(list(product(*[(0,n-1) for n in aal.shape])))
+          mni_corners=nib.affines.apply_affine(mri.affine,mni_idx)
+          aal_corners=nib.affines.apply_affine(aal.affine,aal_idx)
           mni_lo,mni_hi=np.min(mni_corners,axis=0),np.max(mni_corners,axis=0)
           aal_lo,aal_hi=np.min(aal_corners,axis=0),np.max(aal_corners,axis=0)
           overlap=np.maximum(0,np.minimum(mni_hi,aal_hi)-np.maximum(mni_lo,aal_lo))
-          if np.prod(overlap) / max(np.prod(aal_hi-aal_lo),1) < 0.75:
-              raise SystemExit("FAIL: AAL atlas does not overlap the MNI152 template in MNI space")
+          overlap_ratio=np.prod(overlap)/max(np.prod(aal_hi-aal_lo),1)
+          if overlap_ratio < 0.75:
+              raise SystemExit(f"FAIL: AAL/MNI physical overlap={overlap_ratio:.3f}; MRI bounds={mni_lo,mni_hi}; AAL bounds={aal_lo,aal_hi}")
           print(f"PASS: interactive MRI + AAL atlas: MRI={mri.shape}, atlas={aal.shape}, named regions={len(entries)}")
 
           mask = Image.open("/tmp/jsrt_lung_mask.png").convert("L")
