@@ -210,6 +210,7 @@ export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, f
                 x: point.x / point.count,
                 y: point.y / point.count,
                 z: point.z / point.count,
+                voxelCount: point.count,
                 coordinateSpace: "voxel" as const,
               })),
             };
@@ -218,7 +219,8 @@ export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, f
             labelId: pin.labelId,
             name: pin.name || labelsRef.current[pin.labelId]?.name_en || labelsRef.current[pin.labelId]?.name_fr || `Structure ${pin.labelId}`,
             x: pin.x, y: pin.y, z: pin.z,
-            voxelCount: 0,
+            slice: Math.round((pin.z / Math.max(1, Number((nv.volumes?.[0]?.dims || [])[3] || 200) - 1)) * 200),
+            voxelCount: pin.voxelCount || 0,
             coordinateSpace: "voxel" as const,
           })).filter(item => Boolean(labelsRef.current[item.labelId])));
           nv.sliceType = SLICE_TYPE.AXIAL;
