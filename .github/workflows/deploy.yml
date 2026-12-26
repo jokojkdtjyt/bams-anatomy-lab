@@ -301,7 +301,7 @@ jobs:
             await page.getByTestId("xray-lateral").click();
             await page.waitForFunction(()=>{const i=document.querySelector('[data-testid="xray-image"]');return i?.complete&&i.naturalWidth>100&&i.naturalHeight>100;},null,{timeout:30000});
             if(await page.getByTestId("xray-mask").count()!==0) throw new Error("Lateral projection incorrectly displays the PA segmentation");
-            await page.getByTestId("xray-image").click({position:{x:80,y:100}});
+            await page.getByTestId("xray-image-stage").click({position:{x:80,y:100}});
             if(await page.getByTestId("xray-point-card").count()!==1) throw new Error("Lateral X-ray point placement failed");
             await page.getByTestId("xray-pa").click();
             await page.waitForFunction(()=>{const i=document.querySelector('[data-testid="xray-mask"]');return i?.complete&&i.naturalWidth>100;},null,{timeout:15000});
@@ -319,7 +319,7 @@ jobs:
             await page.getByRole("button",{name:"Hide AAL atlas"}).click();
             await page.getByRole("button",{name:"Show AAL atlas"}).click();
             await mri.click({position:{x:Math.floor((await mri.boundingBox()).width/2),y:Math.floor((await mri.boundingBox()).height/2)}});
-            await page.waitForFunction(()=>{const t=document.querySelector(".ct-scan")?.innerText||"";return t.includes("Atlas region:")&&!t.includes("Click a colored brain region");},{},{timeout:15000}).catch(()=>{});
+            await page.waitForFunction(()=>{const t=document.querySelector(".ct-scan")?.innerText||"";return t.includes("Atlas region:")&&!t.includes("Click a colored brain region");},{},{timeout:15000});
             console.log("PASS: MRI volume, AAL overlay, three planes, atlas visibility and canvas click interaction.");
 
             await modality.selectOption("ct");
