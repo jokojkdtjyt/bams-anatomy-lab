@@ -240,7 +240,8 @@ jobs:
             page.on("pageerror", error => console.error("BROWSER PAGE ERROR:", error.message));
             page.on("console", msg => { if (msg.type() === "error") console.error("BROWSER CONSOLE:", msg.text()); });
             page.on("requestfailed", req => console.error("REQUEST FAILED:", req.url(), req.failure()?.errorText));
-            page.on("response", res => { if (res.status() >= 400) console.error("HTTP ERROR:", res.status(), res.url()); if (res.url().includes(".nii.gz")) console.log("NIFTI RESPONSE:", res.status(), res.url()); if (res.url().includes("mni152_")) console.log("MRI IMAGE RESPONSE:", res.status(), res.headers()["content-type"], res.headers()["content-length"], res.url()); });
+            const httpErrors = [];
+            page.on("response", res => { if (res.status() >= 400) { httpErrors.push({status:res.status(),url:res.url()}); console.error("HTTP ERROR:", res.status(), res.url()); } if (res.url().includes(".nii.gz")) console.log("NIFTI RESPONSE:", res.status(), res.url()); if (res.url().includes("mni152_")) console.log("MRI IMAGE RESPONSE:", res.status(), res.headers()["content-type"], res.headers()["content-length"], res.url()); });
             await page.goto("https://jokojkdtjyt.github.io/bams-anatomy-lab/", { waitUntil: "domcontentloaded", timeout: 60000 });
             await page.getByRole("button", { name: /CT Explorer/ }).click();
             await page.waitForTimeout(20000);
@@ -376,6 +377,7 @@ jobs:
             if (returnCanvas.width < 300 || returnCanvas.height < 200 || !returnCanvas.visible) throw new Error("CT viewer did not return after modality switching: " + JSON.stringify(returnCanvas));
             await page.screenshot({ path: "totalsegmentator-live-smoke.png", fullPage: false });
             console.log("PASS: CT -> X-ray (PA/lateral) -> MRI (3 planes) -> CT switching completed; CT canvas=" + JSON.stringify(returnCanvas));
+            if (httpErrors.length) throw new Error("Imaging app returned HTTP errors: " + JSON.stringify(httpErrors));
 
             await browser.close();
           })().catch(error => { console.error(error); process.exit(1); });
