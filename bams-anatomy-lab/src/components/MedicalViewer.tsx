@@ -237,13 +237,13 @@ export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, f
     };
     void load();
     return () => { cancelled = true; };
-  }, [scanFile, maskUrl, labelsUrl, pinsUrl, fallbackScanUrl, fallbackMaskUrl, windowPreset, viewerRef, attached]);
+  }, [scanFile, maskUrl, labelsUrl, pinsUrl, fallbackScanUrl, fallbackMaskUrl, windowPreset, maskColormap, viewerRef, attached]);
 
   useEffect(() => {
     const nv = viewerRef.current as any;
     if (!nv || !ready) return;
-    if (nv.volumes?.[1]) void nv.setVolume?.(1, { opacity: showMasks ? maskOpacity : 0.0, colormap: "actc", isNearestInterpolation: true });
-  }, [showMasks, maskOpacity, ready, viewerRef]);
+    if (nv.volumes?.[1]) void nv.setVolume?.(1, { opacity: showMasks ? maskOpacity : 0.0, colormap: maskColormap || "actc", isNearestInterpolation: true });
+  }, [showMasks, maskOpacity, maskColormap, ready, viewerRef]);
 
   useEffect(() => {
     const nv = viewerRef.current as any;
