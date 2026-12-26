@@ -249,41 +249,35 @@ jobs:
 
             const modality = page.getByRole("combobox", { name: "Modality" });
             await modality.selectOption("xray");
-            const xray = page.getByTestId("xray-image");
             await page.waitForFunction(() => {
-              const img = document.querySelector('[data-testid="xray-image"]');
-              return img && img.complete && img.naturalWidth > 500;
-            }, null, { timeout: 30000 });
-            let xraySize = await xray.evaluate(img => ({ width: img.naturalWidth, height: img.naturalHeight }));
-            if (xraySize.width < 500 || xraySize.height < 500) throw new Error("PA chest radiograph failed: " + JSON.stringify(xraySize));
-            await page.getByRole("button", { name: "Lateral view", exact: true }).click();
-            await page.waitForFunction(() => {
-              const img = document.querySelector('[data-testid="xray-image"]');
-              return img && img.complete && img.naturalWidth > 500;
-            }, null, { timeout: 30000 });
-            xraySize = await xray.evaluate(img => ({ width: img.naturalWidth, height: img.naturalHeight }));
-            if (xraySize.width < 500 || xraySize.height < 500) throw new Error("Lateral chest radiograph failed: " + JSON.stringify(xraySize));
-            console.log("PASS: X-ray PA and lateral images loaded; lateral=" + JSON.stringify(xraySize));
+              const i=document.querySelector('[data-testid="xray-image"]');
+              const m=document.querySelector('[data-testid="xray-mask"]');
+              return i?.complete && i.naturalWidth===256 && m?.complete && m.naturalWidth===256;
+            }, null, {timeout:30000});
+            const xray=page.getByTestId("xray-image");
+            const box=await xray.boundingBox();
+            if(!box) throw new Error("X-ray image not visible");
+            await page.mouse.click(box.x+box.width*0.25,box.y+box.height*0.5);
+            await page.getByText(/Point 1/).waitFor({timeout:10000});
+            await page.getByRole("button",{name:"Hide segmentation"}).click();
+            await page.getByRole("button",{name:"Show segmentation"}).click();
+            await page.getByRole("button",{name:"Clear points"}).click();
+            if(await page.getByTestId("xray-point").count()!==0) throw new Error("X-ray clear-points failed");
+            console.log("PASS: X-ray image, matching lung mask, point placement and mask controls.");
 
             await modality.selectOption("mri");
-            const mriImage = page.getByTestId("mri-image");
-            await page.waitForTimeout(3000);
-            console.log("MRI IMAGE DEBUG:", JSON.stringify(await mriImage.evaluate(img => ({src: img.src, complete: img.complete, width: img.naturalWidth, height: img.naturalHeight}))));
-            await page.screenshot({ path: "mri-live-debug.png", fullPage: false });
             await page.waitForFunction(() => {
-              const img = document.querySelector('[data-testid="mri-image"]');
-              return img && img.complete && img.naturalWidth > 150 && img.naturalHeight > 150;
-            }, null, { timeout: 30000 });
-            for (const plane of ["Coronal", "Sagittal", "Axial"]) {
-              await page.getByRole("button", { name: plane, exact: true }).click();
-              await page.waitForFunction(() => {
-                const img = document.querySelector('[data-testid="mri-image"]');
-                return img && img.complete && img.naturalWidth > 150 && img.naturalHeight > 150;
-              }, null, { timeout: 15000 });
-            }
-            const mriSize = await mriImage.evaluate(img => ({ width: img.naturalWidth, height: img.naturalHeight }));
-            if (mriSize.width < 150 || mriSize.height < 150) throw new Error("MRI image invalid: " + JSON.stringify(mriSize));
-            console.log("PASS: MNI152 T1 MRI axial/coronal/sagittal slices loaded and switched; image=" + JSON.stringify(mriSize));
+              const l=document.querySelector('[data-testid="mri-viewer-layer"]');
+              const c=l?.querySelector("canvas.ct-canvas");
+              return l && getComputedStyle(l).display!=="none" && c && c.width>300 && c.height>200;
+            },null,{timeout:90000});
+            await page.waitForFunction(()=>document.querySelector(".ct-scan")?.innerText.includes("MRI + AAL atlas loaded"),null,{timeout:90000});
+            const mri=page.locator('[data-testid="mri-viewer-layer"] canvas.ct-canvas');
+            for(const plane of ["Coronal","Sagittal","Axial"]) await page.getByRole("button",{name:plane,exact:true}).click();
+            await page.getByRole("button",{name:"Hide AAL atlas"}).click();
+            await page.getByRole("button",{name:"Show AAL atlas"}).click();
+            await mri.click();
+            console.log("PASS: MRI volume, AAL overlay, three planes and atlas visibility controls.");
 
             await modality.selectOption("ct");
             await page.waitForFunction(() => document.querySelector('[data-testid="ct-viewer-layer"]')?.style.display === "block", null, { timeout: 15000 });
