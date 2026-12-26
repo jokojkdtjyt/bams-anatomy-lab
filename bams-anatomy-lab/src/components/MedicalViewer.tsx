@@ -85,7 +85,7 @@ export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, f
     const onImageLoaded = () => {
       if (!alive) return;
       nv.setSliceType(nv.sliceTypeAxial);
-      nv.resizeListener();
+      nv.drawScene?.();
       setReady(true);
     };
     nv.addEventListener("imageLoaded", onImageLoaded);
@@ -93,7 +93,7 @@ export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, f
     void nv.attachToCanvas(canvas).then(() => {
       if (!alive) return;
       nv.setSliceType(nv.sliceTypeAxial);
-      nv.resizeListener();
+      nv.drawScene?.();
       setAttached(true);
     }).catch((e: unknown) => callbacks.current.onStatus?.(e instanceof Error ? e.message : "Viewer initialisation failed"));
 
@@ -120,15 +120,9 @@ export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, f
     };
     nv.addEventListener("locationChange", onLocation);
 
-    const resizeObserver = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => nv.resizeListener()) : null;
-    if (canvas.parentElement) resizeObserver?.observe(canvas.parentElement);
-    const onResize = () => nv.resizeListener();
-    window.addEventListener("resize", onResize);
 
     return () => {
       alive = false;
-      resizeObserver?.disconnect();
-      window.removeEventListener("resize", onResize);
       nv.removeEventListener("locationChange", onLocation);
       nv.removeEventListener("imageLoaded", onImageLoaded);
       nv.destroy();
@@ -217,7 +211,7 @@ export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, f
             };
           }
           nv.setSliceType(nv.sliceTypeAxial);
-          nv.resizeListener();
+          nv.drawScene?.();
           const volume = nv.volumes?.[0];
           const dims = volume?.dims || [];
           const zCount = Number(dims[3] ?? dims[2] ?? 200);
