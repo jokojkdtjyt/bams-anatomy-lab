@@ -55,6 +55,24 @@ jobs:
           if len(image.shape) != 3 or min(image.shape) < 100:
               raise SystemExit(f"FAIL: invalid MNI152 MRI dimensions {image.shape}")
           print(f"PASS: MNI152 T1 MRI volume {image.shape}; file size={__import__('os').path.getsize('public/scans/mni152.nii.gz')} bytes")
+          data = image.get_fdata()
+          import numpy as np
+          from PIL import Image
+          from pathlib import Path
+          lo, hi = np.percentile(data[data > 0], [1, 99])
+          out = Path("public/scans")
+          planes = {
+              "axial": np.rot90(data[:, :, data.shape[2] // 2]),
+              "coronal": np.rot90(data[:, data.shape[1] // 2, :]),
+              "sagittal": np.rot90(data[data.shape[0] // 2, :, :]),
+          }
+          for name, plane in planes.items():
+              normalized = np.clip((plane - lo) / max(hi - lo, 1e-6), 0, 1)
+              pixels = (normalized * 255).astype("uint8")
+              Image.fromarray(pixels, mode="L").save(out / f"mni152_{name}.png", optimize=True)
+              if (out / f"mni152_{name}.png").stat().st_size <= 1000:
+                  raise SystemExit(f"FAIL: generated MRI {name} slice is empty")
+              print(f"PASS: generated {name} MRI slice {plane.shape}")
           PY
       - name: Fetch TotalSegmentator CT and matching organ mask
         working-directory: bams-anatomy-lab
@@ -196,11 +214,21 @@ jobs:
             console.log("PASS: X-ray PA and lateral images loaded; lateral=" + JSON.stringify(xraySize));
 
             await modality.selectOption("mri");
-            await page.waitForFunction(() => document.querySelector(".ct-scan")?.innerText.includes("MRI volume loaded · MNI152 T1"), null, { timeout: 90000 });
-            const mriCanvas = page.locator(".ct-canvas").first();
-            const mriSize = await mriCanvas.evaluate(el => ({ width: el.width, height: el.height }));
-            if (mriSize.width < 300 || mriSize.height < 200) throw new Error("MRI canvas invalid: " + JSON.stringify(mriSize));
-            console.log("PASS: MNI152 T1 MRI volume loaded · MNI152 T1; canvas=" + JSON.stringify(mriSize));
+            const mriImage = page.getByTestId("mri-image");
+            await page.waitForFunction(() => {
+              const img = document.querySelector('[data-testid="mri-image"]');
+              return img && img.complete && img.naturalWidth > 300 && img.naturalHeight > 200;
+            }, null, { timeout: 30000 });
+            for (const plane of ["Coronal", "Sagittal", "Axial"]) {
+              await page.getByRole("button", { name: plane, exact: true }).click();
+              await page.waitForFunction(() => {
+                const img = document.querySelector('[data-testid="mri-image"]');
+                return img && img.complete && img.naturalWidth > 300 && img.naturalHeight > 200;
+              }, null, { timeout: 15000 });
+            }
+            const mriSize = await mriImage.evaluate(img => ({ width: img.naturalWidth, height: img.naturalHeight }));
+            if (mriSize.width < 300 || mriSize.height < 200) throw new Error("MRI image invalid: " + JSON.stringify(mriSize));
+            console.log("PASS: MNI152 T1 MRI axial/coronal/sagittal slices loaded and switched; image=" + JSON.stringify(mriSize));
 
             await modality.selectOption("ct");
             await page.waitForFunction(() => document.querySelector(".ct-scan")?.innerText.includes("CT + TotalSegmentator organ segmentation loaded"), null, { timeout: 90000 });
