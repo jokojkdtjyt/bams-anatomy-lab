@@ -139,18 +139,18 @@ jobs:
             await page.getByRole("button", { name: /CT Explorer/ }).click();
             await page.waitForTimeout(20000);
             await page.screenshot({ path: "totalsegmentator-live-smoke.png", fullPage: false });
-            const body = await page.locator("body").innerText();
-            console.log("VIEWER STATUS TEXT:", body.slice(0, 5000));
-            const canvas = page.locator("canvas").first();
+            const scanText = await page.locator(".ct-scan").textContent();
+            console.log("CT SCAN STATUS:", scanText);
+            const canvas = page.locator(".ct-canvas").first();
             const size = await canvas.evaluate(el => ({ width: el.width, height: el.height })).catch(() => ({ width: 0, height: 0 }));
             console.log("CANVAS:", JSON.stringify(size));
-            if (!body.includes("TotalSegmentator CT + organ segmentation loaded")) {
-              throw new Error("CT + segmentation success state not reached; visible status: " + body.slice(0, 1200));
+            if (!scanText?.includes("TotalSegmentator CT + organ segmentation loaded")) {
+              throw new Error("CT + segmentation success state not reached; CT pane text: " + scanText);
             }
             if (size.width < 300 || size.height < 200) {
               throw new Error("Niivue canvas has invalid dimensions: " + JSON.stringify(size));
             }
-            if (body.includes("No image loaded")) throw new Error("Viewer still reports No image loaded");
+            if (scanText.includes("No image loaded")) throw new Error("Viewer still reports No image loaded");
             console.log("PASS: live page loaded CT + organ segmentation; canvas=" + JSON.stringify(size));
             await browser.close();
           })().catch(error => { console.error(error); process.exit(1); });
