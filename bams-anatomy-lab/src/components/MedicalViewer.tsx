@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import type { MutableRefObject } from "react";
 import NiiVue, { SLICE_TYPE } from "@niivue/niivue";
 
-type Pin = { labelId: number; name?: string; x: number; y: number; z: number; coordinateSpace?: "voxel" | "mm" };
+type Pin = { labelId: number; name?: string; x: number; y: number; z: number; voxelCount?: number; coordinateSpace?: "voxel" | "mm" };
 type PinDocument = { format?: string; coordinateSpace?: "voxel" | "mm"; pins: Pin[] };
 type LabelInfo = { name_fr: string; name_en: string; name_ar: string; category: string; color: string };
 type LabelMap = Record<number, LabelInfo>;
-type DetectedStructure = { labelId: number; name: string; x: number; y: number; z: number; voxelCount: number; coordinateSpace: "voxel" };
+type DetectedStructure = { labelId: number; name: string; x: number; y: number; z: number; slice: number; voxelCount: number; coordinateSpace: "voxel" };
 
 type Props = {
   scanFile: File | string | null;
