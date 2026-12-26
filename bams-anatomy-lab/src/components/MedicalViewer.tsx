@@ -220,7 +220,7 @@ export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, f
           if (mm) nv.crosshairPos = mm;
           callbacks.current.onSliceChange?.(100);
           if (overlayLoaded) callbacks.current.onStatus?.(attempt.fallback ? "Fallback dataset loaded" : name.toLowerCase().includes("mni152") ? "MRI + AAL atlas loaded" : "CT + TotalSegmentator organ segmentation loaded");
-          else if (!attempt.mask) callbacks.current.onStatus?.("CT volume loaded · no segmentation attached");
+          else if (!attempt.mask) callbacks.current.onStatus?.(name.toLowerCase().includes("mni152") ? "MRI volume loaded · MNI152 T1" : "CT volume loaded · no segmentation attached");
           else callbacks.current.onStatus?.("CT volume loaded · segmentation unavailable");
           setReady(true);
           loaded = true;
