@@ -37,6 +37,7 @@ export default function CTExplorer() {
   const [selected, setSelected] = useState("");
   const [studyLabels, setStudyLabels] = useState<StudyLabelsDocument | null>(null);
   const [ctStructures, setCtStructures] = useState<CTStructure[]>([]);
+  const [mriStructures, setMriStructures] = useState<CTStructure[]>([]);
   const [studyError, setStudyError] = useState("");
   const [studyFileName, setStudyFileName] = useState("");
   const [customScan, setCustomScan] = useState<File | null>(null);
@@ -101,6 +102,16 @@ export default function CTExplorer() {
     const mm = volume.vox2mm(voxel);
     if (mm) nv.crosshairPos = mm;
   };
+  const jumpToStructure = (item: CTStructure, target: { current: NiiVue | null }) => {
+    setPlane("axial");
+    setSlice(item.slice);
+    const nv = target.current as any;
+    const volume = nv?.volumes?.[0];
+    if (!volume?.vox2mm) return;
+    nv.sliceType = SLICE_TYPE.AXIAL;
+    const mm = volume.vox2mm([Math.round(item.x), Math.round(item.y), Math.round(item.z)]);
+    if (mm) { nv.crosshairPos = mm; nv.drawScene?.(); }
+  };
   const changeWindow = (value: string) => {
     setWindowPreset(value);
     const nv = viewerRef.current as any;
@@ -147,7 +158,7 @@ export default function CTExplorer() {
               <MedicalViewer scanFile={SCANS.unite1.scanUrl} maskUrl={SCANS.unite1.maskUrl} labelsUrl={SCANS.unite1.labelsUrl} pinsUrl={SCANS.unite1.pinsUrl} fallbackScanUrl="" fallbackMaskUrl="" showMasks={display !== "clean"} maskOpacity={0.48} viewerRef={viewerRef} windowPreset={modality === "ct" ? windowPreset : "soft"} viewMode="single" plane={plane} onSliceChange={setSlice} onIdentified={setHoveredLabel} onStructuresReady={setCtStructures} onStatus={value=>{if(modality==="ct")setStatus(value);}} />
             </div>
             {modality === "mri" && <div data-testid="mri-viewer-layer" style={{position:"absolute",inset:0}}>
-              <MedicalViewer scanFile={SCANS.brain.scanUrl} maskUrl={SCANS.brain.maskUrl} labelsUrl={SCANS.brain.labelsUrl} pinsUrl={SCANS.brain.pinsUrl} fallbackScanUrl="" fallbackMaskUrl="" showMasks={mriAtlasVisible} maskOpacity={mriOpacity} maskColormap="aal" viewerRef={mriViewerRef} windowPreset="brain" viewMode="single" plane={plane} onSliceChange={setSlice} onIdentified={setHoveredLabel} onStatus={setStatus} />
+              <MedicalViewer scanFile={SCANS.brain.scanUrl} maskUrl={SCANS.brain.maskUrl} labelsUrl={SCANS.brain.labelsUrl} pinsUrl={SCANS.brain.pinsUrl} fallbackScanUrl="" fallbackMaskUrl="" showMasks={mriAtlasVisible} maskOpacity={mriOpacity} maskColormap="aal" viewerRef={mriViewerRef} windowPreset="brain" viewMode="single" plane={plane} onSliceChange={setSlice} onIdentified={setHoveredLabel} onStructuresReady={setMriStructures} onStatus={setStatus} />
             </div>}
             {modality === "xray" ? <XrayViewer /> : null}
           </div>
@@ -213,7 +224,16 @@ export default function CTExplorer() {
             {studyFileName && <p style={{ color:"#8b9", fontSize:10, margin:"7px 0" }}>✓ {studyFileName}</p>}
             {studyError && <p style={{ color:"#f88", fontSize:10, margin:"7px 0" }}>{studyError}</p>}
             {studyLabels && <p style={{ color:"#777", fontSize:9, lineHeight:1.5 }}>Source : {studyLabels.source}<br/>Dimensions : {studyLabels.dimensions.join(" × ")} voxels<br/>Coupe active : {activeSlice}</p>}</>}
-            {modality === "mri" && <div style={{color:"#aaa",fontSize:11,lineHeight:1.7}}>Interactive MNI152 T1 MRI volume with the AAL atlas. Change plane and slice, toggle the atlas, adjust opacity, then click a colored region to identify it.<br/><a href="https://niivue.github.io/mono/docs/guide/atlases" target="_blank" rel="noreferrer" style={{color:"#9bbce0"}}>Atlas interaction guide</a></div>}
+            {modality === "mri" && <div style={{color:"#aaa",fontSize:11,lineHeight:1.7}}>Interactive MNI152 T1 MRI volume with the AAL atlas. Click a region in the scan or select a named region below. Change plane and slice, toggle the atlas and adjust opacity.<br/><a href="https://niivue.github.io/mono/docs/guide/atlases" target="_blank" rel="noreferrer" style={{color:"#9bbce0"}}>Atlas interaction guide</a></div>}
+            {modality === "mri" && <div data-testid="mri-structure-list" style={{padding:"14px 0 8px"}}>
+              <div style={{fontSize:9,color:"#777",letterSpacing:".12em",padding:"4px 0 8px"}}>AAL ANATOMICAL REGIONS · {mriStructures.length}</div>
+              {mriStructures.map(item=><button key={item.labelId} data-testid={"mri-region-"+item.labelId} className={"ct-side-button "+(selected===item.name?"active":"")} onClick={()=>{setSelected(item.name);setHoveredLabel(item.name);setMriAtlasVisible(true);jumpToStructure(item,mriViewerRef);}}>
+                <span style={{width:7,height:7,borderRadius:"50%",background:"#a98bd8",flexShrink:0}}/>
+                <span style={{flex:1}}>{item.name}</span>
+                <span style={{color:"#666",fontSize:9}}>{item.voxelCount.toLocaleString()} vox</span>
+              </button>)}
+              {!mriStructures.length && <p style={{fontSize:10,color:"#777"}}>Loading atlas region coordinates…</p>}
+            </div>}
             {modality === "xray" && <div style={{color:"#aaa",fontSize:11,lineHeight:1.7}}>Chest X-ray sample with its paired ground-truth lung mask. Click the image to identify right lung, left lung, or outside the segmented fields; add notes to each point. <a href="https://github.com/AshEshghi/Deep-Learning-Implementation-of-U-Net-for-Lung-Segmentation-in-Chest-X-ray-Images" target="_blank" rel="noreferrer" style={{color:"#9bbce0"}}>Sample data source</a></div>}
           </div>
           {modality === "mri" && <div style={{margin:"0 14px 16px",padding:14,border:"1px solid #292929",borderRadius:11,background:"#0d0d0d"}}>
@@ -224,7 +244,7 @@ export default function CTExplorer() {
           {modality === "ct" && <div style={{padding:"0 14px 14px"}}>
             <div style={{fontSize:9,color:"#777",letterSpacing:".12em",padding:"8px 0"}}>SEGMENTED ORGANS · {ctStructures.length}</div>
             {quiz && <div data-testid="ct-quiz-feedback" style={{fontSize:11,color:quizAnswer==="Liver"?"#9dce9d":"#aaa",padding:"7px 0"}}>{quizAnswer ? (quizAnswer==="Liver"?"Correct — liver identified.":"Not quite — try again.") : "Quiz active · find the liver."}</div>}
-            {ctStructures.map(item=><button key={item.labelId} data-testid={"ct-organ-"+item.labelId} className={"ct-side-button "+(selected===item.name?"active":"")} onClick={()=>{setSelected(item.name);jumpToSlice(item.slice);setHoveredLabel(item.name);if(quiz)setQuizAnswer(item.name);}}>
+            {ctStructures.map(item=><button key={item.labelId} data-testid={"ct-organ-"+item.labelId} className={"ct-side-button "+(selected===item.name?"active":"")} onClick={()=>{setSelected(item.name);setDisplay("masks");jumpToStructure(item,viewerRef);setHoveredLabel(item.name);if(quiz)setQuizAnswer(item.name);}}>
               <span style={{width:7,height:7,borderRadius:"50%",background:"#8fc6d8",flexShrink:0}}/>
               <span style={{flex:1}}>{item.name}</span>
               <span style={{color:"#666",fontSize:9}}>{item.voxelCount.toLocaleString()} vox</span>
