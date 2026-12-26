@@ -280,9 +280,10 @@ jobs:
             const sample=await page.getByTestId("xray-mask-sampler").evaluate(canvas=>{
               const ctx=canvas.getContext("2d",{willReadFrequently:true});
               const data=ctx.getImageData(0,0,canvas.width,canvas.height).data;
-              const find=(left)=>{for(let y=0;y<canvas.height;y++)for(let x=0;x<canvas.width;x++){const k=(y*canvas.width+x)*4;if(data[k+3]>10 && (left?x<canvas.width/2:x>=canvas.width/2))return {x:x/canvas.width,y:y/canvas.height};}return null;};
+              const find=(left)=>{let sx=0,sy=0,n=0;for(let y=0;y<canvas.height;y++)for(let x=0;x<canvas.width;x++){const k=(y*canvas.width+x)*4;if(data[k+3]>10 && (left?x<canvas.width/2:x>=canvas.width/2)){sx+=x;sy+=y;n++;}}return n?{x:sx/n/canvas.width,y:sy/n/canvas.height,count:n}:null;};
               return {right:find(true),left:find(false)};
             });
+            console.log("X-RAY MASK CENTROIDS:",JSON.stringify(sample));
             if(!sample.right||!sample.left) throw new Error("Matched mask does not contain both lung regions");
             await page.mouse.click(box.x+box.width*sample.right.x,box.y+box.height*sample.right.y);
             await page.getByText("Point 1 · Right lung").waitFor({timeout:10000});
