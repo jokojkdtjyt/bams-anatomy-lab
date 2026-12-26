@@ -132,23 +132,25 @@ jobs:
             const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
             const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
             page.on("pageerror", error => console.error("BROWSER PAGE ERROR:", error.message));
+            page.on("console", msg => { if (msg.type() === "error") console.error("BROWSER CONSOLE:", msg.text()); });
+            page.on("requestfailed", req => console.error("REQUEST FAILED:", req.url(), req.failure()?.errorText));
+            page.on("response", res => { if (res.url().includes(".nii.gz")) console.log("NIFTI RESPONSE:", res.status(), res.url()); });
             await page.goto("https://jokojkdtjyt.github.io/bams-anatomy-lab/", { waitUntil: "domcontentloaded", timeout: 60000 });
             await page.getByRole("button", { name: /CT Explorer/ }).click();
-            await page.waitForFunction(
-              () => document.body.innerText.includes("TotalSegmentator CT + organ segmentation loaded"),
-              null,
-              { timeout: 120000 }
-            );
+            await page.waitForTimeout(20000);
+            await page.screenshot({ path: "totalsegmentator-live-smoke.png", fullPage: false });
+            const body = await page.locator("body").innerText();
+            console.log("VIEWER STATUS TEXT:", body.slice(0, 5000));
             const canvas = page.locator("canvas").first();
-            await canvas.waitFor({ state: "visible", timeout: 30000 });
-            const size = await canvas.evaluate(el => ({ width: el.width, height: el.height }));
+            const size = await canvas.evaluate(el => ({ width: el.width, height: el.height })).catch(() => ({ width: 0, height: 0 }));
+            console.log("CANVAS:", JSON.stringify(size));
+            if (!body.includes("TotalSegmentator CT + organ segmentation loaded")) {
+              throw new Error("CT + segmentation success state not reached; visible status: " + body.slice(0, 1200));
+            }
             if (size.width < 300 || size.height < 200) {
               throw new Error("Niivue canvas has invalid dimensions: " + JSON.stringify(size));
             }
-            if ((await page.locator("body").innerText()).includes("No image loaded")) {
-              throw new Error("Viewer still reports No image loaded");
-            }
-            await page.screenshot({ path: "totalsegmentator-live-smoke.png", fullPage: false });
+            if (body.includes("No image loaded")) throw new Error("Viewer still reports No image loaded");
             console.log("PASS: live page loaded CT + organ segmentation; canvas=" + JSON.stringify(size));
             await browser.close();
           })().catch(error => { console.error(error); process.exit(1); });
