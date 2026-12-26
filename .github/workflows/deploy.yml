@@ -123,8 +123,8 @@ jobs:
           mni_lo,mni_hi=np.min(mni_corners,axis=0),np.max(mni_corners,axis=0)
           aal_lo,aal_hi=np.min(aal_corners,axis=0),np.max(aal_corners,axis=0)
           overlap=np.maximum(0,np.minimum(mni_hi,aal_hi)-np.maximum(mni_lo,aal_lo))
-          overlap_ratio=np.prod(overlap)/max(np.prod(aal_hi-aal_lo),1)
-          if overlap_ratio < 0.75:
+          overlap_ratio=np.prod(overlap)/max(np.prod(mni_hi-mni_lo),1)
+          if overlap_ratio < 0.95:
               raise SystemExit(f"FAIL: AAL/MNI physical overlap={overlap_ratio:.3f}; MRI bounds={mni_lo,mni_hi}; AAL bounds={aal_lo,aal_hi}")
           print(f"PASS: interactive MRI + AAL atlas: MRI={mri.shape}, atlas={aal.shape}, named regions={len(entries)}")
 
