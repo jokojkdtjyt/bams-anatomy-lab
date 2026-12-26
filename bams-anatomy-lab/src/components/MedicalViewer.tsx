@@ -149,9 +149,7 @@ export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, f
         const [labelsResponse, pinsResponse] = await Promise.all([
           fetch(labelsUrl).then(async (response) => {
             if (response.ok) return response.json();
-            const fallback = await fetch("https://niivue.com/demos/images/aal.json");
-            if (!fallback.ok) throw new Error("Label table unavailable");
-            return fallback.json();
+            return { labels: [] };
           }),
           fetch(pinsUrl).then((response) => response.ok ? response.json() : { pins: [] }).catch(() => ({ pins: [] })),
         ]);
@@ -165,15 +163,16 @@ export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, f
       }
 
       const primaryScan = scanFile || DEMO_SCAN;
-      const primaryMask = maskUrl || DEMO_MASK;
-      const attempts = [{ scan: primaryScan, mask: primaryMask, fallback: false }, { scan: fallbackScanUrl, mask: fallbackMaskUrl, fallback: true }];
+      const attempts = [{ scan: primaryScan, mask: maskUrl, fallback: false }];
+      if (fallbackScanUrl && fallbackMaskUrl) attempts.push({ scan: fallbackScanUrl, mask: fallbackMaskUrl, fallback: true });
       let loaded = false;
       for (const attempt of attempts) {
         try {
-          await nv.loadVolumes([
+          const volumes: any[] = [
             { url: attempt.scan, name: attempt.fallback ? "MNI152 fallback" : name, colormap: "gray", opacity: 1.0, calMin: cal_min, calMax: cal_max },
-            { url: attempt.mask, name: "AAL / organ segmentation", colormap: "actc", opacity: showMasks ? maskOpacity : 0.0, isNearestInterpolation: true },
-          ]);
+          ];
+          if (attempt.mask) volumes.push({ url: attempt.mask, name: "Anatomical segmentation", colormap: "actc", opacity: showMasks ? maskOpacity : 0.0, isNearestInterpolation: true });
+          await nv.loadVolumes(volumes);
           if (cancelled) return;
           // If pins.json has no coordinates yet, derive one voxel-space centroid per
           // integer label from the loaded mask. Explicit pins.json entries take priority.
@@ -214,7 +213,7 @@ export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, f
           const mm = volume?.vox2mm?.(center);
           if (mm) nv.setCrosshairPos?.(mm);
           callbacks.current.onSliceChange?.(100);
-          callbacks.current.onStatus?.(attempt.fallback ? "Local pair unavailable · public MNI/AAL fallback loaded" : "Scan + colored segmentation loaded");
+          callbacks.current.onStatus?.(attempt.fallback ? "Fallback dataset loaded" : (attempt.mask ? "CT + segmentation loaded" : "Real CT volume loaded · no matching segmentation attached"));
           setReady(true);
           loaded = true;
           break;
@@ -231,7 +230,7 @@ export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, f
   useEffect(() => {
     const nv = viewerRef.current as any;
     if (!nv || !ready) return;
-    void nv.setVolume?.(1, { opacity: showMasks ? maskOpacity : 0.0, colormap: "actc", isNearestInterpolation: true });
+    if (nv.volumes?.[1]) void nv.setVolume?.(1, { opacity: showMasks ? maskOpacity : 0.0, colormap: "actc", isNearestInterpolation: true });
   }, [showMasks, maskOpacity, ready, viewerRef]);
 
   useEffect(() => {
