@@ -144,7 +144,7 @@ jobs:
             const canvas = page.locator(".ct-canvas").first();
             const size = await canvas.evaluate(el => ({ width: el.width, height: el.height })).catch(() => ({ width: 0, height: 0 }));
             console.log("CANVAS:", JSON.stringify(size));
-            if (!scanText?.includes("TotalSegmentator CT + organ segmentation loaded")) {
+            if (!scanText?.includes("CT + TotalSegmentator organ segmentation loaded")) {
               throw new Error("CT + segmentation success state not reached; CT pane text: " + scanText);
             }
             if (size.width < 300 || size.height < 200) {
@@ -187,7 +187,7 @@ jobs:
             console.log("PASS: MNI152 T1 MRI + AAL atlas loaded; canvas=" + JSON.stringify(mriSize));
 
             await modality.selectOption("ct");
-            await page.waitForFunction(() => document.querySelector(".ct-scan")?.innerText.includes("TotalSegmentator CT + organ segmentation loaded"), null, { timeout: 90000 });
+            await page.waitForFunction(() => document.querySelector(".ct-scan")?.innerText.includes("CT + TotalSegmentator organ segmentation loaded"), null, { timeout: 90000 });
             await page.screenshot({ path: "totalsegmentator-live-smoke.png", fullPage: false });
             console.log("PASS: CT -> X-ray (PA/lateral) -> MRI -> CT modality switching completed.");
 
