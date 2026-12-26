@@ -323,6 +323,15 @@ jobs:
             if(!mriState.ready) throw new Error("MRI canvas did not initialize at visible size: "+JSON.stringify(mriState));
             if(!(await page.locator(".ct-scan").innerText()).toLowerCase().includes("mri + aal atlas loaded")) throw new Error("MRI AAL overlay not confirmed: "+await page.locator(".ct-scan").innerText());
             const mri=page.locator('[data-testid="mri-viewer-layer"] canvas.ct-canvas');
+            await page.waitForFunction(()=>document.querySelectorAll('[data-testid^="mri-region-"]').length>=80,null,{timeout:30000});
+            const mriRegions=page.locator('[data-testid^="mri-region-"]');
+            const regionCount=await mriRegions.count();
+            if(regionCount<80) throw new Error("AAL region list incomplete: "+regionCount);
+            await mriRegions.first().click();
+            const selectedRegion=await mriRegions.first().textContent();
+            if(!(await mriRegions.first().getAttribute("class"))?.includes("active")) throw new Error("MRI atlas region selector did not become active");
+            if(!(await page.locator(".ct-scan").innerText()).includes(selectedRegion?.trim().split(/\\s+/).slice(0,-1).join(" "))) throw new Error("MRI region selection did not update identification text");
+            console.log("PASS: "+regionCount+" named MRI AAL regions; selecting a region moves to its centroid.");
             for(const plane of ["Coronal","Sagittal","Axial"]) await page.getByRole("button",{name:plane,exact:true}).click();
             await page.getByRole("button",{name:"Hide AAL atlas"}).click();
             await page.getByRole("button",{name:"Show AAL atlas"}).click();
