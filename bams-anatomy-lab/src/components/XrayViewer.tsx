@@ -46,8 +46,8 @@ export default function XrayViewer() {
     if(!ctx) return;
     const px=Math.min(canvas.width-1,Math.floor(x*canvas.width));
     const py=Math.min(canvas.height-1,Math.floor(y*canvas.height));
-    const maskPixel=ctx.getImageData(px,py,1,1).data[0];
-    const structure=maskPixel>127?(x<0.5?"Right lung":"Left lung"):"Outside segmented lung fields";
+    const maskAlpha=ctx.getImageData(px,py,1,1).data[3];
+    const structure=maskAlpha>10?(x<0.5?"Right lung":"Left lung"):"Outside segmented lung fields";
     const id=Date.now()+Math.floor(Math.random()*1000);
     setPoints(items=>[...items,{id,x,y,structure,note:""}]);
     setActive(id);
