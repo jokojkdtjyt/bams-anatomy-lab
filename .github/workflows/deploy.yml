@@ -235,8 +235,10 @@ jobs:
 
             await modality.selectOption("ct");
             await page.waitForFunction(() => document.querySelector(".ct-scan")?.innerText.includes("CT + TotalSegmentator organ segmentation loaded"), null, { timeout: 90000 });
+            const returnCanvas = await page.locator(".ct-canvas").first().evaluate(el => ({width: el.width, height: el.height}));
+            if (returnCanvas.width < 300 || returnCanvas.height < 200) throw new Error("CT viewer did not remain available after modality switching: " + JSON.stringify(returnCanvas));
             await page.screenshot({ path: "totalsegmentator-live-smoke.png", fullPage: false });
-            console.log("PASS: CT -> X-ray (PA/lateral) -> MRI -> CT modality switching completed.");
+            console.log("PASS: CT -> X-ray (PA/lateral) -> MRI (3 planes) -> CT switching completed; CT canvas=" + JSON.stringify(returnCanvas));
 
             await browser.close();
           })().catch(error => { console.error(error); process.exit(1); });
