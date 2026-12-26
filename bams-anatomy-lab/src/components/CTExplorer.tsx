@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type CSSProperties } from "react";
-import NiiVue from "@niivue/niivue";
+import NiiVue, { SLICE_TYPE } from "@niivue/niivue";
 import MedicalViewer from "./MedicalViewer";
 import { SCANS, type ScanId } from "../lib/scansConfig";
 import HybridRadiologyViewer from "./HybridRadiologyViewer";
@@ -71,13 +71,12 @@ export default function CTExplorer() {
     const zCount = Number(dims[3] ?? dims[2] ?? 200);
     const z = Math.round((Math.max(1, zCount) - 1) * (value / 200));
     const mm = volume.vox2mm([Math.round((dims[1] || 1) / 2), Math.round((dims[2] || 1) / 2), z]);
-    if (mm) nv.setCrosshairPos?.(mm);
+    if (mm) nv.crosshairPos = mm;
   };
   const changePlane = (value: Plane) => {
     setPlane(value);
     const nv = viewerRef.current as any;
-    const key = value === "axial" ? "sliceTypeAxial" : value === "coronal" ? "sliceTypeCoronal" : "sliceTypeSagittal";
-    if (nv && nv[key] !== undefined) nv.setSliceType(nv[key]);
+    if (nv) nv.sliceType = value === "axial" ? SLICE_TYPE.AXIAL : value === "coronal" ? SLICE_TYPE.CORONAL : SLICE_TYPE.SAGITTAL;
   };
   const changeWindow = (value: string) => {
     setWindowPreset(value);
