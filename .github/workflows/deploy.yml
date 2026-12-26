@@ -74,6 +74,58 @@ jobs:
                   raise SystemExit(f"FAIL: generated MRI {name} slice is empty")
               print(f"PASS: generated {name} MRI slice {plane.shape}")
           PY
+      - name: Fetch interactive MRI atlas and matched chest X-ray segmentation
+        working-directory: bams-anatomy-lab
+        run: |
+          mkdir -p public/scans
+          curl --fail --location --retry 3 --silent --show-error "https://niivue.com/demos/images/aal.nii.gz" --output public/scans/aal.nii.gz
+          curl --fail --location --retry 3 --silent --show-error "https://niivue.com/demos/images/aal.json" --output public/scans/mri_labels.json
+          curl --fail --location --retry 3 --silent --show-error "https://mia4lung.uib.es/staticfiles/assets/img/website_datasets/samples/jsrt/original.png" --output public/scans/jsrt_chest.png
+          curl --fail --location --retry 3 --silent --show-error "https://mia4lung.uib.es/staticfiles/assets/img/website_datasets/samples/jsrt/gt.png" --output /tmp/jsrt_lung_mask.png
+          test -s public/scans/aal.nii.gz
+          test -s public/scans/mri_labels.json
+          test -s public/scans/jsrt_chest.png
+          test -s /tmp/jsrt_lung_mask.png
+          python -m pip install --quiet nibabel pillow numpy
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          import nibabel as nib
+          import numpy as np
+          from PIL import Image
+
+          scans = Path("public/scans")
+          mri = nib.load(str(scans / "mni152.nii.gz"))
+          aal = nib.load(str(scans / "aal.nii.gz"))
+          if len(mri.shape) != 3 or len(aal.shape) != 3 or tuple(mri.shape) != tuple(aal.shape):
+              raise SystemExit(f"FAIL: MRI/AAL dimensions mismatch: {mri.shape} vs {aal.shape}")
+          if not np.allclose(mri.affine, aal.affine, atol=1e-3):
+              raise SystemExit("FAIL: MRI and AAL atlas are not spatially aligned")
+          atlas = np.asarray(aal.dataobj)
+          ids = sorted(int(x) for x in np.unique(atlas) if x > 0)
+          labels = json.loads((scans / "mri_labels.json").read_text())
+          if len(ids) < 80 or not isinstance(labels.get("labels"), list) or len(labels["labels"]) < 80:
+              raise SystemExit(f"FAIL: AAL atlas labels/regions incomplete: {len(ids)} ids, {len(labels.get('labels', []))} names")
+          print(f"PASS: interactive MRI + AAL atlas: {mri.shape}, {len(ids)} regions")
+
+          mask = Image.open("/tmp/jsrt_lung_mask.png").convert("L")
+          base = Image.open(scans / "jsrt_chest.png").convert("L")
+          if mask.size != base.size or mask.size != (256, 256):
+              raise SystemExit(f"FAIL: JSRT image/mask dimensions differ: {base.size}, {mask.size}")
+          m = np.asarray(mask) > 127
+          yy, xx = np.indices(m.shape)
+          rgba = np.zeros((m.shape[0], m.shape[1], 4), dtype=np.uint8)
+          right = m & (xx < m.shape[1] // 2)
+          left = m & (xx >= m.shape[1] // 2)
+          rgba[right] = [55, 205, 220, 155]
+          rgba[left] = [238, 166, 76, 155]
+          out = scans / "jsrt_lung_overlay.png"
+          Image.fromarray(rgba, "RGBA").save(out, optimize=True)
+          if right.sum() < 1000 or left.sum() < 1000:
+              raise SystemExit(f"FAIL: JSRT lung segmentation empty: right={right.sum()}, left={left.sum()}")
+          print(f"PASS: matched JSRT PA chest X-ray + bilateral lung masks: right={right.sum()} px, left={left.sum()} px")
+          PY
+          cp /tmp/jsrt_lung_mask.png public/scans/jsrt_lung_mask_source.png
       - name: Fetch TotalSegmentator CT and matching organ mask
         working-directory: bams-anatomy-lab
         run: |
