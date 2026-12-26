@@ -3,14 +3,14 @@ import NiiVue, { SLICE_TYPE } from "@niivue/niivue";
 import MedicalViewer from "./MedicalViewer";
 import { SCANS, type ScanId } from "../lib/scansConfig";
 import HybridRadiologyViewer from "./HybridRadiologyViewer";
+import XrayViewer from "./XrayViewer";
 import { MOCK_CHEST_CT } from "./mockChestCT";
 
 type Language = "fr" | "en" | "ar";
 type Region = ScanId;
 type Plane = "axial" | "coronal" | "sagittal";
 type Modality = "ct" | "mri" | "xray";
-const XRAY_IMAGES = { pa: "https://upload.wikimedia.org/wikipedia/commons/a/a1/Normal_posteroanterior_%28PA%29_chest_radiograph_%28X-ray%29.jpg", lateral: "https://upload.wikimedia.org/wikipedia/commons/8/8f/Normal_lateral_chest_radiograph_%28X-ray%29.jpg" };
-const MRI_IMAGES = { axial: `${import.meta.env.BASE_URL}scans/mni152_axial.png`, coronal: `${import.meta.env.BASE_URL}scans/mni152_coronal.png`, sagittal: `${import.meta.env.BASE_URL}scans/mni152_sagittal.png` };
+
 type Drawer = "fiche" | "3d" | "slice" | null;
 type StudyLabel = { label: string; slice: number; x: number; y: number; peakSlice: number; volume: number };
 type StudyStructure = { label: string; peakSlice: number; volume: number; bbox: number[] };
@@ -26,11 +26,11 @@ const panel: CSSProperties = { background: "#080808", borderLeft: "1px solid #20
 
 export default function CTExplorer() {
   const viewerRef = useRef<NiiVue | null>(null);
+  const mriViewerRef = useRef<NiiVue | null>(null);
   const [region, setRegion] = useState<Region>("unite1");
   const [modality, setModality] = useState<Modality>("ct");
-  const [xrayProjection, setXrayProjection] = useState<"pa" | "lateral">("pa");
-  const [xrayLoaded, setXrayLoaded] = useState(false);
-  const [mriLoaded, setMriLoaded] = useState(false);
+  const [mriAtlasVisible, setMriAtlasVisible] = useState(true);
+  const [mriOpacity, setMriOpacity] = useState(0.48);
   const [workspace, setWorkspace] = useState<"atlas" | "cases">("atlas");
   const [language, setLanguage] = useState<Language>("fr");
   const [plane, setPlane] = useState<Plane>("axial");
@@ -67,10 +67,10 @@ export default function CTExplorer() {
   };
 
   const changeModality = (value: Modality) => {
-    setModality(value); setXrayLoaded(false); setMriLoaded(false);
+    setModality(value);
     if (value === "ct") { changeRegion("unite1"); setStatus("CT + TotalSegmentator organ segmentation loaded"); }
-    if (value === "mri") { changeRegion("brain"); setStatus("MRI template slices ready"); }
-    if (value === "xray") setStatus("Chest radiograph ready");
+    if (value === "mri") { changeRegion("brain"); setStatus("MRI + AAL atlas loading…"); }
+    if (value === "xray") setStatus("JSRT chest X-ray + bilateral lung segmentation");
   };
   const changeRegion = (value: Region) => {
     setRegion(value); setWindowPreset(SCANS[value].window); setSlice(100); setSelected(""); setHoveredLabel(""); setStatus("Chargement du volume…");
@@ -90,6 +90,19 @@ export default function CTExplorer() {
     setPlane(value);
     const nv = viewerRef.current as any;
     if (nv) nv.sliceType = value === "axial" ? SLICE_TYPE.AXIAL : value === "coronal" ? SLICE_TYPE.CORONAL : SLICE_TYPE.SAGITTAL;
+  };
+  const jumpMriSlice = (value: number) => {
+    setSlice(value);
+    const nv = mriViewerRef.current as any;
+    const volume = nv?.volumes?.[0];
+    if (!volume?.vox2mm) return;
+    const dims = volume.dims || [];
+    const axis = plane === "axial" ? 3 : plane === "coronal" ? 2 : 1;
+    const count = Number(dims[axis] || 1);
+    const voxel = [Math.round((dims[1] || 1)/2), Math.round((dims[2] || 1)/2), Math.round((dims[3] || 1)/2)];
+    voxel[axis-1] = Math.round((count-1) * value / 200);
+    const mm = volume.vox2mm(voxel);
+    if (mm) nv.crosshairPos = mm;
   };
   const changeWindow = (value: string) => {
     setWindowPreset(value);
@@ -142,7 +155,10 @@ export default function CTExplorer() {
             <div data-testid="ct-viewer-layer" style={{position:"absolute",inset:0,display:modality==="ct"?"block":"none"}}>
               <MedicalViewer scanFile={SCANS.unite1.scanUrl} maskUrl={SCANS.unite1.maskUrl} labelsUrl={SCANS.unite1.labelsUrl} pinsUrl={SCANS.unite1.pinsUrl} fallbackScanUrl="" fallbackMaskUrl="" showMasks={display === "masks"} maskOpacity={0.48} viewerRef={viewerRef} windowPreset={modality === "ct" ? windowPreset : "soft"} viewMode="single" plane={plane} onSliceChange={setSlice} onIdentified={setHoveredLabel} onStatus={setStatus} />
             </div>
-            {modality === "mri" ? <div data-testid="mri-viewer" style={{position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"center",background:"#050505",padding:"54px 20px 90px"}}><img data-testid="mri-image" src={MRI_IMAGES[plane]} alt={`MNI152 T1 brain MRI ${plane} slice`} onLoad={()=>setMriLoaded(true)} onError={()=>setMriLoaded(false)} style={{maxWidth:"100%",maxHeight:"100%",width:"auto",height:"auto",objectFit:"contain"}} /></div> : modality === "xray" ? <div data-testid="xray-viewer" style={{position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"center",background:"#050505",padding:"54px 20px 90px"}}><img data-testid="xray-image" src={XRAY_IMAGES[xrayProjection]} alt={`Normal chest radiograph ${xrayProjection === "pa" ? "posteroanterior" : "lateral"} view`} onLoad={()=>setXrayLoaded(true)} onError={()=>setXrayLoaded(false)} style={{maxWidth:"100%",maxHeight:"100%",width:"auto",height:"auto",objectFit:"contain",filter:"grayscale(1)"}} /></div> : null}
+            <div data-testid="mri-viewer-layer" style={{position:"absolute",inset:0,display:modality==="mri"?"block":"none"}}>
+              <MedicalViewer scanFile={SCANS.brain.scanUrl} maskUrl={SCANS.brain.maskUrl} labelsUrl={SCANS.brain.labelsUrl} pinsUrl={SCANS.brain.pinsUrl} fallbackScanUrl="" fallbackMaskUrl="" showMasks={mriAtlasVisible} maskOpacity={mriOpacity} maskColormap="aal" viewerRef={mriViewerRef} windowPreset="brain" viewMode="single" plane={plane} onSliceChange={setSlice} onIdentified={setHoveredLabel} onStatus={setStatus} />
+            </div>
+            {modality === "xray" ? <XrayViewer /> : null}
           </div>
           {display === "pins" && workspace === "atlas" && studyLabels && plane === "axial" && <svg viewBox="0 0 1000 700" preserveAspectRatio="none" style={{ position:"absolute", inset:0, width:"100%", height:"100%", pointerEvents:"none" }} aria-label="Repères issus de la segmentation">
             {slicePins.map((item) => {
@@ -156,9 +172,9 @@ export default function CTExplorer() {
             })}
           </svg>}
           <div style={{ position:"absolute", top:14, left:16, zIndex:5, color:"#999", fontSize:10, letterSpacing:".08em", textTransform:"uppercase", pointerEvents:"none" }}>
-            {modality === "xray" ? "Chest X-ray · Normal reference study" : modality === "mri" ? "MRI · MNI152 T1 brain template" : scan.label} <span style={{ marginLeft:8, color:"#555" }}>· {modality === "xray" ? (xrayLoaded ? "Radiograph loaded" : "Loading radiograph…") : modality === "mri" ? (mriLoaded ? "MRI slices loaded" : "Loading MRI slices…") : status}</span>
+            {modality === "xray" ? "Chest X-ray · JSRT reference + lung masks" : modality === "mri" ? "MRI · MNI152 T1 + AAL atlas" : scan.label} <span style={{ marginLeft:8, color:"#555" }}>· {status}</span>
           </div>
-          <div className="ct-toolbar" style={{ zIndex:10 }}>{modality === "xray" ? <><button style={{...pill,background:xrayProjection==="pa"?"#292929":"#101010",color:xrayProjection==="pa"?"#fff":"#888"}} onClick={()=>{setXrayLoaded(false);setXrayProjection("pa");}}>PA view</button><button style={{...pill,background:xrayProjection==="lateral"?"#292929":"#101010",color:xrayProjection==="lateral"?"#fff":"#888"}} onClick={()=>{setXrayLoaded(false);setXrayProjection("lateral");}}>Lateral view</button></> : modality === "mri" ? <>{(["axial","coronal","sagittal"] as Plane[]).map(item=><button key={item} style={{...pill,background:plane===item?"#292929":"#101010",color:plane===item?"#fff":"#888"}} onClick={()=>{setMriLoaded(false);setPlane(item);}}>{item[0].toUpperCase()+item.slice(1)}</button>)}</> : <>
+          <div className="ct-toolbar" style={{ zIndex:10 }}>{modality === "xray" ? null : modality === "mri" ? <>{(["axial","coronal","sagittal"] as Plane[]).map(item=><button key={item} style={{...pill,background:plane===item?"#292929":"#101010",color:plane===item?"#fff":"#888"}} onClick={()=>{setPlane(item);}}>{item[0].toUpperCase()+item.slice(1)}</button>)}<button style={{...pill,background:mriAtlasVisible?"#292929":"#101010"}} onClick={()=>setMriAtlasVisible(v=>!v)}>{mriAtlasVisible?"Hide AAL atlas":"Show AAL atlas"}</button><input aria-label="MRI atlas opacity" type="range" min="0" max="100" value={Math.round(mriOpacity*100)} onChange={e=>setMriOpacity(Number(e.target.value)/100)} style={{width:75}}/></> : <>
             <button style={{ ...pill, background:display==="pins"?"#292929":"#101010", color:display==="pins"?"#fff":"#888" }} onClick={() => setDisplay("pins")}>Repères</button>
             <button style={{ ...pill, background:display==="clean"?"#292929":"#101010", color:display==="clean"?"#fff":"#888" }} onClick={() => setDisplay("clean")}>Clean</button>
             <button style={{ ...pill, background:display==="masks"?"#292929":"#101010", color:display==="masks"?"#fff":"#888" }} onClick={() => setDisplay("masks")}>Masks</button>
@@ -173,6 +189,10 @@ export default function CTExplorer() {
             <button style={pill} onClick={()=>setZoom(v=>Math.min(2,v+.1))}>＋</button>
             <button style={pill} onClick={()=>setShowTools(v=>!v)}>{showTools?"Masquer":"Outils"}</button></>}
           </div>
+          {modality === "mri" && <div style={{position:"absolute",top:14,right:14,zIndex:8,display:"flex",alignItems:"center",gap:8,padding:"8px 11px",border:"1px solid #292929",borderRadius:12,background:"#090909ef"}}>
+            <span style={{fontSize:9,color:"#888"}}>SLICE {slice}</span><input aria-label="MRI slice position" type="range" min="0" max="200" value={slice} onChange={e=>jumpMriSlice(Number(e.target.value))} style={{width:120,accentColor:"#ddd"}}/>
+          </div>}
+          {modality === "mri" && hoveredLabel && <div style={{position:"absolute",top:52,left:14,zIndex:8,padding:"8px 12px",border:"1px solid #333",borderRadius:9,background:"#080808",color:"#eee",fontSize:11}}>Atlas region: {hoveredLabel.replaceAll("_"," ")}</div>}
           {modality === "ct" && showTools && <div style={{ position:"absolute", top:14, right:14, zIndex:8, display:"flex", alignItems:"center", gap:8, padding:"8px 11px", border:"1px solid #292929", borderRadius:12, background:"#090909eF" }}>
             <span style={{ fontSize:9, color:"#888", whiteSpace:"nowrap" }}>COUPE {slice}</span>
             <input aria-label="Défilement des coupes" type="range" min="0" max="200" value={slice} onChange={e=>jumpToSlice(Number(e.target.value))} style={{ width:105, accentColor:"#ddd" }} />
@@ -190,7 +210,7 @@ export default function CTExplorer() {
               <h2 style={{ margin:0, fontSize:19, fontWeight:550, color:"#f1f1f1" }}>Structures</h2>
               <button style={{ ...pill, padding:"6px 9px" }} onClick={()=>setWorkspace(v=>v==="atlas"?"cases":"atlas")}>{workspace==="atlas"?"Atlas":"Cas"}</button>
             </div>
-            <p style={{ margin:"7px 0 0", color:"#666", fontSize:11 }}>{modality === "xray" ? "Chest radiograph · PA and lateral projections" : modality === "mri" ? "MNI152 T1-weighted brain MRI · AAL atlas overlay" : studyLabels ? structures.length+" structures · "+slicePins.length+" repères sur cette coupe" : "TotalSegmentator CT · organ segmentation overlay"}</p>
+            <p style={{ margin:"7px 0 0", color:"#666", fontSize:11 }}>{modality === "xray" ? "JSRT chest radiograph · bilateral lung segmentation" : modality === "mri" ? "MNI152 T1 MRI · AAL anatomical atlas" : studyLabels ? structures.length+" structures · "+slicePins.length+" repères sur cette coupe" : "TotalSegmentator CT · organ segmentation overlay"}</p>
           </div>
           <div style={{ padding:"0 14px 14px" }}>
             {modality === "ct" && <><label style={{ display:"block", color:"#aaa", fontSize:10, marginBottom:7 }}>VOLUME CT (NIFTI)</label>
@@ -202,8 +222,8 @@ export default function CTExplorer() {
             {studyFileName && <p style={{ color:"#8b9", fontSize:10, margin:"7px 0" }}>✓ {studyFileName}</p>}
             {studyError && <p style={{ color:"#f88", fontSize:10, margin:"7px 0" }}>{studyError}</p>}
             {studyLabels && <p style={{ color:"#777", fontSize:9, lineHeight:1.5 }}>Source : {studyLabels.source}<br/>Dimensions : {studyLabels.dimensions.join(" × ")} voxels<br/>Coupe active : {activeSlice}</p>}</>}
-            {modality === "mri" && <div style={{color:"#aaa",fontSize:11,lineHeight:1.7}}>MNI152 T1-weighted brain MRI template · three orthogonal reference slices.<br/><a href="https://github.com/niivue/niivue-demo-images" target="_blank" rel="noreferrer" style={{color:"#9bbce0"}}>Dataset source and license</a></div>}
-            {modality === "xray" && <div style={{color:"#aaa",fontSize:11,lineHeight:1.7}}>Reference radiograph<br/><a href="https://commons.wikimedia.org/wiki/File:Normal_posteroanterior_(PA)_chest_radiograph_(X-ray).jpg" target="_blank" rel="noreferrer" style={{color:"#9bbce0"}}>PA image · CC0</a><br/><a href="https://commons.wikimedia.org/wiki/File:Normal_lateral_chest_radiograph_(X-ray).jpg" target="_blank" rel="noreferrer" style={{color:"#9bbce0"}}>Lateral image · CC0</a></div>}
+            {modality === "mri" && <div style={{color:"#aaa",fontSize:11,lineHeight:1.7}}>Interactive MNI152 T1 MRI volume with the AAL atlas. Change plane and slice, toggle the atlas, adjust opacity, then click a colored region to identify it.<br/><a href="https://niivue.github.io/mono/docs/guide/atlases" target="_blank" rel="noreferrer" style={{color:"#9bbce0"}}>Atlas interaction guide</a></div>}
+            {modality === "xray" && <div style={{color:"#aaa",fontSize:11,lineHeight:1.7}}>JSRT sample chest radiograph with its matching bilateral lung ground-truth mask. Click anywhere on the image to identify whether it falls inside the right lung, left lung, or outside the segmented fields.</div>}
           </div>
           <div>
             {structures.map(item=><button key={item.label} className={"ct-side-button "+(selected===item.label?"active":"")} onClick={()=>{setSelected(item.label); jumpToSlice(Math.round((item.peakSlice/Math.max(1,(studyLabels?.dimensions[2] ?? 1)-1))*200));}}>
