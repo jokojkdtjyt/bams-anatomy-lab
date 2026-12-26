@@ -30,9 +30,9 @@ export const SCANS: Record<ScanId, ScanDataset> = {
   },
   unite1: {
     label: "Thorax & Abdomen CT (Unité 1)",
-    scanUrl: "https://raw.githubusercontent.com/niivue/niivue-demo-images-lfs/main/CT_Abdo.nii.gz",
-    maskUrl: "",
-    labelsUrl: "",
+    scanUrl: "https://data.niivue.com/CT_AbdoPelvis.nii.gz?v=2",
+    maskUrl: "https://data.niivue.com/CT_AbdoPelvis_labels.nii.gz?v=2",
+    labelsUrl: "https://raw.githubusercontent.com/niivue/mono/main/packages/niivue/examples/cinematic/ts_abdopelvis.json",
     pinsUrl: `${BASE}scans/unite1_pins.json`,
     window: "soft",
     fallbackScanUrl: "",
