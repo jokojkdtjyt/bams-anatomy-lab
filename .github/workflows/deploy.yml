@@ -44,7 +44,7 @@ jobs:
         working-directory: bams-anatomy-lab
         run: |
           mkdir -p public/scans
-          curl --fail --location --retry 3 --silent --show-error \
+          curl --fail --location --connect-timeout 20 --max-time 180 --retry 3 --silent --show-error \
             "https://raw.githubusercontent.com/niivue/niivue-demo-images/main/mni152.nii.gz" \
             --output public/scans/mni152.nii.gz
           test -s public/scans/mni152.nii.gz
@@ -78,10 +78,10 @@ jobs:
         working-directory: bams-anatomy-lab
         run: |
           mkdir -p public/scans
-          curl --fail --location --retry 3 --silent --show-error "https://raw.githubusercontent.com/Neurita/std_brains/master/atlases/aal_SPM12/aal/atlas/AAL.nii.gz" --output public/scans/aal.nii.gz
-          curl --fail --location --retry 3 --silent --show-error "https://raw.githubusercontent.com/Neurita/std_brains/master/atlases/aal_SPM12/aal/atlas/AAL.xml" --output /tmp/aal.xml
-          curl --fail --location --retry 3 --silent --show-error "https://mia4lung.uib.es/staticfiles/assets/img/website_datasets/samples/jsrt/original.png" --output public/scans/jsrt_chest.png
-          curl --fail --location --retry 3 --silent --show-error "https://mia4lung.uib.es/staticfiles/assets/img/website_datasets/samples/jsrt/gt.png" --output /tmp/jsrt_lung_mask.png
+          curl --fail --location --connect-timeout 20 --max-time 180 --retry 3 --silent --show-error "https://raw.githubusercontent.com/Neurita/std_brains/master/atlases/aal_SPM12/aal/atlas/AAL.nii.gz" --output public/scans/aal.nii.gz
+          curl --fail --location --connect-timeout 20 --max-time 180 --retry 3 --silent --show-error "https://raw.githubusercontent.com/Neurita/std_brains/master/atlases/aal_SPM12/aal/atlas/AAL.xml" --output /tmp/aal.xml
+          curl --fail --location --connect-timeout 20 --max-time 180 --retry 3 --silent --show-error "https://mia4lung.uib.es/staticfiles/assets/img/website_datasets/samples/jsrt/original.png" --output public/scans/jsrt_chest.png
+          curl --fail --location --connect-timeout 20 --max-time 180 --retry 3 --silent --show-error "https://mia4lung.uib.es/staticfiles/assets/img/website_datasets/samples/jsrt/gt.png" --output /tmp/jsrt_lung_mask.png
           test -s public/scans/aal.nii.gz
           test -s public/scans/mri_labels.json
           test -s public/scans/jsrt_chest.png
@@ -286,15 +286,12 @@ jobs:
             console.log("PASS: X-ray image, matching lung mask, point placement and mask controls.");
 
             await modality.selectOption("mri");
-            await page.waitForFunction(() => {
-              const l=document.querySelector('[data-testid="mri-viewer-layer"]');
-              const c=l?.querySelector("canvas.ct-canvas");
-              return l && getComputedStyle(l).display!=="none" && c && c.width>300 && c.height>200;
-            },null,{timeout:90000});
-            await page.waitForTimeout(12000);
+            await page.waitForTimeout(20000);
             console.log("MRI STATUS SNAPSHOT:", await page.locator(".ct-scan").innerText());
-            console.log("MRI CANVAS SNAPSHOT:", await page.locator('[data-testid="mri-viewer-layer"] canvas.ct-canvas').evaluate(el=>({width:el.width,height:el.height})));
-            await page.waitForFunction(()=>document.querySelector(".ct-scan")?.innerText.includes("MRI + AAL atlas loaded"),null,{timeout:20000});
+            const mriState = await page.locator('[data-testid="mri-viewer-layer"] canvas.ct-canvas').evaluate(el=>({width:el.width,height:el.height,ready:el.width>300&&el.height>200}));
+            console.log("MRI CANVAS SNAPSHOT:", JSON.stringify(mriState));
+            if(!mriState.ready) throw new Error("MRI canvas did not initialize at visible size: "+JSON.stringify(mriState));
+            if(!(await page.locator(".ct-scan").innerText()).includes("MRI + AAL atlas loaded")) throw new Error("MRI AAL overlay not confirmed: "+await page.locator(".ct-scan").innerText());
             const mri=page.locator('[data-testid="mri-viewer-layer"] canvas.ct-canvas');
             for(const plane of ["Coronal","Sagittal","Axial"]) await page.getByRole("button",{name:plane,exact:true}).click();
             await page.getByRole("button",{name:"Hide AAL atlas"}).click();
