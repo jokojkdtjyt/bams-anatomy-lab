@@ -14,6 +14,7 @@ type Modality = "ct" | "mri" | "xray";
 type Drawer = "fiche" | "3d" | "slice" | null;
 type StudyLabel = { label: string; slice: number; x: number; y: number; peakSlice: number; volume: number };
 type StudyStructure = { label: string; peakSlice: number; volume: number; bbox: number[] };
+type CTStructure = { labelId: number; name: string; x: number; y: number; z: number; slice: number; voxelCount: number; coordinateSpace: "voxel" };
 type StudyLabelsDocument = { format: "bams-study-labels-v1"; source: string; dimensions: [number, number, number]; labels: StudyLabel[]; structures: StudyStructure[] };
 
 const pill: CSSProperties = {
@@ -39,6 +40,7 @@ export default function CTExplorer() {
   const [quiz, setQuiz] = useState(false);
   const [selected, setSelected] = useState("");
   const [studyLabels, setStudyLabels] = useState<StudyLabelsDocument | null>(null);
+  const [ctStructures, setCtStructures] = useState<CTStructure[]>([]);
   const [studyError, setStudyError] = useState("");
   const [studyFileName, setStudyFileName] = useState("");
   const [customScan, setCustomScan] = useState<File | null>(null);
@@ -153,7 +155,7 @@ export default function CTExplorer() {
         <section className="ct-scan">
           <div style={{ position:"absolute", inset:0, transform:`scale(${zoom})`, transformOrigin:"center center" }}>
             <div data-testid="ct-viewer-layer" style={{position:"absolute",inset:0,display:modality==="ct"?"block":"none"}}>
-              <MedicalViewer scanFile={SCANS.unite1.scanUrl} maskUrl={SCANS.unite1.maskUrl} labelsUrl={SCANS.unite1.labelsUrl} pinsUrl={SCANS.unite1.pinsUrl} fallbackScanUrl="" fallbackMaskUrl="" showMasks={display === "masks"} maskOpacity={0.48} viewerRef={viewerRef} windowPreset={modality === "ct" ? windowPreset : "soft"} viewMode="single" plane={plane} onSliceChange={setSlice} onIdentified={setHoveredLabel} onStatus={value=>{if(modality==="ct")setStatus(value);}} />
+              <MedicalViewer scanFile={SCANS.unite1.scanUrl} maskUrl={SCANS.unite1.maskUrl} labelsUrl={SCANS.unite1.labelsUrl} pinsUrl={SCANS.unite1.pinsUrl} fallbackScanUrl="" fallbackMaskUrl="" showMasks={display !== "clean"} maskOpacity={0.48} viewerRef={viewerRef} windowPreset={modality === "ct" ? windowPreset : "soft"} viewMode="single" plane={plane} onSliceChange={setSlice} onIdentified={setHoveredLabel} onStructuresReady={setCtStructures} onStatus={value=>{if(modality==="ct")setStatus(value);}} />
             </div>
             {modality === "mri" && <div data-testid="mri-viewer-layer" style={{position:"absolute",inset:0}}>
               <MedicalViewer scanFile={SCANS.brain.scanUrl} maskUrl={SCANS.brain.maskUrl} labelsUrl={SCANS.brain.labelsUrl} pinsUrl={SCANS.brain.pinsUrl} fallbackScanUrl="" fallbackMaskUrl="" showMasks={mriAtlasVisible} maskOpacity={mriOpacity} maskColormap="aal" viewerRef={mriViewerRef} windowPreset="brain" viewMode="single" plane={plane} onSliceChange={setSlice} onIdentified={setHoveredLabel} onStatus={setStatus} />
@@ -229,6 +231,14 @@ export default function CTExplorer() {
             <div style={{fontSize:9,color:"#777",letterSpacing:".12em"}}>AAL ATLAS · CLICK IDENTIFICATION</div>
             <div style={{fontSize:14,color:"#eee",marginTop:9}}>{hoveredLabel ? hoveredLabel.replaceAll("_"," ") : "Click a colored brain region"}</div>
             <p style={{fontSize:10,color:"#888",lineHeight:1.6,margin:"7px 0 0"}}>{hoveredLabel ? "Region identified from the voxel label in the AAL segmentation volume." : "The colored overlay is a voxel-level anatomical atlas, not a decorative illustration."}</p>
+          </div>}
+          {modality === "ct" && <div style={{padding:"0 14px 14px"}}>
+            <div style={{fontSize:9,color:"#777",letterSpacing:".12em",padding:"8px 0"}}>SEGMENTED ORGANS · {ctStructures.length}</div>
+            {ctStructures.map(item=><button key={item.labelId} data-testid={"ct-organ-"+item.labelId} className={"ct-side-button "+(selected===item.name?"active":"")} onClick={()=>{setSelected(item.name);jumpToSlice(item.slice);setHoveredLabel(item.name);}}>
+              <span style={{width:7,height:7,borderRadius:"50%",background:"#8fc6d8",flexShrink:0}}/>
+              <span style={{flex:1}}>{item.name}</span>
+              <span style={{color:"#666",fontSize:9}}>{item.voxelCount.toLocaleString()} vox</span>
+            </button>)}
           </div>}
           <div>
             {structures.map(item=><button key={item.label} className={"ct-side-button "+(selected===item.label?"active":"")} onClick={()=>{setSelected(item.label); jumpToSlice(Math.round((item.peakSlice/Math.max(1,(studyLabels?.dimensions[2] ?? 1)-1))*200));}}>
