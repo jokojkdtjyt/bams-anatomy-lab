@@ -54,6 +54,33 @@ jobs:
           test -s public/scans/totalsegmentator_s0024_organs.nii.gz
           echo "TotalSegmentator assets downloaded:"
           du -h public/scans/*
+          python - <<'PY'
+          import gzip, struct
+          from pathlib import Path
+
+          def nifti_header(path):
+              with gzip.open(path, "rb") as f:
+                  h = f.read(352)
+              if len(h) < 352:
+                  raise SystemExit(f"FAIL: truncated NIfTI header: {path}")
+              sizeof_hdr = struct.unpack("<i", h[:4])[0]
+              if sizeof_hdr != 348:
+                  raise SystemExit(f"FAIL: invalid NIfTI-1 header ({sizeof_hdr}): {path}")
+              dims = struct.unpack("<8h", h[40:56])
+              magic = h[344:348]
+              if magic not in (b"n+1\\x00", b"ni1\\x00"):
+                  raise SystemExit(f"FAIL: invalid NIfTI magic {magic!r}: {path}")
+              return dims[1:4], dims, magic
+
+          ct = Path("public/scans/totalsegmentator_s0024_ct.nii.gz")
+          mask = Path("public/scans/totalsegmentator_s0024_organs.nii.gz")
+          ct_shape, ct_dims, _ = nifti_header(ct)
+          mask_shape, mask_dims, _ = nifti_header(mask)
+          if ct_shape != mask_shape:
+              raise SystemExit(f"FAIL: CT/mask dimensions differ: {ct_shape} != {mask_shape}")
+          print(f"PASS: valid NIfTI CT and mask; matching voxel dimensions {ct_shape}")
+          print(f"CT bytes={ct.stat().st_size}; mask bytes={mask.stat().st_size}")
+          PY
       - name: Build
         working-directory: bams-anatomy-lab
         run: npm run build
