@@ -168,15 +168,27 @@ export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, f
       let loaded = false;
       for (const attempt of attempts) {
         try {
-          const volumes: any[] = [
+          // Load the CT first. A broken/blocked overlay must never blank the diagnostic image.
+          await nv.loadVolumes([
             { url: attempt.scan, name: attempt.fallback ? "MNI152 fallback" : name, colormap: "gray", opacity: 1.0, calMin: cal_min, calMax: cal_max },
-          ];
-          if (attempt.mask) volumes.push({ url: attempt.mask, name: "Anatomical segmentation", colormap: "actc", opacity: showMasks ? maskOpacity : 0.0, isNearestInterpolation: true });
-          await nv.loadVolumes(volumes);
+          ]);
+          if (cancelled) return;
+
+          let overlayLoaded = false;
+          if (attempt.mask) {
+            try {
+              await nv.addVolume({ url: attempt.mask, name: "Anatomical segmentation", colormap: "actc", opacity: showMasks ? maskOpacity : 0.0, isNearestInterpolation: true });
+              overlayLoaded = true;
+            } catch (overlayError) {
+              const reason = overlayError instanceof Error ? overlayError.message : String(overlayError);
+              callbacks.current.onStatus?.("CT loaded; segmentation failed · " + reason);
+              console.error("[BAMS CT] Segmentation overlay failed", { mask: attempt.mask, error: overlayError });
+            }
+          }
           if (cancelled) return;
           // If pins.json has no coordinates yet, derive one voxel-space centroid per
           // integer label from the loaded mask. Explicit pins.json entries take priority.
-          const maskVolume = nv.volumes?.[1];
+          const maskVolume = overlayLoaded ? nv.volumes?.[1] : undefined;
           const image = maskVolume?.img as ArrayLike<number> | undefined;
           const mdims = maskVolume?.dims || [];
           const nx = Number(mdims[1] || 0), ny = Number(mdims[2] || 0);
@@ -213,7 +225,9 @@ export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, f
           const mm = volume?.vox2mm?.(center);
           if (mm) nv.setCrosshairPos?.(mm);
           callbacks.current.onSliceChange?.(100);
-          callbacks.current.onStatus?.(attempt.fallback ? "Fallback dataset loaded" : (attempt.mask ? "CT + segmentation loaded" : "Real CT volume loaded · no matching segmentation attached"));
+          if (overlayLoaded) callbacks.current.onStatus?.(attempt.fallback ? "Fallback dataset loaded" : "TotalSegmentator CT + organ segmentation loaded");
+          else if (!attempt.mask) callbacks.current.onStatus?.("CT volume loaded · no segmentation attached");
+          else callbacks.current.onStatus?.("CT volume loaded · segmentation unavailable");
           setReady(true);
           loaded = true;
           break;
