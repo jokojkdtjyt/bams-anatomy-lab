@@ -151,7 +151,16 @@ jobs:
               throw new Error("Niivue canvas has invalid dimensions: " + JSON.stringify(size));
             }
             if (scanText.includes("No image loaded")) throw new Error("Viewer still reports No image loaded");
-            console.log("PASS: live page loaded CT + organ segmentation; canvas=" + JSON.stringify(size));
+            for (const plane of ["Coronal", "Sagittal", "Axial"]) {
+              await page.getByRole("button", { name: plane, exact: true }).click();
+              await page.waitForTimeout(700);
+            }
+            await page.getByRole("button", { name: "Clean", exact: true }).click();
+            await page.waitForTimeout(300);
+            await page.getByRole("button", { name: "Masks", exact: true }).click();
+            await page.waitForTimeout(300);
+            await page.screenshot({ path: "totalsegmentator-live-smoke.png", fullPage: false });
+            console.log("PASS: live CT + segmentation rendered; axial/coronal/sagittal and mask toggle passed; canvas=" + JSON.stringify(size));
             await browser.close();
           })().catch(error => { console.error(error); process.exit(1); });
           NODE
