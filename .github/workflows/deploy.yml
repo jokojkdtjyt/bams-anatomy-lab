@@ -313,7 +313,7 @@ jobs:
             const mriState = await page.locator('[data-testid="mri-viewer-layer"] canvas.ct-canvas').evaluate(el=>({width:el.width,height:el.height,ready:el.width>300&&el.height>200}));
             console.log("MRI CANVAS SNAPSHOT:", JSON.stringify(mriState));
             if(!mriState.ready) throw new Error("MRI canvas did not initialize at visible size: "+JSON.stringify(mriState));
-            if(!(await page.locator(".ct-scan").innerText()).includes("MRI + AAL atlas loaded")) throw new Error("MRI AAL overlay not confirmed: "+await page.locator(".ct-scan").innerText());
+            if(!(await page.locator(".ct-scan").innerText()).toLowerCase().includes("mri + aal atlas loaded")) throw new Error("MRI AAL overlay not confirmed: "+await page.locator(".ct-scan").innerText());
             const mri=page.locator('[data-testid="mri-viewer-layer"] canvas.ct-canvas');
             for(const plane of ["Coronal","Sagittal","Axial"]) await page.getByRole("button",{name:plane,exact:true}).click();
             await page.getByRole("button",{name:"Hide AAL atlas"}).click();
