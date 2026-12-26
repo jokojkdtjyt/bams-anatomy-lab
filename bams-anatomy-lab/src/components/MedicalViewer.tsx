@@ -248,7 +248,15 @@ export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, f
     };
     void load();
     return () => { cancelled = true; };
-  }, [scanFile, maskUrl, labelsUrl, pinsUrl, fallbackScanUrl, fallbackMaskUrl, windowPreset, maskColormap, viewerRef, attached]);
+  }, [scanFile, maskUrl, labelsUrl, pinsUrl, fallbackScanUrl, fallbackMaskUrl, maskColormap, viewerRef, attached]);
+
+  useEffect(() => {
+    const nv = viewerRef.current as any;
+    if (!nv || !ready) return;
+    const [min, max] = WINDOWS[windowPreset] || WINDOWS.soft;
+    const volume = nv.volumes?.[0];
+    if (volume) { volume.cal_min = min; volume.cal_max = max; nv.updateGLVolume?.(); nv.drawScene?.(); }
+  }, [windowPreset, ready, viewerRef]);
 
   useEffect(() => {
     const nv = viewerRef.current as any;
@@ -260,6 +268,7 @@ export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, f
     const nv = viewerRef.current as any;
     if (!nv || !ready) return;
     nv.sliceType = planeRef.current === "axial" ? SLICE_TYPE.AXIAL : planeRef.current === "coronal" ? SLICE_TYPE.CORONAL : SLICE_TYPE.SAGITTAL;
+    nv.drawScene?.();
   }, [plane, ready, viewerRef]);
 
   return <canvas ref={canvasRef} className="ct-canvas" aria-label="Interactive grayscale anatomical scan with colored segmentation overlay" style={{ position: "absolute", inset: 0, display: "block", width: "100%", height: "100%", background: "#000", objectFit: "contain" }} />;
