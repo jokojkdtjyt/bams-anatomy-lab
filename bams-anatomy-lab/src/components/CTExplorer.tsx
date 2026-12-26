@@ -116,7 +116,7 @@ export default function CTExplorer() {
         <span style={{ fontSize:12, fontWeight:600, letterSpacing:".04em", whiteSpace:"nowrap" }}>CT / EXPLORER</span>
         <span style={{ color:"#555", fontSize:11 }}>·</span>
         <select aria-label="Région" value={region} onChange={(e) => changeRegion(e.target.value as Region)} style={{ ...pill, background:"#090909", maxWidth:160 }}>
-          <option value="brain">Cerveau · Atlas AAL</option><option value="unite1">Thorax &amp; Abdomen CT (Unité 1)</option>
+          <option value="brain">Cerveau · Atlas AAL</option><option value="unite1">TotalSegmentator · Whole-body CT (s0003)</option>
         </select>
         <div style={{ marginLeft:"auto", display:"flex", gap:5 }}>
           {(["fr","en","ar"] as Language[]).map((item) => <button key={item} style={{ ...pill, padding:"7px 9px", color:language===item?"#fff":"#666", borderColor:language===item?"#555":"#222" }} onClick={() => setLanguage(item)}>{item.toUpperCase()}</button>)}
