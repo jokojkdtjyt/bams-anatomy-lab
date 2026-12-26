@@ -104,7 +104,8 @@ export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, f
       const detail = (event as CustomEvent).detail;
       const values = detail?.values || [];
       const vox = detail?.vox || detail?.voxel || [];
-      const labelId = Number(values?.[1]?.value ?? values?.[1]);
+      const atlasLabel = String(values?.[1]?.label ?? "");
+      const labelId = Number(values?.[1]?.value ?? values?.[1]?.idx ?? values?.[1]);
       const metadata = labelsRef.current[labelId];
       const voxelPin = pinsRef.current.pins.find((item) => {
         if (item.coordinateSpace === "mm" && detail?.mm) return Math.hypot(item.x - detail.mm[0], item.y - detail.mm[1], item.z - detail.mm[2]) < 8;
@@ -112,7 +113,7 @@ export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, f
         return false;
       });
       const pin = pinsRef.current.pins.find((item) => item.labelId === labelId) || voxelPin;
-      const name = pin?.name || metadata?.name_en || metadata?.name_fr;
+      const name = pin?.name || atlasLabel || metadata?.name_en || metadata?.name_fr;
       if (name) callbacks.current.onIdentified?.(name);
       else if (labelId === 0) callbacks.current.onIdentified?.("");
       const z = Number(vox?.[2] ?? values?.[2]?.value ?? values?.[2]);
