@@ -30,8 +30,8 @@ export const SCANS: Record<ScanId, ScanDataset> = {
   },
   unite1: {
     label: "TotalSegmentator · Whole-body CT (s0024)",
-    scanUrl: "https://huggingface.co/datasets/MedOtter/totalsegmentator-organs/resolve/main/s0024/ct.nii.gz",
-    maskUrl: "https://huggingface.co/datasets/MedOtter/totalsegmentator-organs/resolve/main/s0024/organs_label.nii.gz",
+    scanUrl: `${BASE}scans/totalsegmentator_s0024_ct.nii.gz`,
+    maskUrl: `${BASE}scans/totalsegmentator_s0024_organs.nii.gz`,
     labelsUrl: `${BASE}scans/totalsegmentator_organs_labels.json`,
     pinsUrl: `${BASE}scans/unite1_pins.json`,
     window: "soft",
