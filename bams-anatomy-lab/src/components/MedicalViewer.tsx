@@ -6,6 +6,7 @@ type Pin = { labelId: number; name?: string; x: number; y: number; z: number; co
 type PinDocument = { format?: string; coordinateSpace?: "voxel" | "mm"; pins: Pin[] };
 type LabelInfo = { name_fr: string; name_en: string; name_ar: string; category: string; color: string };
 type LabelMap = Record<number, LabelInfo>;
+type DetectedStructure = { labelId: number; name: string; x: number; y: number; z: number; voxelCount: number; coordinateSpace: "voxel" };
 
 type Props = {
   scanFile: File | string | null;
@@ -23,6 +24,7 @@ type Props = {
   plane?: "axial" | "coronal" | "sagittal";
   onSliceChange?: (slice: number) => void;
   onIdentified?: (label: string) => void;
+  onStructuresReady?: (structures: DetectedStructure[]) => void;
   onStatus?: (status: string) => void;
 };
 
@@ -60,16 +62,16 @@ function normalizeLabels(raw: any): LabelMap {
   return output;
 }
 
-export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, fallbackScanUrl = DEMO_SCAN, fallbackMaskUrl = DEMO_MASK, showMasks = true, maskOpacity = 0.48, maskColormap, viewerRef, windowPreset = "soft", plane = "axial", onSliceChange, onIdentified, onStatus }: Props) {
+export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, fallbackScanUrl = DEMO_SCAN, fallbackMaskUrl = DEMO_MASK, showMasks = true, maskOpacity = 0.48, maskColormap, viewerRef, windowPreset = "soft", plane = "axial", onSliceChange, onIdentified, onStructuresReady, onStatus }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
   const [attached, setAttached] = useState(false);
-  const callbacks = useRef({ onSliceChange, onIdentified, onStatus });
+  const callbacks = useRef({ onSliceChange, onIdentified, onStructuresReady, onStatus });
   const planeRef = useRef(plane);
   const labelsRef = useRef<LabelMap>({});
   const pinsRef = useRef<PinDocument>({ pins: [] });
 
-  useEffect(() => { callbacks.current = { onSliceChange, onIdentified, onStatus }; }, [onSliceChange, onIdentified, onStatus]);
+  useEffect(() => { callbacks.current = { onSliceChange, onIdentified, onStructuresReady, onStatus }; }, [onSliceChange, onIdentified, onStatus]);
   useEffect(() => { planeRef.current = plane; }, [plane]);
 
   useEffect(() => {
@@ -212,6 +214,13 @@ export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, f
               })),
             };
           }
+          callbacks.current.onStructuresReady?.(pinsRef.current.pins.map(pin => ({
+            labelId: pin.labelId,
+            name: pin.name || labelsRef.current[pin.labelId]?.name_en || labelsRef.current[pin.labelId]?.name_fr || `Structure ${pin.labelId}`,
+            x: pin.x, y: pin.y, z: pin.z,
+            voxelCount: 0,
+            coordinateSpace: "voxel" as const,
+          })).filter(item => Boolean(labelsRef.current[item.labelId])));
           nv.sliceType = SLICE_TYPE.AXIAL;
           nv.drawScene?.();
           const volume = nv.volumes?.[0];
