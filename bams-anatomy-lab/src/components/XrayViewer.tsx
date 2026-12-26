@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 
 const IMAGE = `${import.meta.env.BASE_URL}scans/jsrt_chest.png`;
 const MASK = `${import.meta.env.BASE_URL}scans/jsrt_lung_overlay.png`;
 type Point = { id: number; x: number; y: number; structure: string; note: string };
 
-const button: React.CSSProperties = { border:"1px solid #303030", borderRadius:999, background:"#101010", color:"#ddd", padding:"8px 11px", fontSize:11, cursor:"pointer" };
+const button: CSSProperties = { border:"1px solid #303030", borderRadius:999, background:"#101010", color:"#ddd", padding:"8px 11px", fontSize:11, cursor:"pointer" };
 
 export default function XrayViewer() {
   const imageRef = useRef<HTMLImageElement>(null);
@@ -36,7 +36,7 @@ export default function XrayViewer() {
     return ()=>{image.removeEventListener("load",sample);mask.removeEventListener("load",sample);};
   },[]);
 
-  const identify=(event: React.MouseEvent<HTMLDivElement>)=>{
+  const identify=(event: MouseEvent<HTMLDivElement>)=>{
     const image=imageRef.current, mask=maskRef.current, canvas=sampleRef.current;
     if(!image||!mask||!canvas||!loaded) return;
     const rect=image.getBoundingClientRect();
@@ -46,8 +46,8 @@ export default function XrayViewer() {
     if(!ctx) return;
     const px=Math.min(canvas.width-1,Math.floor(x*canvas.width));
     const py=Math.min(canvas.height-1,Math.floor(y*canvas.height));
-    const alpha=ctx.getImageData(px,py,1,1).data[3];
-    const structure=alpha>10?(x<0.5?"Right lung":"Left lung"):"Outside segmented lung fields";
+    const maskPixel=ctx.getImageData(px,py,1,1).data[0];
+    const structure=maskPixel>127?(x<0.5?"Right lung":"Left lung"):"Outside segmented lung fields";
     const id=Date.now()+Math.floor(Math.random()*1000);
     setPoints(items=>[...items,{id,x,y,structure,note:""}]);
     setActive(id);
@@ -56,7 +56,7 @@ export default function XrayViewer() {
 
   return <div data-testid="xray-workspace" style={{position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"center",background:"#050505",padding:"54px 20px 108px",overflow:"hidden"}}>
     <div style={{position:"relative",height:"100%",maxWidth:"100%",aspectRatio:"1 / 1",transform:`scale(${zoom})`,transformOrigin:"center",cursor:"crosshair"}} onClick={identify}>
-      <img ref={imageRef} data-testid="xray-image" src={IMAGE} alt="JSRT chest X-ray with matching lung segmentation" onLoad={()=>setLoaded(true)} style={{display:"block",height:"100%",width:"100%",objectFit:"contain",userSelect:"none",pointerEvents:"none"}}/>
+      <img ref={imageRef} data-testid="xray-image" src={IMAGE} alt="JSRT chest X-ray with matching lung segmentation" style={{display:"block",height:"100%",width:"100%",objectFit:"contain",userSelect:"none",pointerEvents:"none"}}/>
       <img ref={maskRef} data-testid="xray-mask" src={MASK} alt="" style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"fill",opacity:showMask?0.48:0,pointerEvents:"none",mixBlendMode:"screen"}}/>
       {showPoints&&points.map(p=><div key={p.id} data-testid="xray-point" title={p.structure} style={{position:"absolute",left:`${p.x*100}%`,top:`${p.y*100}%`,width:14,height:14,borderRadius:"50%",border:"2px solid white",background:"#e6a23c",transform:"translate(-50%,-50%)",boxShadow:"0 0 0 4px #0008",pointerEvents:"none"}}/>)}
     </div>
