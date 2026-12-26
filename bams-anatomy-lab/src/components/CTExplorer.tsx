@@ -2,16 +2,14 @@ import { useMemo, useRef, useState, type CSSProperties } from "react";
 import NiiVue, { SLICE_TYPE } from "@niivue/niivue";
 import MedicalViewer from "./MedicalViewer";
 import { SCANS, type ScanId } from "../lib/scansConfig";
-import HybridRadiologyViewer from "./HybridRadiologyViewer";
 import XrayViewer from "./XrayViewer";
-import { MOCK_CHEST_CT } from "./mockChestCT";
 
 type Language = "fr" | "en" | "ar";
 type Region = ScanId;
 type Plane = "axial" | "coronal" | "sagittal";
 type Modality = "ct" | "mri" | "xray";
 
-type Drawer = "fiche" | "3d" | "slice" | null;
+type Drawer = "fiche" | "slice" | null;
 type StudyLabel = { label: string; slice: number; x: number; y: number; peakSlice: number; volume: number };
 type StudyStructure = { label: string; peakSlice: number; volume: number; bbox: number[] };
 type CTStructure = { labelId: number; name: string; x: number; y: number; z: number; slice: number; voxelCount: number; coordinateSpace: "voxel" };
@@ -32,12 +30,11 @@ export default function CTExplorer() {
   const [modality, setModality] = useState<Modality>("ct");
   const [mriAtlasVisible, setMriAtlasVisible] = useState(true);
   const [mriOpacity, setMriOpacity] = useState(0.48);
-  const [workspace, setWorkspace] = useState<"atlas" | "cases">("atlas");
-  const [language, setLanguage] = useState<Language>("fr");
   const [plane, setPlane] = useState<Plane>("axial");
   const [windowPreset, setWindowPreset] = useState("soft");
   const [display, setDisplay] = useState<"masks" | "clean" | "pins">("masks");
   const [quiz, setQuiz] = useState(false);
+  const [quizAnswer, setQuizAnswer] = useState("");
   const [selected, setSelected] = useState("");
   const [studyLabels, setStudyLabels] = useState<StudyLabelsDocument | null>(null);
   const [ctStructures, setCtStructures] = useState<CTStructure[]>([]);
@@ -50,7 +47,6 @@ export default function CTExplorer() {
   const [status, setStatus] = useState("Initialisation…");
   const [hoveredLabel, setHoveredLabel] = useState("");
   const [showTools, setShowTools] = useState(true);
-  const [hybridOpen, setHybridOpen] = useState(false);
 
   const scan = SCANS[region];
   const structures = studyLabels?.structures ?? [];
@@ -139,16 +135,10 @@ export default function CTExplorer() {
 
       <header style={{ height:54, minHeight:54, display:"flex", alignItems:"center", gap:12, padding:"0 16px", background:"#050505", borderBottom:"1px solid #202020", overflowX:"auto" }}>
         <button style={pill} onClick={() => window.dispatchEvent(new CustomEvent("bams:ct-exit"))}>← Retour</button>
-        <button style={{...pill, borderColor:"#466b91", color:"#c9e2ff"}} onClick={() => setHybridOpen(true)}>Hybrid Viewer · Key / Stack</button>
         <span style={{ fontSize:12, fontWeight:600, letterSpacing:".04em", whiteSpace:"nowrap" }}>IMAGING EXPLORER</span>
         <select aria-label="Modality" value={modality} onChange={e=>changeModality(e.target.value as Modality)} style={{...pill, background:"#090909"}}><option value="ct">CT</option><option value="mri">MRI</option><option value="xray">X-ray</option></select>
         <span style={{ color:"#555", fontSize:11 }}>·</span>
-        <select aria-label="Région" value={region} onChange={(e) => changeRegion(e.target.value as Region)} style={{ ...pill, background:"#090909", maxWidth:160 }}>
-          <option value="brain">MRI · MNI152 T1 + AAL</option><option value="unite1">CT · TotalSegmentator (s0024)</option>
-        </select>
-        <div style={{ marginLeft:"auto", display:"flex", gap:5 }}>
-          {(["fr","en","ar"] as Language[]).map((item) => <button key={item} style={{ ...pill, padding:"7px 9px", color:language===item?"#fff":"#666", borderColor:language===item?"#555":"#222" }} onClick={() => setLanguage(item)}>{item.toUpperCase()}</button>)}
-        </div>
+        <div style={{ marginLeft:"auto", color:"#777", fontSize:10, letterSpacing:".08em" }}>BAMS · MEDICAL IMAGING</div>
       </header>
 
       <main className="ct-workspace">
@@ -180,7 +170,7 @@ export default function CTExplorer() {
             <button style={{ ...pill, background:display==="pins"?"#292929":"#101010", color:display==="pins"?"#fff":"#888" }} onClick={() => setDisplay("pins")}>Repères</button>
             <button style={{ ...pill, background:display==="clean"?"#292929":"#101010", color:display==="clean"?"#fff":"#888" }} onClick={() => setDisplay("clean")}>Clean</button>
             <button style={{ ...pill, background:display==="masks"?"#292929":"#101010", color:display==="masks"?"#fff":"#888" }} onClick={() => setDisplay("masks")}>Masks</button>
-            <button style={{ ...pill, background:quiz?"#292929":"#101010", color:quiz?"#fff":"#888" }} onClick={() => setQuiz(v=>!v)}>Quiz</button>
+            <button data-testid="ct-quiz-toggle" style={{ ...pill, background:quiz?"#292929":"#101010", color:quiz?"#fff":"#888" }} onClick={() => {setQuiz(v=>!v);setQuizAnswer("");}}>Quiz</button>
             <span style={{ width:1, height:22, background:"#333", margin:"0 2px" }} />
             {(["axial","coronal","sagittal"] as Plane[]).map(item=><button key={item} style={{ ...pill, background:plane===item?"#292929":"#101010", color:plane===item?"#fff":"#888" }} onClick={()=>changePlane(item)}>{item[0].toUpperCase()+item.slice(1)}</button>)}
             <select aria-label="Fenêtre" value={windowPreset} onChange={e=>changeWindow(e.target.value)} style={{ ...pill, background:"#101010" }}>
@@ -202,7 +192,7 @@ export default function CTExplorer() {
           {modality === "ct" && display==="masks" && <div style={{ position:"absolute", top:52, left:"50%", transform:"translateX(-50%)", zIndex:8, padding:"8px 12px", border:"1px solid #333", borderRadius:9, background:"#080808", color:"#aaa", fontSize:10, whiteSpace:"nowrap" }}>Segmentation couleur · opacité 48%</div>}
           {modality === "ct" && hoveredLabel && <div style={{ position:"absolute", top:52, left:14, zIndex:8, padding:"8px 12px", border:"1px solid #333", borderRadius:9, background:"#080808", color:"#eee", fontSize:11 }}>Structure sous le curseur : {hoveredLabel.replaceAll("_"," ")}</div>}
           {modality === "ct" && display==="pins" && !studyLabels && <div style={{ position:"absolute", top:52, left:"50%", transform:"translateX(-50%)", zIndex:8, padding:"8px 12px", border:"1px solid #333", borderRadius:9, background:"#080808", color:"#aaa", fontSize:10 }}>Importez study_labels.json pour afficher les vrais repères</div>}
-          {workspace==="cases" && <div style={{ position:"absolute", top:55, left:14, zIndex:8, padding:10, border:"1px solid #333", background:"#090909", color:"#aaa", fontSize:10 }}>Cas pédagogiques · repères illustratifs</div>}
+          {modality==="ct" && quiz && <div data-testid="ct-quiz-prompt" style={{position:"absolute",top:55,left:"50%",transform:"translateX(-50%)",zIndex:8,padding:"9px 13px",border:"1px solid #444",borderRadius:9,background:"#090909",color:"#eee",fontSize:11,whiteSpace:"nowrap"}}>Find the liver · select it in the segmented-organ list</div>}
         </section>
 
         <aside className="ct-side">
@@ -210,7 +200,7 @@ export default function CTExplorer() {
             <div style={{ color:"#666", fontSize:9, letterSpacing:".16em" }}>IMAGING · {modality.toUpperCase()}</div>
             <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginTop:9 }}>
               <h2 style={{ margin:0, fontSize:19, fontWeight:550, color:"#f1f1f1" }}>Structures</h2>
-              <button style={{ ...pill, padding:"6px 9px" }} onClick={()=>setWorkspace(v=>v==="atlas"?"cases":"atlas")}>{workspace==="atlas"?"Atlas":"Cas"}</button>
+
             </div>
             <p style={{ margin:"7px 0 0", color:"#666", fontSize:11 }}>{modality === "xray" ? "JSRT chest radiograph · bilateral lung segmentation" : modality === "mri" ? "MNI152 T1 MRI · AAL anatomical atlas" : studyLabels ? structures.length+" structures · "+slicePins.length+" repères sur cette coupe" : "TotalSegmentator CT · organ segmentation overlay"}</p>
           </div>
@@ -234,7 +224,8 @@ export default function CTExplorer() {
           </div>}
           {modality === "ct" && <div style={{padding:"0 14px 14px"}}>
             <div style={{fontSize:9,color:"#777",letterSpacing:".12em",padding:"8px 0"}}>SEGMENTED ORGANS · {ctStructures.length}</div>
-            {ctStructures.map(item=><button key={item.labelId} data-testid={"ct-organ-"+item.labelId} className={"ct-side-button "+(selected===item.name?"active":"")} onClick={()=>{setSelected(item.name);jumpToSlice(item.slice);setHoveredLabel(item.name);}}>
+            {quiz && <div data-testid="ct-quiz-feedback" style={{fontSize:11,color:quizAnswer==="Liver"?"#9dce9d":"#aaa",padding:"7px 0"}}>{quizAnswer ? (quizAnswer==="Liver"?"Correct — liver identified.":"Not quite — try again.") : "Quiz active · find the liver."}</div>}
+            {ctStructures.map(item=><button key={item.labelId} data-testid={"ct-organ-"+item.labelId} className={"ct-side-button "+(selected===item.name?"active":"")} onClick={()=>{setSelected(item.name);jumpToSlice(item.slice);setHoveredLabel(item.name);if(quiz)setQuizAnswer(item.name);}}>
               <span style={{width:7,height:7,borderRadius:"50%",background:"#8fc6d8",flexShrink:0}}/>
               <span style={{flex:1}}>{item.name}</span>
               <span style={{color:"#666",fontSize:9}}>{item.voxelCount.toLocaleString()} vox</span>
@@ -254,21 +245,19 @@ export default function CTExplorer() {
             <p style={{ margin:0, color:"#aaa", fontSize:11, lineHeight:1.6 }}>Coupe centrale : {active.peakSlice}. Boîte voxel : {active.bbox.join(", ")}.</p>
             <button style={{ ...pill, marginTop:14, width:"100%", textAlign:"center" }} onClick={()=>setDrawer("fiche")}>Ouvrir la fiche anatomique ↗</button>
           </div>}
-          <div style={{ padding:"0 14px 18px", display:"grid", gridTemplateColumns:"1fr 1fr", gap:7 }}>
-            <button style={pill} onClick={()=>setDrawer("slice")}>Sur cette coupe</button>
-            <button style={pill} onClick={()=>setDrawer("3d")}>Vue 3D</button>
+          <div style={{ padding:"0 14px 18px" }}>
+            <button style={{...pill,width:"100%"}} onClick={()=>setDrawer("slice")}>Organes & points de cette coupe</button>
           </div>
         </aside>
       </main>
 
-      {hybridOpen && <div style={{position:"fixed",inset:0,zIndex:10001,background:"#09090b",padding:0}}><HybridRadiologyViewer study={MOCK_CHEST_CT} onClose={()=>setHybridOpen(false)} /></div>}
       {drawer && <div onClick={()=>setDrawer(null)} style={{ position:"fixed", inset:0, zIndex:30, display:"flex", alignItems:"flex-end", justifyContent:"center", background:"#000b", backdropFilter:"blur(5px)" }}>
         <section onClick={e=>e.stopPropagation()} style={{ width:"min(560px,100vw)", maxHeight:"70dvh", overflow:"auto", padding:22, border:"1px solid #333", borderBottom:0, borderRadius:"16px 16px 0 0", background:"#090909", color:"#eee" }}>
           <button style={{ ...pill, float:"right" }} onClick={()=>setDrawer(null)}>Fermer ×</button>
-          <div style={{ color:"#666", fontSize:9, letterSpacing:".14em", marginTop:22 }}>{drawer==="fiche"?"FICHE ANATOMIQUE":drawer==="3d"?"ANATOMIE 3D":"STRUCTURES SUR LA COUPE"}</div>
-          <h2 style={{ fontSize:21, fontWeight:550, margin:"10px 0" }}>{drawer==="fiche"?(active?.label.replaceAll("_"," ") ?? "Structure"):drawer==="3d"?"Vue 3D":"Structures visibles"}</h2>
-          <p style={{ color:"#aaa", fontSize:12, lineHeight:1.7 }}>{drawer==="fiche"?(active ? "Structure issue de "+(studyLabels?.source ?? "la segmentation importée")+". Volume : "+active.volume+" voxels. Coupe centrale : "+active.peakSlice+"." : "Importez un fichier study_labels.json pour consulter les structures.") :drawer==="3d"?"Le visualiseur 3D reste un espace séparé pour le moment.": "Structures segmentées visibles sur la coupe actuelle."}</p>
-          {drawer==="slice" && slicePins.map(item=><button key={item.label+"-"+item.slice} className="ct-side-button" onClick={()=>{setSelected(item.label);setDrawer(null);}}>{item.label.replaceAll("_"," ")}<span style={{ marginLeft:"auto", color:"#666" }}>Coupe {item.slice}</span></button>)}
+          <div style={{ color:"#666", fontSize:9, letterSpacing:".14em", marginTop:22 }}>{drawer==="fiche"?"FICHE ANATOMIQUE":"ORGANES & POINTS"}</div>
+          <h2 style={{ fontSize:21, fontWeight:550, margin:"10px 0" }}>{drawer==="fiche"?(active?.label.replaceAll("_"," ") ?? "Structure"):"Structures segmentées"}</h2>
+          <p style={{ color:"#aaa", fontSize:12, lineHeight:1.7 }}>{drawer==="fiche"?(active ? "Structure issue de "+(studyLabels?.source ?? "la segmentation importée")+". Volume : "+active.volume+" voxels. Coupe centrale : "+active.peakSlice+"." : "Importez un fichier study_labels.json pour consulter les structures.") : "Sélectionnez un organe pour afficher sa coupe centrale dans le volume CT."}</p>
+          {drawer==="slice" && ctStructures.map(item=><button key={item.labelId} className="ct-side-button" onClick={()=>{setSelected(item.name);setHoveredLabel(item.name);jumpToSlice(item.slice);setDrawer(null);}}>{item.name}<span style={{ marginLeft:"auto", color:"#666" }}>Slice {item.slice}</span></button>)}
         </section>
       </div>}
     </section>
