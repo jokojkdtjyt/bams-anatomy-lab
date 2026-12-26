@@ -13,7 +13,7 @@ export type ScanDataset = {
 
 const BASE = import.meta.env.BASE_URL;
 const DEMO_SCAN = `${BASE}scans/mni152.nii.gz`;
-const DEMO_MASK = "";
+const DEMO_MASK = `${BASE}scans/aal.nii.gz`;
 const DEMO_MASK_FALLBACK = "";
 const AAL_LABELS = `${BASE}scans/mri_labels.json`;
 
