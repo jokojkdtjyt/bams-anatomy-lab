@@ -23,11 +23,11 @@ const panel: CSSProperties = { background: "#080808", borderLeft: "1px solid #20
 
 export default function CTExplorer() {
   const viewerRef = useRef<NiiVue | null>(null);
-  const [region, setRegion] = useState<Region>("brain");
+  const [region, setRegion] = useState<Region>("unite1");
   const [workspace, setWorkspace] = useState<"atlas" | "cases">("atlas");
   const [language, setLanguage] = useState<Language>("fr");
   const [plane, setPlane] = useState<Plane>("axial");
-  const [windowPreset, setWindowPreset] = useState("brain");
+  const [windowPreset, setWindowPreset] = useState("soft");
   const [display, setDisplay] = useState<"masks" | "clean" | "pins">("masks");
   const [quiz, setQuiz] = useState(false);
   const [selected, setSelected] = useState("");
