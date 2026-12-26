@@ -29,7 +29,7 @@ export const SCANS: Record<ScanId, ScanDataset> = {
     fallbackMaskUrl: DEMO_MASK_FALLBACK,
   },
   unite1: {
-    label: "Thorax & Abdomen CT (Unité 1)",
+    label: "AbdoPelvis CT · TotalSegmentator",
     scanUrl: "https://data.niivue.com/CT_AbdoPelvis.nii.gz?v=2",
     maskUrl: "https://data.niivue.com/CT_AbdoPelvis_labels.nii.gz?v=2",
     labelsUrl: "https://raw.githubusercontent.com/niivue/mono/main/packages/niivue/examples/cinematic/ts_abdopelvis.json",
