@@ -60,7 +60,7 @@ export default function XrayViewer() {
       <img ref={maskRef} data-testid="xray-mask" src={MASK} alt="" style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"fill",opacity:showMask?0.48:0,pointerEvents:"none",mixBlendMode:"screen"}}/>
       {showPoints&&points.map(p=><div key={p.id} data-testid="xray-point" title={p.structure} style={{position:"absolute",left:`${p.x*100}%`,top:`${p.y*100}%`,width:14,height:14,borderRadius:"50%",border:"2px solid white",background:"#e6a23c",transform:"translate(-50%,-50%)",boxShadow:"0 0 0 4px #0008",pointerEvents:"none"}}/>)}
     </div>
-    <canvas ref={sampleRef} style={{display:"none"}}/>
+    <canvas ref={sampleRef} data-testid="xray-mask-sampler" style={{display:"none"}}/>
     <div style={{position:"absolute",left:14,bottom:16,display:"flex",gap:6,flexWrap:"wrap",alignItems:"center",padding:9,border:"1px solid #333",borderRadius:14,background:"#0c0c0cf2"}}>
       <button style={{...button,background:showMask?"#292929":"#101010"}} onClick={()=>setShowMask(v=>!v)}>{showMask?"Hide segmentation":"Show segmentation"}</button>
       <button style={{...button,background:showPoints?"#292929":"#101010"}} onClick={()=>setShowPoints(v=>!v)}>{showPoints?"Hide points":"Show points"}</button>
