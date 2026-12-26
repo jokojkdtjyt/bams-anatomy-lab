@@ -2,6 +2,8 @@ import { useMemo, useRef, useState, type CSSProperties } from "react";
 import NiiVue from "@niivue/niivue";
 import MedicalViewer from "./MedicalViewer";
 import { SCANS, type ScanId } from "../lib/scansConfig";
+import HybridRadiologyViewer from "./HybridRadiologyViewer";
+import { MOCK_CHEST_CT } from "./mockChestCT";
 
 type Language = "fr" | "en" | "ar";
 type Region = ScanId;
@@ -39,6 +41,7 @@ export default function CTExplorer() {
   const [status, setStatus] = useState("Initialisation…");
   const [hoveredLabel, setHoveredLabel] = useState("");
   const [showTools, setShowTools] = useState(true);
+  const [hybridOpen, setHybridOpen] = useState(false);
 
   const scan = SCANS[region];
   const structures = studyLabels?.structures ?? [];
@@ -109,6 +112,7 @@ export default function CTExplorer() {
 
       <header style={{ height:54, minHeight:54, display:"flex", alignItems:"center", gap:12, padding:"0 16px", background:"#050505", borderBottom:"1px solid #202020", overflowX:"auto" }}>
         <button style={pill} onClick={() => window.dispatchEvent(new CustomEvent("bams:ct-exit"))}>← Retour</button>
+        <button style={{...pill, borderColor:"#466b91", color:"#c9e2ff"}} onClick={() => setHybridOpen(true)}>Hybrid Viewer · Key / Stack</button>
         <span style={{ fontSize:12, fontWeight:600, letterSpacing:".04em", whiteSpace:"nowrap" }}>CT / EXPLORER</span>
         <span style={{ color:"#555", fontSize:11 }}>·</span>
         <select aria-label="Région" value={region} onChange={(e) => changeRegion(e.target.value as Region)} style={{ ...pill, background:"#090909", maxWidth:160 }}>
@@ -204,6 +208,7 @@ export default function CTExplorer() {
         </aside>
       </main>
 
+      {hybridOpen && <div style={{position:"fixed",inset:0,zIndex:10001,background:"#09090b",padding:0}}><HybridRadiologyViewer study={MOCK_CHEST_CT} onClose={()=>setHybridOpen(false)} /></div>}
       {drawer && <div onClick={()=>setDrawer(null)} style={{ position:"fixed", inset:0, zIndex:30, display:"flex", alignItems:"flex-end", justifyContent:"center", background:"#000b", backdropFilter:"blur(5px)" }}>
         <section onClick={e=>e.stopPropagation()} style={{ width:"min(560px,100vw)", maxHeight:"70dvh", overflow:"auto", padding:22, border:"1px solid #333", borderBottom:0, borderRadius:"16px 16px 0 0", background:"#090909", color:"#eee" }}>
           <button style={{ ...pill, float:"right" }} onClick={()=>setDrawer(null)}>Fermer ×</button>
