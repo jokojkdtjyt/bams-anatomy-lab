@@ -4,7 +4,6 @@ import MedicalViewer from "./MedicalViewer";
 import { SCANS, type ScanId } from "../lib/scansConfig";
 import XrayViewer from "./XrayViewer";
 
-type Language = "fr" | "en" | "ar";
 type Region = ScanId;
 type Plane = "axial" | "coronal" | "sagittal";
 type Modality = "ct" | "mri" | "xray";
