@@ -109,6 +109,56 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: bams-anatomy-lab/dist
+
+  smoke-test:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install browser test runner
+        working-directory: bams-anatomy-lab
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Verify live CT and segmentation in Chromium
+        working-directory: bams-anatomy-lab
+        run: |
+          node <<'NODE'
+          const { chromium } = require("playwright");
+          (async () => {
+            const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
+            const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+            page.on("pageerror", error => console.error("BROWSER PAGE ERROR:", error.message));
+            await page.goto("https://jokojkdtjyt.github.io/bams-anatomy-lab/", { waitUntil: "domcontentloaded", timeout: 60000 });
+            await page.waitForFunction(
+              () => document.body.innerText.includes("TotalSegmentator CT + organ segmentation loaded"),
+              { timeout: 120000 }
+            );
+            const canvas = page.locator("canvas").first();
+            await canvas.waitFor({ state: "visible", timeout: 30000 });
+            const size = await canvas.evaluate(el => ({ width: el.width, height: el.height }));
+            if (size.width < 300 || size.height < 200) {
+              throw new Error("Niivue canvas has invalid dimensions: " + JSON.stringify(size));
+            }
+            if ((await page.locator("body").innerText()).includes("No image loaded")) {
+              throw new Error("Viewer still reports No image loaded");
+            }
+            await page.screenshot({ path: "totalsegmentator-live-smoke.png", fullPage: false });
+            console.log("PASS: live page loaded CT + organ segmentation; canvas=" + JSON.stringify(size));
+            await browser.close();
+          })().catch(error => { console.error(error); process.exit(1); });
+          NODE
+      - name: Save browser screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: totalsegmentator-live-smoke
+          path: bams-anatomy-lab/totalsegmentator-live-smoke.png
+          if-no-files-found: ignore
+
   deploy:
     environment:
       name: github-pages
