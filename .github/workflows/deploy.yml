@@ -180,11 +180,11 @@ jobs:
             console.log("PASS: X-ray PA and lateral images loaded; lateral=" + JSON.stringify(xraySize));
 
             await modality.selectOption("mri");
-            await page.waitForFunction(() => document.querySelector(".ct-scan")?.innerText.includes("MRI + AAL atlas loaded"), null, { timeout: 90000 });
+            await page.waitForFunction(() => document.querySelector(".ct-scan")?.innerText.includes("MRI volume loaded · MNI152 T1"), null, { timeout: 90000 });
             const mriCanvas = page.locator(".ct-canvas").first();
             const mriSize = await mriCanvas.evaluate(el => ({ width: el.width, height: el.height }));
             if (mriSize.width < 300 || mriSize.height < 200) throw new Error("MRI canvas invalid: " + JSON.stringify(mriSize));
-            console.log("PASS: MNI152 T1 MRI + AAL atlas loaded; canvas=" + JSON.stringify(mriSize));
+            console.log("PASS: MNI152 T1 MRI volume loaded · MNI152 T1; canvas=" + JSON.stringify(mriSize));
 
             await modality.selectOption("ct");
             await page.waitForFunction(() => document.querySelector(".ct-scan")?.innerText.includes("CT + TotalSegmentator organ segmentation loaded"), null, { timeout: 90000 });
