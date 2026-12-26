@@ -16,6 +16,7 @@ type Props = {
   fallbackMaskUrl?: string;
   showMasks?: boolean;
   maskOpacity?: number;
+  maskColormap?: string;
   viewerRef: MutableRefObject<NiiVue | null>;
   windowPreset?: string;
   viewMode?: "single" | "multiplanar";
@@ -59,7 +60,7 @@ function normalizeLabels(raw: any): LabelMap {
   return output;
 }
 
-export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, fallbackScanUrl = DEMO_SCAN, fallbackMaskUrl = DEMO_MASK, showMasks = true, maskOpacity = 0.48, viewerRef, windowPreset = "soft", plane = "axial", onSliceChange, onIdentified, onStatus }: Props) {
+export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, fallbackScanUrl = DEMO_SCAN, fallbackMaskUrl = DEMO_MASK, showMasks = true, maskOpacity = 0.48, maskColormap, viewerRef, windowPreset = "soft", plane = "axial", onSliceChange, onIdentified, onStatus }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
   const [attached, setAttached] = useState(false);
@@ -171,7 +172,8 @@ export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, f
           let overlayLoaded = false;
           if (attempt.mask) {
             try {
-              await nv.addVolume({ url: attempt.mask, name: "Anatomical segmentation", colormap: "actc", opacity: showMasks ? maskOpacity : 0.0, isNearestInterpolation: true });
+              if (maskColormap) await nv.addColormapFromUrl(labelsUrl, maskColormap);
+              await nv.addVolume({ url: attempt.mask, name: "Anatomical segmentation", colormap: maskColormap || "actc", opacity: showMasks ? maskOpacity : 0.0, isNearestInterpolation: true });
               overlayLoaded = true;
             } catch (overlayError) {
               const reason = overlayError instanceof Error ? overlayError.message : String(overlayError);
