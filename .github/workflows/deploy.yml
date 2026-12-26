@@ -48,7 +48,7 @@ jobs:
             "https://raw.githubusercontent.com/niivue/niivue-demo-images/main/mni152.nii.gz" \
             --output public/scans/mni152.nii.gz
           test -s public/scans/mni152.nii.gz
-          python -m pip install --quiet nibabel
+          python -m pip install --quiet nibabel pillow
           python - <<'PY'
           import nibabel as nib
           image = nib.load("public/scans/mni152.nii.gz")
