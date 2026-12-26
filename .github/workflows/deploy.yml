@@ -54,32 +54,54 @@ jobs:
           test -s public/scans/totalsegmentator_s0024_organs.nii.gz
           echo "TotalSegmentator assets downloaded:"
           du -h public/scans/*
+          python -m pip install --quiet nibabel
           python - <<'PY'
-          import gzip, struct
+          import nibabel as nib
+          import numpy as np
           from pathlib import Path
 
-          def nifti_header(path):
-              with gzip.open(path, "rb") as f:
-                  h = f.read(352)
-              if len(h) < 352:
-                  raise SystemExit(f"FAIL: truncated NIfTI header: {path}")
-              sizeof_hdr = struct.unpack("<i", h[:4])[0]
-              if sizeof_hdr != 348:
-                  raise SystemExit(f"FAIL: invalid NIfTI-1 header ({sizeof_hdr}): {path}")
-              dims = struct.unpack("<8h", h[40:56])
-              magic = h[344:348]
-              if magic not in (b"n+1\x00", b"ni1\x00"):
-                  raise SystemExit(f"FAIL: invalid NIfTI magic {magic!r}: {path}")
-              return dims[1:4], dims, magic
+          ct_path = Path("public/scans/totalsegmentator_s0024_ct.nii.gz")
+          source_mask_path = Path("public/scans/totalsegmentator_s0024_organs.nii.gz")
+          output_mask_path = Path("public/scans/totalsegmentator_s0024_organs_merged.nii.gz")
 
-          ct = Path("public/scans/totalsegmentator_s0024_ct.nii.gz")
-          mask = Path("public/scans/totalsegmentator_s0024_organs.nii.gz")
-          ct_shape, ct_dims, _ = nifti_header(ct)
-          mask_shape, mask_dims, _ = nifti_header(mask)
-          if ct_shape != mask_shape:
-              raise SystemExit(f"FAIL: CT/mask dimensions differ: {ct_shape} != {mask_shape}")
-          print(f"PASS: valid NIfTI CT and mask; matching voxel dimensions {ct_shape}")
-          print(f"CT bytes={ct.stat().st_size}; mask bytes={mask.stat().st_size}")
+          ct = nib.load(str(ct_path))
+          source_mask = nib.load(str(source_mask_path))
+          if len(ct.shape) != 3:
+              raise SystemExit(f"FAIL: CT must be 3D, got {ct.shape}")
+          if len(source_mask.shape) != 4 or source_mask.shape[0] != 20:
+              raise SystemExit(f"FAIL: expected 20-channel organ mask, got {source_mask.shape}")
+          if tuple(source_mask.shape[1:]) != tuple(ct.shape):
+              raise SystemExit(f"FAIL: spatial shape mismatch: CT {ct.shape}, mask {source_mask.shape}")
+          if not np.allclose(ct.affine, source_mask.affine, atol=1e-4):
+              raise SystemExit("FAIL: CT and organ mask voxel-to-world transforms differ")
+
+          # The dataset's channel order follows its 20-item label list.
+          # Convert channel masks into a single 3D integer labelmap for Niivue.
+          channel_label_ids = [9, 8, 20, 19, 15, 4, 3, 2, 5, 11, 14, 13, 10, 12, 7, 18, 1, 6, 16, 21]
+          merged = np.zeros(ct.shape, dtype=np.uint8)
+          for channel, label_id in enumerate(channel_label_ids):
+              region = np.asarray(source_mask.dataobj[channel]) > 0
+              merged[region & (merged == 0)] = label_id
+
+          present = sorted(int(v) for v in np.unique(merged) if v)
+          if len(present) < 10:
+              raise SystemExit(f"FAIL: too few anatomical labels in merged mask: {present}")
+          header = ct.header.copy()
+          header.set_data_dtype(np.uint8)
+          merged_img = nib.Nifti1Image(merged, ct.affine, header)
+          merged_img.set_qform(ct.affine, code=1)
+          merged_img.set_sform(ct.affine, code=1)
+          nib.save(merged_img, str(output_mask_path))
+
+          check = nib.load(str(output_mask_path))
+          if tuple(check.shape) != tuple(ct.shape):
+              raise SystemExit(f"FAIL: merged mask shape {check.shape} != CT {ct.shape}")
+          if not np.allclose(check.affine, ct.affine, atol=1e-4):
+              raise SystemExit("FAIL: merged mask affine does not match CT")
+          if sorted(int(v) for v in np.unique(np.asarray(check.dataobj)) if v) != present:
+              raise SystemExit("FAIL: merged mask labels changed during NIfTI save")
+          print(f"PASS: CT {ct.shape}; 3D merged organ mask {check.shape}; labels={present}")
+          print(f"CT={ct_path.stat().st_size} bytes; merged mask={output_mask_path.stat().st_size} bytes")
           PY
       - name: Build
         working-directory: bams-anatomy-lab
