@@ -234,9 +234,9 @@ jobs:
             console.log("PASS: MNI152 T1 MRI axial/coronal/sagittal slices loaded and switched; image=" + JSON.stringify(mriSize));
 
             await modality.selectOption("ct");
-            await page.waitForFunction(() => document.querySelector(".ct-scan")?.innerText.includes("CT + TotalSegmentator organ segmentation loaded"), null, { timeout: 90000 });
-            const returnCanvas = await page.locator(".ct-canvas").first().evaluate(el => ({width: el.width, height: el.height}));
-            if (returnCanvas.width < 300 || returnCanvas.height < 200) throw new Error("CT viewer did not remain available after modality switching: " + JSON.stringify(returnCanvas));
+            await page.waitForFunction(() => document.querySelector('[data-testid="ct-viewer-layer"]')?.style.display === "block", null, { timeout: 15000 });
+            const returnCanvas = await page.locator(".ct-canvas").first().evaluate(el => ({width: el.width, height: el.height, visible: getComputedStyle(el).display !== "none"}));
+            if (returnCanvas.width < 300 || returnCanvas.height < 200 || !returnCanvas.visible) throw new Error("CT viewer did not return after modality switching: " + JSON.stringify(returnCanvas));
             await page.screenshot({ path: "totalsegmentator-live-smoke.png", fullPage: false });
             console.log("PASS: CT -> X-ray (PA/lateral) -> MRI (3 planes) -> CT switching completed; CT canvas=" + JSON.stringify(returnCanvas));
 
