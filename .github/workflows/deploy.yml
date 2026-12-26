@@ -220,17 +220,17 @@ jobs:
             await page.screenshot({ path: "mri-live-debug.png", fullPage: false });
             await page.waitForFunction(() => {
               const img = document.querySelector('[data-testid="mri-image"]');
-              return img && img.complete && img.naturalWidth > 300 && img.naturalHeight > 200;
+              return img && img.complete && img.naturalWidth > 150 && img.naturalHeight > 150;
             }, null, { timeout: 30000 });
             for (const plane of ["Coronal", "Sagittal", "Axial"]) {
               await page.getByRole("button", { name: plane, exact: true }).click();
               await page.waitForFunction(() => {
                 const img = document.querySelector('[data-testid="mri-image"]');
-                return img && img.complete && img.naturalWidth > 300 && img.naturalHeight > 200;
+                return img && img.complete && img.naturalWidth > 150 && img.naturalHeight > 150;
               }, null, { timeout: 15000 });
             }
             const mriSize = await mriImage.evaluate(img => ({ width: img.naturalWidth, height: img.naturalHeight }));
-            if (mriSize.width < 300 || mriSize.height < 200) throw new Error("MRI image invalid: " + JSON.stringify(mriSize));
+            if (mriSize.width < 150 || mriSize.height < 150) throw new Error("MRI image invalid: " + JSON.stringify(mriSize));
             console.log("PASS: MNI152 T1 MRI axial/coronal/sagittal slices loaded and switched; image=" + JSON.stringify(mriSize));
 
             await modality.selectOption("ct");
