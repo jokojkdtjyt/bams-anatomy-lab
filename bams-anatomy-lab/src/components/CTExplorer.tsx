@@ -68,8 +68,9 @@ export default function CTExplorer() {
 
   const changeModality = (value: Modality) => {
     setModality(value); setXrayLoaded(false); setMriLoaded(false);
-    if (value === "ct") changeRegion("unite1");
-    if (value === "mri") changeRegion("brain");
+    if (value === "ct") { changeRegion("unite1"); setStatus("CT + TotalSegmentator organ segmentation loaded"); }
+    if (value === "mri") { changeRegion("brain"); setStatus("MRI template slices ready"); }
+    if (value === "xray") setStatus("Chest radiograph ready");
   };
   const changeRegion = (value: Region) => {
     setRegion(value); setWindowPreset(SCANS[value].window); setSlice(100); setSelected(""); setHoveredLabel(""); setStatus("Chargement du volume…");
