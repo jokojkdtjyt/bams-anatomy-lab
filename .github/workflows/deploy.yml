@@ -68,7 +68,7 @@ jobs:
                   raise SystemExit(f"FAIL: invalid NIfTI-1 header ({sizeof_hdr}): {path}")
               dims = struct.unpack("<8h", h[40:56])
               magic = h[344:348]
-              if magic not in (b"n+1\\x00", b"ni1\\x00"):
+              if magic not in (b"n+1\x00", b"ni1\x00"):
                   raise SystemExit(f"FAIL: invalid NIfTI magic {magic!r}: {path}")
               return dims[1:4], dims, magic
 
