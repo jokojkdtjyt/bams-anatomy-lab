@@ -12,10 +12,10 @@ export type ScanDataset = {
 };
 
 const BASE = import.meta.env.BASE_URL;
-const DEMO_SCAN = "https://niivue.com/demos/images/mni152.nii.gz";
-const DEMO_MASK = "https://niivue.com/demos/images/aal.nii.gz";
-const DEMO_MASK_FALLBACK = "https://niivue.com/demos/images/aal.nii.gz";
-const AAL_LABELS = "https://niivue.com/demos/images/aal.json";
+const DEMO_SCAN = "https://raw.githubusercontent.com/niivue/niivue-demo-images/main/mni152.nii.gz";
+const DEMO_MASK = "";
+const DEMO_MASK_FALLBACK = "";
+const AAL_LABELS = `${BASE}scans/mri_labels.json`;
 
 export const SCANS: Record<ScanId, ScanDataset> = {
   brain: {
