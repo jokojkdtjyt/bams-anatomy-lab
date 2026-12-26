@@ -27,7 +27,7 @@ jobs:
         working-directory: bams-anatomy-lab
         run: |
           mkdir -p /tmp/z-anatomy public/models
-          curl --fail --location --silent --show-error \
+          curl --fail --location --retry 10 --retry-all-errors --retry-delay 5 --connect-timeout 20 --max-time 300 --silent --show-error \
             https://github.com/MJunJunJun/anatomy-digital-models/releases/download/v1.0/anatomy-digital-models-v1.0-quest.zip \
             --output /tmp/z-anatomy/models.zip
           echo "9a61f80873b55fec0634cda6a5e6e721dab856661eb8ae18a7c17b8a729bc348  /tmp/z-anatomy/models.zip" | sha256sum --check
@@ -44,7 +44,7 @@ jobs:
         working-directory: bams-anatomy-lab
         run: |
           mkdir -p public/scans
-          curl --fail --location --connect-timeout 20 --max-time 180 --retry 3 --silent --show-error \
+          curl --fail --location --connect-timeout 20 --max-time 180 --retry 10 --retry-all-errors --retry-delay 5 --silent --show-error \
             "https://raw.githubusercontent.com/niivue/niivue-demo-images/main/mni152.nii.gz" \
             --output public/scans/mni152.nii.gz
           test -s public/scans/mni152.nii.gz
@@ -78,10 +78,10 @@ jobs:
         working-directory: bams-anatomy-lab
         run: |
           mkdir -p public/scans
-          curl --fail --location --connect-timeout 20 --max-time 180 --retry 3 --silent --show-error "https://raw.githubusercontent.com/Neurita/std_brains/master/atlases/aal_SPM12/aal/atlas/AAL.nii.gz" --output public/scans/aal.nii.gz
-          curl --fail --location --connect-timeout 20 --max-time 180 --retry 3 --silent --show-error "https://raw.githubusercontent.com/Neurita/std_brains/master/atlases/aal_SPM12/aal/atlas/AAL.xml" --output /tmp/aal.xml
-          curl --fail --location --connect-timeout 20 --max-time 180 --retry 3 --silent --show-error "https://raw.githubusercontent.com/AshEshghi/Deep-Learning-Implementation-of-U-Net-for-Lung-Segmentation-in-Chest-X-ray-Images/main/results/preds/0_img.png" --output public/scans/jsrt_chest.png
-          curl --fail --location --connect-timeout 20 --max-time 180 --retry 3 --silent --show-error "https://raw.githubusercontent.com/AshEshghi/Deep-Learning-Implementation-of-U-Net-for-Lung-Segmentation-in-Chest-X-ray-Images/main/results/preds/0_gt.png" --output /tmp/jsrt_lung_mask.png
+          curl --fail --location --connect-timeout 20 --max-time 180 --retry 10 --retry-all-errors --retry-delay 5 --silent --show-error "https://raw.githubusercontent.com/Neurita/std_brains/master/atlases/aal_SPM12/aal/atlas/AAL.nii.gz" --output public/scans/aal.nii.gz
+          curl --fail --location --connect-timeout 20 --max-time 180 --retry 10 --retry-all-errors --retry-delay 5 --silent --show-error "https://raw.githubusercontent.com/Neurita/std_brains/master/atlases/aal_SPM12/aal/atlas/AAL.xml" --output /tmp/aal.xml
+          curl --fail --location --connect-timeout 20 --max-time 180 --retry 10 --retry-all-errors --retry-delay 5 --silent --show-error "https://raw.githubusercontent.com/AshEshghi/Deep-Learning-Implementation-of-U-Net-for-Lung-Segmentation-in-Chest-X-ray-Images/main/results/preds/0_img.png" --output public/scans/jsrt_chest.png
+          curl --fail --location --connect-timeout 20 --max-time 180 --retry 10 --retry-all-errors --retry-delay 5 --silent --show-error "https://raw.githubusercontent.com/AshEshghi/Deep-Learning-Implementation-of-U-Net-for-Lung-Segmentation-in-Chest-X-ray-Images/main/results/preds/0_gt.png" --output /tmp/jsrt_lung_mask.png
           test -s public/scans/aal.nii.gz
           test -s public/scans/mri_labels.json
           test -s public/scans/jsrt_chest.png
@@ -150,10 +150,10 @@ jobs:
         working-directory: bams-anatomy-lab
         run: |
           mkdir -p public/scans
-          curl --fail --location --retry 3 --retry-delay 2 --silent --show-error \
+          curl --fail --location --retry 10 --retry-all-errors --retry-delay 5 --silent --show-error \
             "https://huggingface.co/datasets/MedOtter/totalsegmentator-organs/resolve/main/s0024/ct.nii.gz" \
             --output public/scans/totalsegmentator_s0024_ct.nii.gz
-          curl --fail --location --retry 3 --retry-delay 2 --silent --show-error \
+          curl --fail --location --retry 10 --retry-all-errors --retry-delay 5 --silent --show-error \
             "https://huggingface.co/datasets/MedOtter/totalsegmentator-organs/resolve/main/s0024/organs_label.nii.gz" \
             --output public/scans/totalsegmentator_s0024_organs.nii.gz
           test -s public/scans/totalsegmentator_s0024_ct.nii.gz
