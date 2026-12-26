@@ -155,9 +155,9 @@ export default function CTExplorer() {
             <div data-testid="ct-viewer-layer" style={{position:"absolute",inset:0,display:modality==="ct"?"block":"none"}}>
               <MedicalViewer scanFile={SCANS.unite1.scanUrl} maskUrl={SCANS.unite1.maskUrl} labelsUrl={SCANS.unite1.labelsUrl} pinsUrl={SCANS.unite1.pinsUrl} fallbackScanUrl="" fallbackMaskUrl="" showMasks={display === "masks"} maskOpacity={0.48} viewerRef={viewerRef} windowPreset={modality === "ct" ? windowPreset : "soft"} viewMode="single" plane={plane} onSliceChange={setSlice} onIdentified={setHoveredLabel} onStatus={value=>{if(modality==="ct")setStatus(value);}} />
             </div>
-            <div data-testid="mri-viewer-layer" style={{position:"absolute",inset:0,display:modality==="mri"?"block":"none"}}>
-              <MedicalViewer scanFile={SCANS.brain.scanUrl} maskUrl={SCANS.brain.maskUrl} labelsUrl={SCANS.brain.labelsUrl} pinsUrl={SCANS.brain.pinsUrl} fallbackScanUrl="" fallbackMaskUrl="" showMasks={mriAtlasVisible} maskOpacity={mriOpacity} maskColormap="aal" viewerRef={mriViewerRef} windowPreset="brain" viewMode="single" plane={plane} onSliceChange={setSlice} onIdentified={setHoveredLabel} onStatus={value=>{if(modality==="mri")setStatus(value);}} />
-            </div>
+            {modality === "mri" && <div data-testid="mri-viewer-layer" style={{position:"absolute",inset:0}}>
+              <MedicalViewer scanFile={SCANS.brain.scanUrl} maskUrl={SCANS.brain.maskUrl} labelsUrl={SCANS.brain.labelsUrl} pinsUrl={SCANS.brain.pinsUrl} fallbackScanUrl="" fallbackMaskUrl="" showMasks={mriAtlasVisible} maskOpacity={mriOpacity} maskColormap="aal" viewerRef={mriViewerRef} windowPreset="brain" viewMode="single" plane={plane} onSliceChange={setSlice} onIdentified={setHoveredLabel} onStatus={setStatus} />
+            </div>}
             {modality === "xray" ? <XrayViewer /> : null}
           </div>
           {display === "pins" && workspace === "atlas" && studyLabels && plane === "axial" && <svg viewBox="0 0 1000 700" preserveAspectRatio="none" style={{ position:"absolute", inset:0, width:"100%", height:"100%", pointerEvents:"none" }} aria-label="Repères issus de la segmentation">
