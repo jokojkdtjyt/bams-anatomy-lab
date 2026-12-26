@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { MutableRefObject } from "react";
-import NiiVue from "@niivue/niivue";
+import NiiVue, { SLICE_TYPE } from "@niivue/niivue";
 
 type Pin = { labelId: number; name?: string; x: number; y: number; z: number; coordinateSpace?: "voxel" | "mm" };
 type PinDocument = { format?: string; coordinateSpace?: "voxel" | "mm"; pins: Pin[] };
@@ -84,7 +84,7 @@ export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, f
 
     const onImageLoaded = () => {
       if (!alive) return;
-      nv.setSliceType(nv.sliceTypeAxial);
+      nv.sliceType = SLICE_TYPE.AXIAL;
       nv.drawScene?.();
       setReady(true);
     };
@@ -92,7 +92,7 @@ export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, f
 
     void nv.attachToCanvas(canvas).then(() => {
       if (!alive) return;
-      nv.setSliceType(nv.sliceTypeAxial);
+      nv.sliceType = SLICE_TYPE.AXIAL;
       nv.drawScene?.();
       setAttached(true);
     }).catch((e: unknown) => callbacks.current.onStatus?.(e instanceof Error ? e.message : "Viewer initialisation failed"));
@@ -210,14 +210,14 @@ export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, f
               })),
             };
           }
-          nv.setSliceType(nv.sliceTypeAxial);
+          nv.sliceType = SLICE_TYPE.AXIAL;
           nv.drawScene?.();
           const volume = nv.volumes?.[0];
           const dims = volume?.dims || [];
           const zCount = Number(dims[3] ?? dims[2] ?? 200);
           const center = [Math.round((dims[1] || 1) / 2), Math.round((dims[2] || 1) / 2), Math.round((Math.max(1, zCount) - 1) / 2)];
           const mm = volume?.vox2mm?.(center);
-          if (mm) nv.setCrosshairPos?.(mm);
+          if (mm) nv.crosshairPos = mm;
           callbacks.current.onSliceChange?.(100);
           if (overlayLoaded) callbacks.current.onStatus?.(attempt.fallback ? "Fallback dataset loaded" : "TotalSegmentator CT + organ segmentation loaded");
           else if (!attempt.mask) callbacks.current.onStatus?.("CT volume loaded · no segmentation attached");
@@ -246,9 +246,7 @@ export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, f
   useEffect(() => {
     const nv = viewerRef.current as any;
     if (!nv || !ready) return;
-    const sliceTypeName = planeRef.current === "axial" ? "sliceTypeAxial" : planeRef.current === "coronal" ? "sliceTypeCoronal" : "sliceTypeSagittal";
-    const sliceType = nv[sliceTypeName];
-    if (sliceType !== undefined) nv.setSliceType(sliceType);
+    nv.sliceType = planeRef.current === "axial" ? SLICE_TYPE.AXIAL : planeRef.current === "coronal" ? SLICE_TYPE.CORONAL : SLICE_TYPE.SAGITTAL;
   }, [plane, ready, viewerRef]);
 
   return <canvas ref={canvasRef} className="ct-canvas" aria-label="Interactive grayscale anatomical scan with colored segmentation overlay" style={{ position: "absolute", inset: 0, display: "block", width: "100%", height: "100%", background: "#000", objectFit: "contain" }} />;
