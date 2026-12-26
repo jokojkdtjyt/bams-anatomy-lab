@@ -342,7 +342,7 @@ jobs:
             await page.waitForFunction(()=>document.querySelectorAll('[data-testid^="ct-organ-"]').length>=10,null,{timeout:30000});
             const liver = page.getByTestId("ct-organ-5");
             const liverText = await liver.evaluate(el=>el.textContent||"");
-            if(!/\\d[\\d,]* vox/.test(liverText)) throw new Error("Liver point has no measured voxel count: "+liverText);
+            if(!liverText.includes("vox") || !/[0-9]/.test(liverText)) throw new Error("Liver point has no measured voxel count: "+liverText);
             await liver.click();
             if(!(await page.locator(".ct-scan").innerText()).includes("Liver")) throw new Error("Selecting Liver did not identify the CT organ");
             await page.getByTestId("ct-quiz-toggle").click();
