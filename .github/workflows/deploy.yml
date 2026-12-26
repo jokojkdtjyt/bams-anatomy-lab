@@ -291,7 +291,10 @@ jobs:
               const c=l?.querySelector("canvas.ct-canvas");
               return l && getComputedStyle(l).display!=="none" && c && c.width>300 && c.height>200;
             },null,{timeout:90000});
-            await page.waitForFunction(()=>document.querySelector(".ct-scan")?.innerText.includes("MRI + AAL atlas loaded"),null,{timeout:90000});
+            await page.waitForTimeout(12000);
+            console.log("MRI STATUS SNAPSHOT:", await page.locator(".ct-scan").innerText());
+            console.log("MRI CANVAS SNAPSHOT:", await page.locator('[data-testid="mri-viewer-layer"] canvas.ct-canvas').evaluate(el=>({width:el.width,height:el.height})));
+            await page.waitForFunction(()=>document.querySelector(".ct-scan")?.innerText.includes("MRI + AAL atlas loaded"),null,{timeout:20000});
             const mri=page.locator('[data-testid="mri-viewer-layer"] canvas.ct-canvas');
             for(const plane of ["Coronal","Sagittal","Axial"]) await page.getByRole("button",{name:plane,exact:true}).click();
             await page.getByRole("button",{name:"Hide AAL atlas"}).click();
