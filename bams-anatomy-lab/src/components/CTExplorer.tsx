@@ -151,7 +151,7 @@ export default function CTExplorer() {
             </div>}
             {modality === "xray" ? <XrayViewer /> : null}
           </div>
-          {display === "pins" && workspace === "atlas" && studyLabels && plane === "axial" && <svg viewBox="0 0 1000 700" preserveAspectRatio="none" style={{ position:"absolute", inset:0, width:"100%", height:"100%", pointerEvents:"none" }} aria-label="Repères issus de la segmentation">
+          {display === "pins" && studyLabels && plane === "axial" && <svg viewBox="0 0 1000 700" preserveAspectRatio="none" style={{ position:"absolute", inset:0, width:"100%", height:"100%", pointerEvents:"none" }} aria-label="Repères issus de la segmentation">
             {slicePins.map((item) => {
               const x=item.x*1000, y=item.y*700, side=x>520?-1:1, labelX=x+side*34, labelY=y-24;
               return <g key={item.label+"-"+item.slice} onClick={() => setSelected(item.label)} style={{ cursor:"pointer", pointerEvents:"auto" }}>
