@@ -67,7 +67,8 @@ try {
   expect(size[0] > 300 && size[1] > 200, "The CT canvas is too small: " + size);
   await page.getByTestId("ct-item-5").click();
   await page.getByTestId("scan-caption").getByText("Liver").waitFor();
-  await settle();
+  await settle(3000);
+  await page.screenshot({ path: "live-ct.png" });
   const picture = async () => (await canvas.screenshot()).toString("base64");
   const soft = await picture();
   await page.getByLabel("Window").selectOption("bone"); await settle(500);
@@ -96,6 +97,9 @@ try {
   expect(await page.getByTestId("xray-point").count() === 0, "The points were not cleared");
   await page.getByTestId("xray-lateral").click();
   expect(await page.getByTestId("xray-mask").count() === 0, "The side view shows the front view colours");
+  await page.waitForFunction(() => document.querySelector(".film.on"));
+  await settle();
+  await page.screenshot({ path: "live-side.png" });
   await page.getByTestId("xray-pa").click();
   console.log("PASS X-ray");
 
@@ -114,6 +118,15 @@ try {
   await page.screenshot({ path: "live-test.png" });
   const real = problems.filter((item) => !(address.includes("127.0.0.1") && item.includes("wikimedia")));
   expect(!real.length, "Problems on the page:\n" + real.join("\n"));
+
+  // A device without 3D graphics must still show the lesson, never a blank page
+  const plain = await chromium.launch({ args: ["--no-sandbox", "--disable-gpu", "--disable-software-rasterizer", "--disable-3d-apis"] });
+  const simple = await plain.newPage();
+  await simple.goto(address);
+  await simple.getByText("This browser cannot show 3D graphics").waitFor();
+  await simple.getByRole("button", { name: "Vascularisation" }).click();
+  await plain.close();
+  console.log("PASS without 3D graphics");
   console.log("PASS everything");
 } catch (error) {
   await page.screenshot({ path: "live-test.png" });

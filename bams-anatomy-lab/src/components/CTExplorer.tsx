@@ -112,7 +112,7 @@ function VolumeScreen({ kind }: { kind: Volume }) {
       {study && <StudyPins study={study} view={view} />}
       {hover && <span className="tip" style={{ transform: `translate(${hover.x + 16}px, ${hover.y + 18}px)` }}><i style={{ background: hover.item.color }} />{hover.item.name}</span>}
       <div className="fade" />
-      {phase !== "ready" && <p className="status" role="status">{phase === "error" ? "The scan did not load. Check your connection and reload the page." : "Loading the scan"}</p>}
+      {phase !== "ready" && <p className="status" role="status">{phase === "error" ? "The scan did not load. Check your connection, or try a browser with 3D graphics turned on." : "Loading the scan"}</p>}
       <div className="corner">
         {selected && <div className="caption swap" key={selected.id} data-testid="scan-caption"><h2><i style={{ background: selected.color }} />{selected.name}</h2></div>}
         <label className="slice"><span>Slice {slice.index} of {slice.count}</span><input type="range" aria-label="Slice" min={1} max={slice.count} value={slice.index} onChange={(event) => view.current?.setSlice(Number(event.target.value))} /></label>

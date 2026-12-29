@@ -91,10 +91,19 @@ export function ZAnatomyLessonViewer({ scene, inset, move, paused, onPick, onLoa
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
-    const made = createEngine(host, {
-      onPick: (id) => latest.current.onPick(id),
-      onLoad: (state) => latest.current.onLoad(state),
-    });
+    let made: ReturnType<typeof createEngine>;
+    try {
+      made = createEngine(host, {
+        onPick: (id) => latest.current.onPick(id),
+        onLoad: (state) => latest.current.onLoad(state),
+      });
+    } catch (error) {
+      // No 3D graphics on this device. The lesson and the questions still work without the model.
+      console.warn("3D graphics are not available", error);
+      host.replaceChildren();
+      latest.current.onLoad({ phase: "error", percent: 0, ids: [], message: "no-3d" });
+      return;
+    }
     engine.current = made;
     return () => { made.dispose(); engine.current = null; };
   }, []);

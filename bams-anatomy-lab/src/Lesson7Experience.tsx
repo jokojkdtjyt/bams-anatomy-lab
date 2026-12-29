@@ -108,7 +108,7 @@ export default function Lesson7Experience() {
       <section className="stage">
         <ZAnatomyLessonViewer ref={viewer} scene={scene} inset={inset} move={move} paused={tab !== "3d"} onPick={pick} onLoad={setLoad} />
         <div className="fade" />
-        {load.phase !== "ready" && <p className="status" role="status">{load.phase === "error" ? "The 3D model did not load. Check your connection and reload the page." : `Loading the model, ${load.percent}%`}</p>}
+        {load.phase !== "ready" && <p className="status" role="status">{load.phase === "error" ? (load.message === "no-3d" ? "This browser cannot show 3D graphics. The lesson still works. To see the model, turn on hardware acceleration in the browser settings or use another device." : "The 3D model did not load. Check your connection and reload the page.") : `Loading the model, ${load.percent}%`}</p>}
         <div className="corner" ref={cornerRef}>
           {selected && <div className="caption swap" key={selected.id}><h2>{selected.label}</h2><p>{selected.description}</p></div>}
           <div className="links tools" role="toolbar" aria-label="Camera">

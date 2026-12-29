@@ -237,7 +237,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: live-test
-          path: bams-anatomy-lab/live-test.png
+          path: bams-anatomy-lab/live-*.png
           if-no-files-found: ignore
 
   deploy:

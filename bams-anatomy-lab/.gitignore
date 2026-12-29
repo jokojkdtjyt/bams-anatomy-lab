@@ -7,5 +7,5 @@ dist/
 public/models/*.glb
 public/scans/*.nii.gz
 public/scans/*.png
-live-test.png
+live-*.png
 package-lock.json

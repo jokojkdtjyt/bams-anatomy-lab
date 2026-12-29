@@ -79,7 +79,7 @@ button:disabled { cursor: default; }
 .viewer-tag, .tip, .pin { position: absolute; left: 0; top: 0; padding: 4px 12px; border-radius: 99px; background: rgb(255 255 255 / .9); color: #14241d; font-size: 15px; font-weight: 500; white-space: nowrap; box-shadow: 0 6px 24px rgba(18, 81, 59, .16); }
 .viewer-tag { opacity: 0; transition: opacity .35s; }
 .viewer-tag.on { opacity: 1; }
-.status { position: absolute; left: calc(var(--panel) + var(--side)); right: var(--side); top: 48%; margin: 0; text-align: center; font-size: 18px; color: var(--soft); animation: appear .6s .3s both; }
+.status { max-width: 30em; margin-inline: auto !important; position: absolute; left: calc(var(--panel) + var(--side)); right: var(--side); top: 48%; margin: 0; text-align: center; font-size: 18px; color: var(--soft); animation: appear .6s .3s both; }
 
 .corner { position: absolute; right: var(--side); bottom: 14px; left: calc(var(--panel) + var(--side) + 32px); display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
 .corner > * { pointer-events: auto; }
