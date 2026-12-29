@@ -37,7 +37,7 @@ const structures: LessonStructure[] = [
   { id: "geniohyoid", label: "Geniohyoid", group: "Floor of the mouth", description: "One of the three paired muscles of the floor.", color: "#cf7a5e", side: UNDER },
   { id: "digastric", label: "Digastric, anterior belly", group: "Floor of the mouth", description: "One of the three paired muscles of the floor.", color: "#a3423e", side: UNDER },
   { id: "parotid", label: "Parotid gland", group: "Salivary glands", description: "Its saliva opens into the vestibule.", color: GLAND, front: true, side: SIDE },
-  { id: "parotid-duct", label: "Parotid duct", group: "Salivary glands", description: "Carries the saliva of the parotid gland to the vestibule.", color: "#4c9a56", side: SIDE },
+  { id: "parotid-duct", label: "Parotid duct", group: "Salivary glands", description: "Carries the saliva of the parotid gland to the vestibule.", color: "#b9793a", side: SIDE },
   { id: "submandibular", label: "Submandibular gland", group: "Salivary glands", description: "A salivary gland under the mandible.", color: "#cf9250", side: [0.8, -0.5, 0.5] },
   { id: "sublingual", label: "Sublingual gland", group: "Salivary glands", description: "A salivary gland under the tongue.", color: "#e0b684", side: [0.8, -0.5, 0.7] },
   { id: "masseter", label: "Masseter", group: "Neighbours", description: "The masseteric region is the lateral relation of the mouth.", color: MUSCLE, front: true, rest: 0.14, side: SIDE },
