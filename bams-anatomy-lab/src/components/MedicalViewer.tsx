@@ -78,7 +78,7 @@ function invert(m: number[][]) {
 function measure(volume: any, labels: Map<number, Label>): ScanStructure[] {
   const image = volume.img as ArrayLike<number>;
   const [nx, ny, nz] = [volume.dims[1], volume.dims[2], volume.dims[3]] as Vec;
-  const size = Math.max(...labels.keys()) + 1;
+  const size = Math.max(0, ...labels.keys()) + 1;
   const area = new Uint32Array(size * nz), sumX = new Float64Array(size * nz), sumY = new Float64Array(size * nz);
   const low = new Int32Array(size * 3).fill(1e9), high = new Int32Array(size * 3).fill(-1);
   let at = 0;
