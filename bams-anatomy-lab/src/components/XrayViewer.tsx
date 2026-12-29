@@ -1,109 +1,128 @@
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent, type WheelEvent } from "react";
+import { respond } from "@/lib/feel";
 
 const PA_IMAGE = `${import.meta.env.BASE_URL}scans/jsrt_chest.png`;
 const LATERAL_IMAGE = "https://upload.wikimedia.org/wikipedia/commons/8/8f/Normal_lateral_chest_radiograph_%28X-ray%29.jpg";
 const MASK = `${import.meta.env.BASE_URL}scans/jsrt_lung_overlay.png`;
-type Point = { id: number; x: number; y: number; structure: string; note: string };
 type Projection = "pa" | "lateral";
-const button: CSSProperties = { border:"1px solid #303030", borderRadius:999, background:"#101010", color:"#ddd", padding:"8px 11px", fontSize:11, cursor:"pointer" };
+type Point = { id: number; view: Projection; x: number; y: number; structure: string; note: string };
+const LUNGS = [{ side: "right", name: "Right lung", color: "rgb(55,205,220)" }, { side: "left", name: "Left lung", color: "rgb(238,166,76)" }] as const;
 
 export default function XrayViewer() {
-  const imageRef = useRef<HTMLImageElement>(null);
-  const maskRef = useRef<HTMLImageElement>(null);
-  const sampleRef = useRef<HTMLCanvasElement>(null);
-  const [projection,setProjection] = useState<Projection>("pa");
-  const [showMask,setShowMask] = useState(true);
-  const [maskOpacity,setMaskOpacity] = useState(0.48);
-  const [showPoints,setShowPoints] = useState(true);
-  const [loaded,setLoaded] = useState(false);
-  const [points,setPoints] = useState<Point[]>([]);
-  const [active,setActive] = useState<number|null>(null);
-  const [zoom,setZoom] = useState(1);
-  const [error,setError] = useState("");
+  const image = useRef<HTMLImageElement>(null);
+  const mask = useRef<HTMLImageElement>(null);
+  const sampler = useRef<HTMLCanvasElement>(null);
+  const [view, setView] = useState<Projection>("pa");
+  const [colors, setColors] = useState(true);
+  const [opacity, setOpacity] = useState(0.48);
+  const [showPoints, setShowPoints] = useState(true);
+  const [phase, setPhase] = useState<"loading" | "ready" | "error">("loading");
+  const [points, setPoints] = useState<Point[]>([]);
+  const [active, setActive] = useState<number | null>(null);
+  const [camera, setCamera] = useState({ x: 0, y: 0, zoom: 1, smooth: true });
+  const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
 
-  useEffect(()=>{
-    const image=imageRef.current, mask=maskRef.current, canvas=sampleRef.current;
-    if(!image||!mask||!canvas) return;
-    setLoaded(false); setError("");
-    const sample=()=>{
-      if(!image.naturalWidth) return;
-      if(projection==="lateral"){setLoaded(true);return;}
-      if(!mask.naturalWidth) return;
-      canvas.width=mask.naturalWidth; canvas.height=mask.naturalHeight;
-      const ctx=canvas.getContext("2d",{willReadFrequently:true});
-      if(!ctx) return;
-      try { ctx.drawImage(mask,0,0); setLoaded(true); setError(""); }
-      catch { setError("Segmentation mask could not be read."); }
-    };
-    if(image.complete && (projection==="lateral" || mask.complete)) sample();
-    image.addEventListener("load",sample); mask.addEventListener("load",sample);
-    const imageError=()=>setError("Chest radiograph failed to load.");
-    const maskError=()=>{if(projection==="pa")setError("Matching lung segmentation failed to load.");};
-    image.addEventListener("error",imageError); mask.addEventListener("error",maskError);
-    return ()=>{image.removeEventListener("load",sample);mask.removeEventListener("load",sample);image.removeEventListener("error",imageError);mask.removeEventListener("error",maskError);};
-  },[projection]);
+  const change = (next: Projection) => { setView(next); setPhase("loading"); setActive(null); setCamera({ x: 0, y: 0, zoom: 1, smooth: true }); };
+  const loaded = () => {
+    if (!image.current?.complete || !image.current.naturalWidth) return;
+    if (view === "lateral") return setPhase("ready");
+    const canvas = sampler.current, source = mask.current;
+    if (!canvas || !source?.complete || !source.naturalWidth) return;
+    canvas.width = source.naturalWidth; canvas.height = source.naturalHeight;
+    canvas.getContext("2d", { willReadFrequently: true })?.drawImage(source, 0, 0);
+    setPhase("ready");
+  };
+  useEffect(loaded, [view]);
 
-  const addPoint=(x:number,y:number,structure:string)=>{
-    const id=Date.now()+Math.floor(Math.random()*1000);
-    setPoints(items=>[...items,{id,x,y,structure,note:""}]); setActive(id);
+  const add = (x: number, y: number, structure: string) => {
+    const id = Date.now() + Math.random();
+    setPoints((list) => [...list, { id, view, x, y, structure, note: "" }]);
+    setActive(id); setShowPoints(true); respond("tap");
   };
-  const identify=(event: MouseEvent<HTMLDivElement>)=>{
-    const image=imageRef.current, canvas=sampleRef.current;
-    if(!image||!canvas||!loaded) return;
-    const rect=image.getBoundingClientRect();
-    const x=Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width));
-    const y=Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height));
-    if(projection==="lateral"){addPoint(x,y,"Unsegmented finding");return;}
-    const ctx=canvas.getContext("2d",{willReadFrequently:true});
-    if(!ctx) return;
-    const px=Math.min(canvas.width-1,Math.floor(x*canvas.width));
-    const py=Math.min(canvas.height-1,Math.floor(y*canvas.height));
-    const alpha=ctx.getImageData(px,py,1,1).data[3];
-    addPoint(x,y,alpha>10?(x<0.5?"Right lung":"Left lung"):"Outside segmented lung fields");
+  const alphaAt = (x: number, y: number) => {
+    const canvas = sampler.current!;
+    return canvas.getContext("2d", { willReadFrequently: true })!.getImageData(Math.min(canvas.width - 1, Math.floor(x * canvas.width)), Math.min(canvas.height - 1, Math.floor(y * canvas.height)), 1, 1).data[3];
   };
-  const addLungPoint=(side:"right"|"left")=>{
-    const canvas=sampleRef.current; if(!canvas||!loaded||projection!=="pa")return;
-    const ctx=canvas.getContext("2d",{willReadFrequently:true}); if(!ctx)return;
-    const data=ctx.getImageData(0,0,canvas.width,canvas.height).data;
-    let sx=0,sy=0,n=0;
-    for(let y=0;y<canvas.height;y++)for(let x=0;x<canvas.width;x++){
-      const i=(y*canvas.width+x)*4;
-      if(data[i+3]>10 && (side==="right"?x<canvas.width/2:x>=canvas.width/2)){sx+=x;sy+=y;n++;}
+  const addLung = (side: "right" | "left") => {
+    const canvas = sampler.current;
+    if (!canvas?.width || phase !== "ready") return;
+    const data = canvas.getContext("2d", { willReadFrequently: true })!.getImageData(0, 0, canvas.width, canvas.height).data;
+    let sx = 0, sy = 0, n = 0;
+    for (let y = 0; y < canvas.height; y++) for (let x = 0; x < canvas.width; x++) {
+      if (data[(y * canvas.width + x) * 4 + 3] > 10 && (side === "right") === (x < canvas.width / 2)) { sx += x; sy += y; n++; }
     }
-    if(n)addPoint(sx/n/canvas.width,sy/n/canvas.height,side==="right"?"Right lung":"Left lung");
+    if (n) add(sx / n / canvas.width, sy / n / canvas.height, side === "right" ? "Right lung" : "Left lung");
   };
-  const updateNote=(id:number,note:string)=>setPoints(items=>items.map(p=>p.id===id?{...p,note}:p));
 
-  return <div data-testid="xray-workspace" style={{position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"center",background:"#050505",padding:"54px 20px 108px",overflow:"hidden"}}>
-    <div data-testid="xray-image-stage" style={{position:"relative",height:"100%",maxWidth:"100%",aspectRatio:projection==="pa"?"1 / 1":"1769 / 2453",transform:`scale(${zoom})`,transformOrigin:"center",cursor:"crosshair"}} onClick={identify}>
-      <img ref={imageRef} data-testid="xray-image" src={projection==="pa"?PA_IMAGE:LATERAL_IMAGE} alt={projection==="pa"?"PA chest X-ray with matched lung segmentation":"Lateral chest X-ray reference"} style={{display:"block",height:"100%",width:"100%",objectFit:"contain",userSelect:"none",pointerEvents:"none"}}/>
-      {projection==="pa"&&<img ref={maskRef} data-testid="xray-mask" src={MASK} alt="" style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"fill",opacity:showMask?maskOpacity:0,pointerEvents:"none",mixBlendMode:"screen"}}/>}
-      {showPoints&&points.filter(p=>p.structure.startsWith("Unsegmented") === (projection==="lateral")).map(p=><div key={p.id} data-testid="xray-point" title={p.structure} style={{position:"absolute",left:`${p.x*100}%`,top:`${p.y*100}%`,width:14,height:14,borderRadius:"50%",border:"2px solid white",background:"#e6a23c",transform:"translate(-50%,-50%)",boxShadow:"0 0 0 4px #0008",pointerEvents:"none"}}/>)}
-    </div>
-    <canvas ref={sampleRef} data-testid="xray-mask-sampler" style={{display:"none"}}/>
-    <div style={{position:"absolute",left:14,bottom:16,display:"flex",gap:6,flexWrap:"wrap",alignItems:"center",padding:9,border:"1px solid #333",borderRadius:14,background:"#0c0c0cf2"}}>
-      <button data-testid="xray-pa" style={{...button,background:projection==="pa"?"#292929":"#101010"}} onClick={()=>setProjection("pa")}>PA view</button>
-      <button data-testid="xray-lateral" style={{...button,background:projection==="lateral"?"#292929":"#101010"}} onClick={()=>setProjection("lateral")}>Lateral view</button>
-      {projection==="pa"&&<><button style={{...button,background:showMask?"#292929":"#101010"}} onClick={()=>setShowMask(v=>!v)}>{showMask?"Hide segmentation":"Show segmentation"}</button><label style={{fontSize:9,color:"#aaa"}}>Mask {Math.round(maskOpacity*100)}%</label><input aria-label="X-ray segmentation opacity" type="range" min="0" max="100" value={Math.round(maskOpacity*100)} onChange={e=>setMaskOpacity(Number(e.target.value)/100)} style={{width:75}}/></>}
-      <button style={{...button,background:showPoints?"#292929":"#101010"}} onClick={()=>setShowPoints(v=>!v)}>{showPoints?"Hide points":"Show points"}</button>
-      <button style={button} onClick={()=>setZoom(v=>Math.max(.6,v-.1))}>−</button><span style={{fontSize:10,color:"#aaa"}}>{Math.round(zoom*100)}%</span><button style={button} onClick={()=>setZoom(v=>Math.min(2,v+.1))}>＋</button>
-      <button style={button} onClick={()=>{setPoints([]);setActive(null);}}>Clear points</button>
-    </div>
-    <div style={{position:"absolute",top:12,right:14,color:loaded?"#9b9":"#e99",fontSize:10}}>{loaded?(projection==="pa"?"JSRT PA + matched bilateral lung mask":"Lateral radiograph · no paired mask"):(error||"Loading X-ray data…")}</div>
-    <aside style={{position:"absolute",top:54,right:12,bottom:82,width:230,maxWidth:"34%",overflow:"auto",padding:12,border:"1px solid #292929",borderRadius:12,background:"#090909ed",color:"#ddd"}}>
-      <div style={{fontSize:10,color:"#888",letterSpacing:".12em"}}>SEGMENTED STRUCTURES</div>
-      <h3 style={{fontSize:15,fontWeight:550,margin:"8px 0"}}>{projection==="pa"?"Lungs":"Lateral view"}</h3>
-      {projection==="pa"?<><div style={{fontSize:11,color:"#aaa",lineHeight:1.6}}>Matched JSRT ground-truth lung mask · bilateral fields</div>
-        <div style={{display:"grid",gap:6,marginTop:12}}>
-          <button data-testid="xray-select-right-lung" style={{...button,textAlign:"left",color:"#8ed6df"}} onClick={()=>addLungPoint("right")}>● Right lung · add point</button>
-          <button data-testid="xray-select-left-lung" style={{...button,textAlign:"left",color:"#efb36b"}} onClick={()=>addLungPoint("left")}>● Left lung · add point</button>
-        </div></>:<p style={{fontSize:11,color:"#888"}}>This lateral reference has no paired segmentation mask. Click to place an unlabelled finding point.</p>}
-      <div style={{borderTop:"1px solid #292929",marginTop:12,paddingTop:10,fontSize:10,color:"#888"}}>CLICK THE RADIOGRAPH TO PLACE A POINT</div>
-      {points.filter(p=>p.structure.startsWith("Unsegmented") === (projection==="lateral")).length===0&&<p style={{fontSize:11,color:"#666"}}>No points yet.</p>}
-      {points.filter(p=>p.structure.startsWith("Unsegmented") === (projection==="lateral")).map((p,i)=><div key={p.id} data-testid="xray-point-card" style={{padding:"9px 0",borderTop:"1px solid #222"}}>
-        <button onClick={()=>setActive(p.id)} style={{...button,width:"100%",textAlign:"left",borderColor:active===p.id?"#888":"#303030"}}>Point {i+1} · {p.structure}</button>
-        {active===p.id&&<><textarea aria-label={`Note for point ${i+1}`} value={p.note} onChange={e=>updateNote(p.id,e.target.value)} placeholder="Add a note…" style={{width:"100%",marginTop:7,minHeight:55,resize:"vertical",background:"#111",color:"#eee",border:"1px solid #333",borderRadius:8,padding:7,fontSize:11}}/><button style={{...button,marginTop:5}} onClick={()=>{setPoints(items=>items.filter(x=>x.id!==p.id));setActive(null);}}>Delete point</button></>}
-      </div>)}
-    </aside>
-  </div>;
+  const zoomBy = (factor: number, at = { x: 0, y: 0 }, smooth = true) => setCamera((old) => {
+    const zoom = Math.min(6, Math.max(1, old.zoom * factor));
+    const k = zoom / old.zoom;
+    return zoom === 1 ? { x: 0, y: 0, zoom, smooth } : { x: at.x - (at.x - old.x) * k, y: at.y - (at.y - old.y) * k, zoom, smooth };
+  });
+  const onWheel = (event: WheelEvent<HTMLDivElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    zoomBy(Math.exp(-event.deltaY * 0.0016), { x: event.clientX - box.left - box.width / 2, y: event.clientY - box.top - box.height / 2 }, false);
+  };
+  const onDown = (event: PointerEvent<HTMLDivElement>) => { event.currentTarget.setPointerCapture(event.pointerId); drag.current = { x: event.clientX, y: event.clientY, moved: false }; };
+  const onMove = (event: PointerEvent) => {
+    const start = drag.current;
+    if (!start) return;
+    const dx = event.clientX - start.x, dy = event.clientY - start.y;
+    if (!start.moved && Math.hypot(dx, dy) < 6) return;
+    drag.current = { x: event.clientX, y: event.clientY, moved: true };
+    if (camera.zoom > 1) setCamera((old) => ({ ...old, x: old.x + dx, y: old.y + dy, smooth: false }));
+  };
+  const onUp = (event: PointerEvent) => {
+    const start = drag.current;
+    drag.current = null;
+    if (!start || start.moved || phase !== "ready") return;
+    const box = image.current!.getBoundingClientRect();
+    const x = (event.clientX - box.left) / box.width, y = (event.clientY - box.top) / box.height;
+    if (x < 0 || y < 0 || x > 1 || y > 1) return;
+    add(x, y, view === "lateral" ? "Your point" : alphaAt(x, y) > 10 ? (x < 0.5 ? "Right lung" : "Left lung") : "Outside the lungs");
+  };
+
+  const shown = points.filter((point) => point.view === view);
+  return <>
+    <section className="stage">
+      <div className="xray" onWheel={onWheel} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => { drag.current = null; }}>
+        <div className={phase === "ready" ? "film on" : "film"} data-testid="xray-image-stage" style={{ aspectRatio: view === "pa" ? "1" : "1769 / 2453", transform: `translate(${camera.x}px, ${camera.y}px) scale(${camera.zoom})`, transition: camera.smooth ? undefined : "opacity .5s" }}>
+          <img key={view} ref={image} data-testid="xray-image" src={view === "pa" ? PA_IMAGE : LATERAL_IMAGE} alt={view === "pa" ? "Chest X-ray, front view" : "Chest X-ray, side view"} draggable={false} onLoad={loaded} onError={() => setPhase("error")} />
+          {view === "pa" && <img ref={mask} data-testid="xray-mask" src={MASK} alt="" draggable={false} onLoad={loaded} onError={() => setPhase("error")} style={{ opacity: colors ? opacity : 0 }} />}
+          {showPoints && shown.map((point, index) => <span key={point.id} data-testid="xray-point" className={active === point.id ? "dot on" : "dot"} style={{ left: point.x * 100 + "%", top: point.y * 100 + "%", transform: `translate(-50%, -50%) scale(${1 / camera.zoom})` }}>{index + 1}</span>)}
+        </div>
+      </div>
+      <canvas ref={sampler} data-testid="xray-mask-sampler" hidden />
+      <div className="fade" />
+      {phase !== "ready" && <p className="status" role="status">{phase === "error" ? "The X-ray did not load. Check your connection and reload the page." : "Loading the X-ray"}</p>}
+      <div className="corner">
+        <div className="links tools" role="toolbar" aria-label="X-ray view">
+          <button className="link" data-testid="xray-pa" aria-pressed={view === "pa"} onClick={() => change("pa")}>Front</button>
+          <button className="link" data-testid="xray-lateral" aria-pressed={view === "lateral"} onClick={() => change("lateral")}>Side</button>
+          {view === "pa" && <><button className="link" aria-pressed={colors} onClick={() => setColors((value) => !value)}>Colours</button>
+            <input type="range" aria-label="Colour strength" min={0} max={100} value={Math.round(opacity * 100)} disabled={!colors} onChange={(event) => setOpacity(Number(event.target.value) / 100)} /></>}
+          <button className="link" aria-pressed={showPoints} onClick={() => setShowPoints((value) => !value)}>Points</button>
+          <button className="link" aria-label="Zoom out" onClick={() => zoomBy(1 / 1.4)}>−</button>
+          <button className="link" aria-label="Zoom in" onClick={() => zoomBy(1.4)}>+</button>
+          <button className="link" onClick={() => setCamera({ x: 0, y: 0, zoom: 1, smooth: true })}>Reset</button>
+        </div>
+      </div>
+    </section>
+    <div className="panel"><div className="swap" key={view}>
+      <p className="eye">{view === "pa" ? "JSRT chest X-ray" : "Side view, Wikimedia Commons"}</p>
+      <h1 className="title">Chest X-ray</h1>
+      <p className="lead">{view === "pa" ? "The patient faces you, so the right lung is on the left of the picture. Click the X-ray to mark a point and add a note." : "This view has no outlined structures. Click the X-ray to mark a point and add a note."}</p>
+      {view === "pa" && <ul className="list">{LUNGS.map((lung) => <li key={lung.side}><button data-testid={`xray-select-${lung.side}-lung`} onClick={() => addLung(lung.side)}><i style={{ background: lung.color }} />{lung.name}</button></li>)}</ul>}
+      {shown.length > 0 && <>
+        <h2 className="part">Your points</h2>
+        <ul className="list notes">{shown.map((point, index) => <li key={point.id} data-testid="xray-point-card">
+          <button className={active === point.id ? "on" : ""} onClick={() => setActive(active === point.id ? null : point.id)}><b>{index + 1}</b>{point.structure}</button>
+          {active === point.id && <div className="note"><textarea aria-label={`Note for point ${index + 1}`} rows={2} value={point.note} placeholder="Add a note" onChange={(event) => setPoints((list) => list.map((item) => item.id === point.id ? { ...item, note: event.target.value } : item))} />
+            <button className="link" onClick={() => setPoints((list) => list.filter((item) => item.id !== point.id))}>Delete this point</button></div>}
+        </li>)}</ul>
+        <button className="link" onClick={() => { setPoints((list) => list.filter((point) => point.view !== view)); setActive(null); }}>Clear all points</button>
+      </>}
+      <p className="credits"><a href="https://github.com/AshEshghi/Deep-Learning-Implementation-of-U-Net-for-Lung-Segmentation-in-Chest-X-ray-Images" target="_blank" rel="noreferrer">Where this X-ray comes from</a></p>
+    </div></div>
+  </>;
 }

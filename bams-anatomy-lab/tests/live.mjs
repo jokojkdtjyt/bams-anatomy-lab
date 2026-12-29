@@ -1,0 +1,124 @@
+// Plays through the published site: lesson, questions, CT, X-ray and MRI.
+// Run: node tests/live.mjs [address]
+import { chromium } from "playwright";
+
+const address = process.argv[2] || "https://jokojkdtjyt.github.io/bams-anatomy-lab/";
+const browser = await chromium.launch({ args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+page.setDefaultTimeout(90000);
+const problems = [];
+page.on("pageerror", (error) => problems.push("page error: " + error.message));
+page.on("response", (response) => { if (response.status() >= 400) problems.push(response.status() + " " + response.url()); });
+const button = (name, exact = true) => page.getByRole("button", { name, exact });
+const expect = (ok, message) => { if (!ok) throw new Error(message); };
+const settle = (ms = 1200) => page.waitForTimeout(ms);
+
+try {
+  await page.goto(address, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => document.querySelector(".viewer canvas") && !document.querySelector(".stage .status"));
+
+  // Lesson: every structure in the search list can be shown
+  await page.getByLabel("Find a structure").fill("");
+  await page.getByLabel("Find a structure").focus();
+  const structures = await page.locator(".found button").allInnerTexts();
+  expect(structures.length >= 18, "Only " + structures.length + " structures were found in the 3D model");
+  await button("Superior mesenteric vein").click();
+  await page.locator(".caption h2", { hasText: "Superior mesenteric vein" }).waitFor();
+  console.log("PASS lesson:", structures.length, "structures");
+
+  // Name it: a near miss, a wrong name, then the right one without pressing Enter
+  await page.locator(".nav").getByRole("button", { name: "Practise" }).click();
+  const answer = page.getByLabel("Your answer");
+  await answer.fill("jejunun"); await answer.press("Enter");
+  await page.getByText("Check the spelling").waitFor();
+  await answer.fill("duodenum"); await answer.press("Enter");
+  await page.getByText("Try again.").waitFor();
+  await answer.fill("jejunum");
+  await page.getByText("Correct.").waitFor();
+  await button("Again").click();
+  await page.getByText("2 of 13").waitFor();
+  await button("Leave").click();
+  console.log("PASS name it");
+
+  // Choose: play a whole advanced round to its end
+  await page.locator(".tabs").getByRole("button", { name: "Practise" }).click();
+  await button("Advanced").click();
+  await button("Choose Pick from four answers").click();
+  const total = Number((await page.locator(".tally span").first().innerText()).split(" of ")[1]);
+  for (let i = 0; i < total; i++) {
+    for (;;) {
+      await page.locator(".choice:enabled").first().click();
+      if (await page.locator(".rate").count()) break;
+    }
+    expect(await page.locator(".choice.good").count() === 1, "No single right answer in question " + (i + 1));
+    await button("Solid").click();
+  }
+  await page.getByText("Session finished").waitFor();
+  await button("Back to the lesson").click();
+  console.log("PASS choose:", total, "questions");
+
+  // CT
+  await button("CT").click();
+  const organs = page.locator('[data-testid^="ct-item-"]');
+  await organs.first().waitFor();
+  expect(await organs.count() >= 10, "Too few organs on the CT");
+  const canvas = page.locator('[data-testid="ct-screen"] canvas.ct-canvas');
+  const size = await canvas.evaluate((element) => [element.width, element.height]);
+  expect(size[0] > 300 && size[1] > 200, "The CT canvas is too small: " + size);
+  await page.getByTestId("ct-item-5").click();
+  await page.getByTestId("scan-caption").getByText("Liver").waitFor();
+  await settle();
+  const picture = async () => (await canvas.screenshot()).toString("base64");
+  const soft = await picture();
+  await page.getByLabel("Window").selectOption("bone"); await settle(500);
+  expect(await picture() !== soft, "The bone window did not change the picture");
+  const slice = page.locator('[data-testid="ct-screen"] .slice span');
+  const before = await slice.innerText();
+  await canvas.hover(); await page.mouse.wheel(0, 300); await settle(500);
+  expect(await slice.innerText() !== before, "Scrolling did not change the slice");
+  for (const plane of ["Coronal", "Sagittal", "Axial"]) await button(plane).click();
+  await button("Quiz me on this scan").click();
+  await page.getByTestId("scan-quiz").waitFor();
+  await button("Show me").click(); await button("Next").click();
+  await page.getByText("2 of ", { exact: false }).first().waitFor();
+  await button("End quiz").click();
+  console.log("PASS CT:", await organs.count(), "organs");
+
+  // X-ray
+  await button("X-ray").click();
+  await page.waitForFunction(() => document.querySelector(".film.on"));
+  await page.getByTestId("xray-select-right-lung").click();
+  await page.getByLabel("Note for point 1").fill("Test note");
+  const lung = await page.getByTestId("xray-point").boundingBox();
+  await page.mouse.click(lung.x + lung.width / 2, lung.y + lung.height / 2);
+  await page.getByTestId("xray-point-card").nth(1).getByText("Right lung").waitFor();
+  await button("Clear all points").click();
+  expect(await page.getByTestId("xray-point").count() === 0, "The points were not cleared");
+  await page.getByTestId("xray-lateral").click();
+  expect(await page.getByTestId("xray-mask").count() === 0, "The side view shows the front view colours");
+  await page.getByTestId("xray-pa").click();
+  console.log("PASS X-ray");
+
+  // MRI
+  await button("MRI").click();
+  const regions = page.locator('[data-testid^="mri-item-"]');
+  await regions.first().waitFor();
+  expect(await regions.count() >= 80, "Too few brain regions: " + await regions.count());
+  await regions.nth(10).click();
+  await page.locator('[data-testid="mri-screen"] [data-testid="scan-caption"]').waitFor();
+  console.log("PASS MRI:", await regions.count(), "regions");
+
+  // Back to the CT without loading it again
+  await button("CT").click();
+  await page.getByTestId("ct-item-5").waitFor();
+  await page.screenshot({ path: "live-test.png" });
+  const real = problems.filter((item) => !(address.includes("127.0.0.1") && item.includes("wikimedia")));
+  expect(!real.length, "Problems on the page:\n" + real.join("\n"));
+  console.log("PASS everything");
+} catch (error) {
+  await page.screenshot({ path: "live-test.png" });
+  console.error(error, problems);
+  process.exitCode = 1;
+} finally {
+  await browser.close();
+}

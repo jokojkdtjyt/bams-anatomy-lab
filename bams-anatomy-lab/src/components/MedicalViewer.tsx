@@ -1,276 +1,316 @@
-import { useEffect, useRef, useState } from "react";
-import type { MutableRefObject } from "react";
+import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
 import NiiVue, { SLICE_TYPE } from "@niivue/niivue";
+import { reducedMotion } from "@/lib/feel";
 
-type Pin = { labelId: number; name?: string; x: number; y: number; z: number; voxelCount?: number; coordinateSpace?: "voxel" | "mm" };
-type PinDocument = { format?: string; coordinateSpace?: "voxel" | "mm"; pins: Pin[] };
-type LabelInfo = { name_fr: string; name_en: string; name_ar: string; category: string; color: string };
-type LabelMap = Record<number, LabelInfo>;
-type DetectedStructure = { labelId: number; name: string; x: number; y: number; z: number; slice: number; voxelCount: number; coordinateSpace: "voxel" };
+type Vec = [number, number, number];
+export type Plane = "axial" | "coronal" | "sagittal";
+export type ScanStructure = { id: number; name: string; color: string; volume: number; point: Vec; low: Vec; high: Vec };
+
+export type ScanHandle = {
+  /** Travels through the slices to a structure and closes in on it. */
+  goTo: (item: ScanStructure) => void;
+  /** Shows the slice of a structure without giving away where it is. */
+  showSlice: (item: ScanStructure) => void;
+  setSlice: (index: number) => void;
+  zoom: (factor: number) => void;
+  reset: () => void;
+  /** Position on the page of a voxel of the scan, or null when it is not on this slice. */
+  project: (voxel: Vec) => { x: number; y: number } | null;
+};
 
 type Props = {
-  scanFile: File | string | null;
-  maskUrl: string;
-  labelsUrl: string;
-  pinsUrl: string;
-  fallbackScanUrl?: string;
-  fallbackMaskUrl?: string;
-  showMasks?: boolean;
-  maskOpacity?: number;
-  maskColormap?: string;
-  viewerRef: MutableRefObject<NiiVue | null>;
-  windowPreset?: string;
-  viewMode?: "single" | "multiplanar";
-  plane?: "axial" | "coronal" | "sagittal";
-  onSliceChange?: (slice: number) => void;
-  onIdentified?: (label: string) => void;
-  onStructuresReady?: (structures: DetectedStructure[]) => void;
-  onStatus?: (status: string) => void;
+  scan: string | File;
+  mask: string;
+  labels: string;
+  window: [number, number] | null;
+  plane: Plane;
+  colors: boolean;
+  opacity: number;
+  selected: number | null;
+  cross: boolean;
+  onReady: (items: ScanStructure[]) => void;
+  onFail: (message: string) => void;
+  onSlice: (index: number, count: number) => void;
+  onPick: (item: ScanStructure | null) => void;
+  onHover: (item: ScanStructure | null, x: number, y: number) => void;
+  ref?: Ref<ScanHandle>;
 };
 
-const DEMO_SCAN = "https://niivue.com/demos/images/mni152.nii.gz";
-const DEMO_MASK = "https://niivue.com/demos/images/aal.nii.gz";
-const WINDOWS: Record<string, [number, number]> = {
-  soft: [-160, 240], mediastinum: [-160, 240], lung: [-1000, 400], bone: [-300, 1500], brain: [30, 80],
-};
+const AXIS: Record<Plane, 0 | 1 | 2> = { sagittal: 0, coronal: 1, axial: 2 };
+const SLICES = { axial: SLICE_TYPE.AXIAL, coronal: SLICE_TYPE.CORONAL, sagittal: SLICE_TYPE.SAGITTAL };
+const DRAG_CLICK_AND_PAN = 10;
 
-function normalizeLabels(raw: any): LabelMap {
-  const output: LabelMap = {};
-  const entries = Array.isArray(raw?.labels) ? raw.labels : Array.isArray(raw) ? raw : null;
-  if (entries) {
-    entries.forEach((entry: any, index: number) => {
-      const id = Number(raw?.I?.[index] ?? entry?.id ?? entry?.index ?? index);
-      if (!Number.isFinite(id) || id === 0) return;
-      const name = typeof entry === "string" ? entry : String(entry?.name ?? entry?.label ?? `Region ${id}`);
-      const rgb = entry?.color ?? [raw?.R?.[index], raw?.G?.[index], raw?.B?.[index]];
-      const color = Array.isArray(rgb) && rgb.every((v: unknown) => Number.isFinite(Number(v))) ? "#" + rgb.slice(0, 3).map((v: number) => Math.round(Number(v) > 1 ? Number(v) : Number(v) * 255).toString(16).padStart(2, "0")).join("") : "#9aa0aa";
-      output[id] = { name_fr: name.replaceAll("_", " "), name_en: name.replaceAll("_", " "), name_ar: name, category: "AAL atlas", color };
-    });
-  } else if (raw && typeof raw === "object") {
-    Object.entries(raw).forEach(([key, value]: [string, any]) => {
-      const id = Number(key);
-      if (!Number.isFinite(id) || !value || typeof value !== "object") return;
-      output[id] = {
-        name_fr: String(value.name_fr ?? value.name_en ?? value.name ?? key),
-        name_en: String(value.name_en ?? value.name_fr ?? value.name ?? key),
-        name_ar: String(value.name_ar ?? value.name_en ?? value.name ?? key),
-        category: String(value.category ?? "Anatomical structure"),
-        color: String(value.color ?? "#9aa0aa"),
-      };
-    });
-  }
-  return output;
+const WORDS: Record<string, string> = {
+  Cerebelum: "Cerebellum", Sup: "superior", Inf: "inferior", Mid: "middle", Med: "medial", Medial: "medial", Orb: "orbital", Oper: "opercular", Tri: "triangular",
+  Ant: "anterior", Post: "posterior", Supp: "Supplementary", Motor: "motor", Area: "area", Pole: "pole", Lobule: "lobule", ParaHippocampal: "Parahippocampal", SupraMarginal: "Supramarginal",
+};
+/** "Frontal_Sup_Orb_L" becomes "Frontal superior orbital, left". */
+function readable(name: string) {
+  const words = name.trim().split(/[_ ]+/);
+  const side = { L: ", left", R: ", right" }[words.at(-1) ?? ""];
+  if (!side) return words.length > 1 && !name.includes("_") ? name : words.map((word) => WORDS[word] ?? word).join(" ");
+  return words.slice(0, -1).map((word) => WORDS[word] ?? word).join(" ") + side;
 }
 
-export default function MedicalViewer({ scanFile, maskUrl, labelsUrl, pinsUrl, fallbackScanUrl = DEMO_SCAN, fallbackMaskUrl = DEMO_MASK, showMasks = true, maskOpacity = 0.48, maskColormap, viewerRef, windowPreset = "soft", plane = "axial", onSliceChange, onIdentified, onStructuresReady, onStatus }: Props) {
+type Label = { name: string; rgb: Vec };
+function readLabels(raw: any): Map<number, Label> {
+  const out = new Map<number, Label>();
+  if (Array.isArray(raw?.labels)) raw.labels.forEach((name: string, i: number) => {
+    const id = Number(raw.I?.[i] ?? i);
+    if (id) out.set(id, { name: readable(name), rgb: [raw.R[i], raw.G[i], raw.B[i]] });
+  });
+  else Object.entries(raw ?? {}).forEach(([key, value]: [string, any]) => {
+    const hex = parseInt(String(value?.color ?? "#9aa0aa").slice(1), 16);
+    if (Number(key) && value?.name_en) out.set(Number(key), { name: value.name_en, rgb: [hex >> 16, (hex >> 8) & 255, hex & 255] });
+  });
+  return out;
+}
+
+const apply = (m: number[][], v: ArrayLike<number>): Vec => [0, 1, 2].map((r) => m[r][0] * v[0] + m[r][1] * v[1] + m[r][2] * v[2] + m[r][3]) as Vec;
+function invert(m: number[][]) {
+  const [[a, b, c], [d, e, f], [g, h, i]] = m;
+  const det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g) || 1;
+  const r = [[e * i - f * h, c * h - b * i, b * f - c * e], [f * g - d * i, a * i - c * g, c * d - a * f], [d * h - e * g, b * g - a * h, a * e - b * d]].map((row) => row.map((v) => v / det));
+  return r.map((row) => [...row, -(row[0] * m[0][3] + row[1] * m[1][3] + row[2] * m[2][3])]);
+}
+
+/** One representative point per label: a real voxel of it, on the slice where it is largest. */
+function measure(volume: any, labels: Map<number, Label>): ScanStructure[] {
+  const image = volume.img as ArrayLike<number>;
+  const [nx, ny, nz] = [volume.dims[1], volume.dims[2], volume.dims[3]] as Vec;
+  const size = Math.max(...labels.keys()) + 1;
+  const area = new Uint32Array(size * nz), sumX = new Float64Array(size * nz), sumY = new Float64Array(size * nz);
+  const low = new Int32Array(size * 3).fill(1e9), high = new Int32Array(size * 3).fill(-1);
+  let at = 0;
+  for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
+    const id = image[at++];
+    if (!id || id >= size) continue;
+    const k = id * nz + z, b = id * 3;
+    area[k]++; sumX[k] += x; sumY[k] += y;
+    if (x < low[b]) low[b] = x; if (x > high[b]) high[b] = x;
+    if (y < low[b + 1]) low[b + 1] = y; if (y > high[b + 1]) high[b + 1] = y;
+    if (z < low[b + 2]) low[b + 2] = z; if (z > high[b + 2]) high[b + 2] = z;
+  }
+  const affine = volume.hdr.affine as number[][];
+  const items: ScanStructure[] = [];
+  labels.forEach(({ name, rgb }, id) => {
+    let z = -1, most = 0, voxels = 0;
+    for (let k = 0; k < nz; k++) { const n = area[id * nz + k]; voxels += n; if (n > most) { most = n; z = k; } }
+    if (z < 0) return;
+    const cx = sumX[id * nz + z] / most, cy = sumY[id * nz + z] / most;
+    let best = Infinity, px = 0, py = 0;
+    for (let y = low[id * 3 + 1]; y <= high[id * 3 + 1]; y++) for (let x = low[id * 3]; x <= high[id * 3]; x++) {
+      if (image[(z * ny + y) * nx + x] !== id) continue;
+      const d = (x - cx) ** 2 + (y - cy) ** 2;
+      if (d < best) { best = d; px = x; py = y; }
+    }
+    const a = apply(affine, low.subarray(id * 3, id * 3 + 3)), b = apply(affine, high.subarray(id * 3, id * 3 + 3));
+    items.push({ id, name, color: `rgb(${rgb.join(",")})`, volume: voxels, point: apply(affine, [px, py, z]), low: a.map((v, i) => Math.min(v, b[i])) as Vec, high: a.map((v, i) => Math.max(v, b[i])) as Vec });
+  });
+  return items.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export default function MedicalViewer(props: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [ready, setReady] = useState(false);
-  const [attached, setAttached] = useState(false);
-  const callbacks = useRef({ onSliceChange, onIdentified, onStructuresReady, onStatus });
-  const planeRef = useRef(plane);
-  const labelsRef = useRef<LabelMap>({});
-  const pinsRef = useRef<PinDocument>({ pins: [] });
+  const nvRef = useRef<any>(null);
+  const latest = useRef(props);
+  latest.current = props;
+  const state = useRef({ ready: false, items: new Map<number, ScanStructure>(), inverse: null as number[][] | null, raf: 0 });
 
-  useEffect(() => { callbacks.current = { onSliceChange, onIdentified, onStructuresReady, onStatus }; }, [onSliceChange, onIdentified, onStatus]);
-  useEffect(() => { planeRef.current = plane; }, [plane]);
+  const bounds = () => {
+    const volume = nvRef.current?.volumes?.[0];
+    return volume ? { low: Array.from(volume.extentsMin) as Vec, high: Array.from(volume.extentsMax) as Vec, count: (volume.dimsRAS ?? volume.dims).slice(1, 4) as Vec } : null;
+  };
+  const report = () => {
+    const nv = nvRef.current, box = bounds();
+    if (!nv || !box) return;
+    const axis = AXIS[latest.current.plane];
+    const f = (nv.getCrosshairPos()[axis] - box.low[axis]) / (box.high[axis] - box.low[axis] || 1);
+    latest.current.onSlice(Math.min(box.count[axis], Math.max(1, Math.floor(f * box.count[axis]) + 1)), box.count[axis]);
+  };
+
+  /** Glides the slice position and the zoom together. */
+  const glide = (point: Vec, view: { center: Vec; zoom: number } | null, duration = 750) => {
+    const nv = nvRef.current, box = bounds();
+    if (!nv || !box) return;
+    cancelAnimationFrame(state.current.raf);
+    const middle = box.low.map((v, i) => (v + box.high[i]) / 2) as Vec;
+    const from = nv.getCrosshairPos() as Vec;
+    const pan = Array.from(nv.pan2Dxyzmm) as number[];
+    const goal = view ? [...middle.map((v, i) => v - view.center[i]), view.zoom] : pan;
+    const started = performance.now();
+    const step = () => {
+      const t = reducedMotion() ? 1 : Math.min(1, (performance.now() - started) / duration);
+      const k = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+      nv.setCrosshairPos(from.map((v, i) => v + (point[i] - v) * k));
+      nv.pan2Dxyzmm = pan.map((v, i) => v + (goal[i] - v) * k);
+      nv.drawScene();
+      if (t < 1) state.current.raf = requestAnimationFrame(step);
+    };
+    step();
+  };
+
+  const structureAt = (event: { clientX: number; clientY: number }) => {
+    const nv = nvRef.current, mask = nv?.volumes?.[1], inverse = state.current.inverse;
+    const at = nv?.clientToCanvas(event.clientX, event.clientY);
+    const mm = at && nv.canvasToMM(at[0], at[1]);
+    if (!mm || !mask || !inverse) return null;
+    const [x, y, z] = apply(inverse, mm).map(Math.round);
+    const [, nx, ny, nz] = mask.dims;
+    if (x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz) return null;
+    return state.current.items.get(mask.img[(z * ny + y) * nx + x]) ?? null;
+  };
+
+  useImperativeHandle(props.ref, () => ({
+    goTo: (item) => {
+      const box = bounds();
+      if (!box) return;
+      const [u, v] = [0, 1, 2].filter((axis) => axis !== AXIS[latest.current.plane]);
+      const ratio = (axis: number) => (box.high[axis] - box.low[axis]) / Math.max(10, item.high[axis] - item.low[axis]);
+      const zoom = Math.min(2.8, Math.max(1, Math.min(ratio(u), ratio(v)) * 0.36));
+      const center = item.low.map((value, i) => zoom === 1 ? (box.low[i] + box.high[i]) / 2 : (value + item.high[i]) / 2) as Vec;
+      glide(item.point, { center, zoom });
+    },
+    showSlice: (item) => {
+      const box = bounds();
+      if (!box) return;
+      const axis = AXIS[latest.current.plane];
+      const middle = box.low.map((v, i) => (v + box.high[i]) / 2) as Vec;
+      const point = [...middle] as Vec;
+      point[axis] = item.point[axis];
+      glide(point, { center: middle, zoom: 1 });
+    },
+    setSlice: (index) => {
+      const nv = nvRef.current, box = bounds();
+      if (!nv || !box) return;
+      cancelAnimationFrame(state.current.raf);
+      const axis = AXIS[latest.current.plane];
+      const point = nv.getCrosshairPos() as Vec;
+      point[axis] = box.low[axis] + ((index - 0.5) / box.count[axis]) * (box.high[axis] - box.low[axis]);
+      nv.setCrosshairPos(point);
+    },
+    zoom: (factor) => {
+      const nv = nvRef.current, box = bounds();
+      if (!nv || !box) return;
+      const pan = Array.from(nv.pan2Dxyzmm) as number[];
+      const zoom = Math.min(8, Math.max(1, pan[3] * factor));
+      const middle = box.low.map((v, i) => (v + box.high[i]) / 2);
+      const center = middle.map((v, i) => zoom === 1 ? v : v - pan[i]) as Vec;
+      glide(nv.getCrosshairPos(), { center, zoom }, 320);
+    },
+    reset: () => {
+      const box = bounds();
+      if (box) glide(nvRef.current.getCrosshairPos(), { center: box.low.map((v, i) => (v + box.high[i]) / 2) as Vec, zoom: 1 }, 500);
+    },
+    project: (voxel) => {
+      const nv = nvRef.current, volume = nv?.volumes?.[0], canvas = canvasRef.current;
+      if (!volume || !canvas) return null;
+      const mm = apply(volume.hdr.affine, voxel);
+      const axis = AXIS[latest.current.plane], box = bounds()!;
+      if (Math.abs(mm[axis] - nv.getCrosshairPos()[axis]) > (box.high[axis] - box.low[axis]) / box.count[axis] * 0.75) return null;
+      const at = nv.mmToCanvas(mm);
+      return at ? { x: at.x * canvas.clientWidth / canvas.width, y: at.y * canvas.clientHeight / canvas.height } : null;
+    },
+  }), []);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const nv = new NiiVue({ backgroundColor: [0, 0, 0, 1] } as any) as any;
-    nv.opts.isNearestInterpolation = false;
-    nv.is3DCrosshairVisible = false;
-    nv.isColorbarVisible = false;
-    nv.isOrientCubeVisible = false;
-    viewerRef.current = nv as NiiVue;
+    const canvas = canvasRef.current!;
     let alive = true;
-
-    const onImageLoaded = () => {
-      if (!alive) return;
-      nv.sliceType = SLICE_TYPE.AXIAL;
-      nv.drawScene?.();
-      setReady(true);
-    };
-    nv.addEventListener("imageLoaded", onImageLoaded);
-
-    void nv.attachToCanvas(canvas).then(() => {
-      if (!alive) return;
-      nv.sliceType = SLICE_TYPE.AXIAL;
-      nv.drawScene?.();
-      setAttached(true);
-    }).catch((e: unknown) => callbacks.current.onStatus?.(e instanceof Error ? e.message : "Viewer initialisation failed"));
-
-    const onLocation = (event: Event) => {
-      const detail = (event as CustomEvent).detail;
-      const values = detail?.values || [];
-      const vox = detail?.vox || detail?.voxel || [];
-      const atlasLabel = String(values?.[1]?.label ?? "");
-      const labelId = Number(values?.[1]?.value ?? values?.[1]?.idx ?? values?.[1]);
-      const metadata = labelsRef.current[labelId];
-      const voxelPin = pinsRef.current.pins.find((item) => {
-        if (item.coordinateSpace === "mm" && detail?.mm) return Math.hypot(item.x - detail.mm[0], item.y - detail.mm[1], item.z - detail.mm[2]) < 8;
-        if (vox.length >= 3) return Math.hypot(item.x - Number(vox[0]), item.y - Number(vox[1]), item.z - Number(vox[2])) < 4;
-        return false;
-      });
-      const pin = pinsRef.current.pins.find((item) => item.labelId === labelId) || voxelPin;
-      const name = pin?.name || atlasLabel || metadata?.name_en || metadata?.name_fr;
-      if (name) callbacks.current.onIdentified?.(name);
-      else if (labelId === 0) callbacks.current.onIdentified?.("");
-      const z = Number(vox?.[2] ?? values?.[2]?.value ?? values?.[2]);
-      const volume = (viewerRef.current as any)?.volumes?.[0];
-      const dims = volume?.dims || [];
-      const count = Number(dims[3] ?? dims[2] ?? 200);
-      if (Number.isFinite(z)) callbacks.current.onSliceChange?.(Math.round((z / Math.max(1, count - 1)) * 200));
-    };
-    nv.addEventListener("locationChange", onLocation);
-
-
-    return () => {
-      alive = false;
-      nv.removeEventListener("locationChange", onLocation);
-      nv.removeEventListener("imageLoaded", onImageLoaded);
-      nv.destroy();
-      viewerRef.current = null;
-    };
-  }, [viewerRef]);
-
-  useEffect(() => {
-    const nv = viewerRef.current as any;
-    if (!nv || !attached) return;
-    let cancelled = false;
-    const name = typeof scanFile === "string" ? scanFile.split("/").pop() || "Anatomical scan" : scanFile?.name || "Anatomical scan";
-    const [cal_min, cal_max] = WINDOWS[windowPreset] || WINDOWS.soft;
-    callbacks.current.onStatus?.("Loading scan + segmentation…");
+    const nv = new NiiVue({ backgroundColor: [0, 0, 0, 1], isColorbarVisible: false, isLegendVisible: false } as any) as any;
+    nvRef.current = nv;
+    nv.placeholderText = "";
+    nv.isOrientCubeVisible = false;
+    // Scans are read as if facing the patient: the patient's right is on the left of the picture.
+    nv.isRadiological = true;
+    nv.primaryDragMode = DRAG_CLICK_AND_PAN;
+    nv.crosshairColor = [0.37, 0.82, 0.64, 0.75];
+    nv.crosshairWidth = 1;
+    nv.crosshairGap = 12;
+    nv.fontColor = [0.65, 0.73, 0.69, 1];
+    nv.addEventListener("locationChange", report);
 
     const load = async () => {
-      try {
-        const [labelsResponse, pinsResponse] = await Promise.all([
-          fetch(labelsUrl).then(async (response) => {
-            if (response.ok) return response.json();
-            return { labels: [] };
-          }),
-          fetch(pinsUrl).then((response) => response.ok ? response.json() : { pins: [] }).catch(() => ({ pins: [] })),
-        ]);
-        if (cancelled) return;
-        labelsRef.current = normalizeLabels(labelsResponse);
-        pinsRef.current = Array.isArray(pinsResponse) ? { pins: pinsResponse } : { pins: Array.isArray(pinsResponse?.pins) ? pinsResponse.pins : [] };
-      } catch (error) {
-        callbacks.current.onStatus?.("Label metadata unavailable · " + (error instanceof Error ? error.message : String(error)));
-        labelsRef.current = {};
-        pinsRef.current = { pins: [] };
+      const { scan, mask, labels, window: range } = latest.current;
+      await nv.attachToCanvas(canvas);
+      if (!alive) return;
+      nv.sliceType = SLICES[latest.current.plane];
+      const name = typeof scan === "string" ? scan.split("/").pop() : scan.name;
+      await nv.loadVolumes([{ url: scan, name, colormap: "gray", ...(range ? { calMin: range[0], calMax: range[1] } : {}) }]);
+      if (!alive) return;
+      const volume = nv.volumes[0];
+      if (!volume) throw new Error("The scan could not be read");
+      if (!range) await nv.setVolume(0, { calMin: volume.robustMin, calMax: volume.robustMax * 1.08 });
+      let items: ScanStructure[] = [];
+      if (mask) {
+        const names = readLabels(await fetch(labels).then((response) => response.json()));
+        const ids = [...names.keys()].sort((a, b) => a - b);
+        const map = nv.addColormap("bams-" + name, {
+          I: [0, ...ids], labels: ["", ...ids.map((id) => names.get(id)!.name)], A: [0, ...ids.map(() => 255)],
+          R: [0, ...ids.map((id) => names.get(id)!.rgb[0])], G: [0, ...ids.map((id) => names.get(id)!.rgb[1])], B: [0, ...ids.map((id) => names.get(id)!.rgb[2])],
+        });
+        await nv.addVolume({ url: mask, name: "Structures", colormap: map, opacity: latest.current.colors ? latest.current.opacity : 0, isNearestInterpolation: true, isColormapAlphaKept: true });
+        if (!alive) return;
+        nv.isLegendVisible = false;
+        items = measure(nv.volumes[1], names);
+        state.current.items = new Map(items.map((item) => [item.id, item]));
+        state.current.inverse = invert(nv.volumes[1].hdr.affine);
       }
-
-      const primaryScan = scanFile || DEMO_SCAN;
-      const attempts = [{ scan: primaryScan, mask: maskUrl, fallback: false }];
-      if (fallbackScanUrl && fallbackMaskUrl) attempts.push({ scan: fallbackScanUrl, mask: fallbackMaskUrl, fallback: true });
-      let loaded = false;
-      for (const attempt of attempts) {
-        try {
-          // Load the CT first. A broken/blocked overlay must never blank the diagnostic image.
-          await nv.loadVolumes([
-            { url: attempt.scan, name: attempt.fallback ? "MNI152 fallback" : name, colormap: "gray", opacity: 1.0, calMin: cal_min, calMax: cal_max },
-          ]);
-          if (cancelled) return;
-
-          let overlayLoaded = false;
-          if (attempt.mask) {
-            try {
-              if (maskColormap) await nv.addColormapFromUrl(labelsUrl, maskColormap);
-              await nv.addVolume({ url: attempt.mask, name: "Anatomical segmentation", colormap: maskColormap || "actc", opacity: showMasks ? maskOpacity : 0.0, isNearestInterpolation: true });
-              overlayLoaded = true;
-            } catch (overlayError) {
-              const reason = overlayError instanceof Error ? overlayError.message : String(overlayError);
-              callbacks.current.onStatus?.("CT loaded; segmentation failed · " + reason);
-              console.error("[BAMS CT] Segmentation overlay failed", { mask: attempt.mask, error: overlayError });
-            }
-          }
-          if (cancelled) return;
-          // If pins.json has no coordinates yet, derive one voxel-space centroid per
-          // integer label from the loaded mask. Explicit pins.json entries take priority.
-          const maskVolume = overlayLoaded ? nv.volumes?.[1] : undefined;
-          const image = maskVolume?.img as ArrayLike<number> | undefined;
-          const mdims = maskVolume?.dims || [];
-          const nx = Number(mdims[1] || 0), ny = Number(mdims[2] || 0);
-          if (!pinsRef.current.pins.length && image && nx > 0 && ny > 0) {
-            const sums = new Map<number, { x: number; y: number; z: number; count: number }>();
-            const planeSize = nx * ny;
-            for (let index = 0; index < image.length; index++) {
-              const labelId = Math.round(Number(image[index]));
-              if (!labelId) continue;
-              const point = sums.get(labelId) || { x: 0, y: 0, z: 0, count: 0 };
-              point.x += index % nx;
-              point.y += Math.floor(index / nx) % ny;
-              point.z += Math.floor(index / planeSize);
-              point.count++;
-              sums.set(labelId, point);
-            }
-            pinsRef.current = {
-              pins: Array.from(sums.entries()).map(([labelId, point]) => ({
-                labelId,
-                name: labelsRef.current[labelId]?.name_en,
-                x: point.x / point.count,
-                y: point.y / point.count,
-                z: point.z / point.count,
-                voxelCount: point.count,
-                coordinateSpace: "voxel" as const,
-              })),
-            };
-          }
-          callbacks.current.onStructuresReady?.(pinsRef.current.pins.map(pin => ({
-            labelId: pin.labelId,
-            name: pin.name || labelsRef.current[pin.labelId]?.name_en || labelsRef.current[pin.labelId]?.name_fr || `Structure ${pin.labelId}`,
-            x: pin.x, y: pin.y, z: pin.z,
-            slice: Math.round((pin.z / Math.max(1, Number((nv.volumes?.[0]?.dims || [])[3] || 200) - 1)) * 200),
-            voxelCount: pin.voxelCount || 0,
-            coordinateSpace: "voxel" as const,
-          })).filter(item => Boolean(labelsRef.current[item.labelId])));
-          nv.sliceType = SLICE_TYPE.AXIAL;
-          nv.drawScene?.();
-          const volume = nv.volumes?.[0];
-          const dims = volume?.dims || [];
-          const zCount = Number(dims[3] ?? dims[2] ?? 200);
-          const center = [Math.round((dims[1] || 1) / 2), Math.round((dims[2] || 1) / 2), Math.round((Math.max(1, zCount) - 1) / 2)];
-          const mm = volume?.vox2mm?.(center);
-          if (mm) nv.crosshairPos = mm;
-          callbacks.current.onSliceChange?.(100);
-          if (overlayLoaded) callbacks.current.onStatus?.(attempt.fallback ? "Fallback dataset loaded" : name.toLowerCase().includes("mni152") ? "MRI + AAL atlas loaded" : "CT + TotalSegmentator organ segmentation loaded");
-          else if (!attempt.mask) callbacks.current.onStatus?.(name.toLowerCase().includes("mni152") ? "MRI volume loaded · MNI152 T1" : "CT volume loaded · no segmentation attached");
-          else callbacks.current.onStatus?.("CT volume loaded · segmentation unavailable");
-          setReady(true);
-          loaded = true;
-          break;
-        } catch (error) {
-          const reason = error instanceof Error ? error.message : String(error);
-          callbacks.current.onStatus?.((attempt.fallback ? "Fallback load failed · " : "Dataset load failed · ") + reason);
-          console.error("[BAMS CT] NIfTI load failed", { scan: attempt.scan, mask: attempt.mask, error });
-        }
-      }
-      if (!loaded && !cancelled) callbacks.current.onStatus?.("CT DATA FAILED TO LOAD — check the error above and the dataset host.");
+      state.current.ready = true;
+      nv.drawScene();
+      report();
+      latest.current.onReady(items);
     };
-    void load();
-    return () => { cancelled = true; };
-  }, [scanFile, maskUrl, labelsUrl, pinsUrl, fallbackScanUrl, fallbackMaskUrl, maskColormap, viewerRef, attached]);
+    load().catch((error) => {
+      if (!alive) return;
+      console.error("[BAMS scans] The scan did not load", error);
+      latest.current.onFail(error instanceof Error ? error.message : String(error));
+    });
+
+    let down: { x: number; y: number } | null = null;
+    let hoverAt = 0;
+    const onDown = (event: PointerEvent) => { cancelAnimationFrame(state.current.raf); down = event.isPrimary && event.button === 0 ? { x: event.clientX, y: event.clientY } : null; };
+    const onUp = (event: PointerEvent) => {
+      if (down && Math.hypot(event.clientX - down.x, event.clientY - down.y) < 6 && state.current.ready) latest.current.onPick(structureAt(event));
+      down = null;
+    };
+    const onMove = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse" || event.buttons || !state.current.ready || performance.now() - hoverAt < 40) return;
+      hoverAt = performance.now();
+      const box = canvas.getBoundingClientRect();
+      latest.current.onHover(structureAt(event), event.clientX - box.left, event.clientY - box.top);
+    };
+    const onLeave = () => latest.current.onHover(null, 0, 0);
+    canvas.addEventListener("pointerdown", onDown);
+    canvas.addEventListener("pointerup", onUp);
+    canvas.addEventListener("pointermove", onMove);
+    canvas.addEventListener("pointerleave", onLeave);
+    return () => {
+      alive = false;
+      cancelAnimationFrame(state.current.raf);
+      state.current = { ready: false, items: new Map(), inverse: null, raf: 0 };
+      canvas.removeEventListener("pointerdown", onDown);
+      canvas.removeEventListener("pointerup", onUp);
+      canvas.removeEventListener("pointermove", onMove);
+      canvas.removeEventListener("pointerleave", onLeave);
+      nv.removeEventListener("locationChange", report);
+      nv.destroy();
+      nvRef.current = null;
+    };
+  }, []);
 
   useEffect(() => {
-    const nv = viewerRef.current as any;
-    if (!nv || !ready) return;
-    const [min, max] = WINDOWS[windowPreset] || WINDOWS.soft;
-    const volume = nv.volumes?.[0];
-    if (volume) { volume.cal_min = min; volume.cal_max = max; nv.updateGLVolume?.(); nv.drawScene?.(); }
-  }, [windowPreset, ready, viewerRef]);
-
+    if (state.current.ready && props.window) void nvRef.current.setVolume(0, { calMin: props.window[0], calMax: props.window[1] });
+  }, [props.window]);
   useEffect(() => {
-    const nv = viewerRef.current as any;
-    if (!nv || !ready) return;
-    if (nv.volumes?.[1]) void nv.setVolume?.(1, { opacity: showMasks ? maskOpacity : 0.0, colormap: maskColormap || "actc", isNearestInterpolation: true });
-  }, [showMasks, maskOpacity, maskColormap, ready, viewerRef]);
-
+    if (state.current.ready && nvRef.current.volumes[1]) void nvRef.current.setVolume(1, { opacity: props.colors ? props.opacity : 0, selectedLabels: props.selected ? [props.selected] : [] });
+  }, [props.colors, props.opacity, props.selected]);
   useEffect(() => {
-    const nv = viewerRef.current as any;
-    if (!nv || !ready) return;
-    nv.sliceType = planeRef.current === "axial" ? SLICE_TYPE.AXIAL : planeRef.current === "coronal" ? SLICE_TYPE.CORONAL : SLICE_TYPE.SAGITTAL;
-    nv.drawScene?.();
-  }, [plane, ready, viewerRef]);
+    const nv = nvRef.current;
+    if (!nv) return;
+    nv.sliceType = SLICES[props.plane];
+    if (state.current.ready) { nv.drawScene(); report(); }
+  }, [props.plane]);
+  useEffect(() => { if (nvRef.current) { nvRef.current.crosshairWidth = props.cross ? 1 : 0; if (state.current.ready) nvRef.current.drawScene(); } }, [props.cross]);
 
-  return <canvas ref={canvasRef} className="ct-canvas" aria-label="Interactive grayscale anatomical scan with colored segmentation overlay" style={{ position: "absolute", inset: 0, display: "block", width: "100%", height: "100%", background: "#000", objectFit: "contain" }} />;
+  return <canvas ref={canvasRef} className="ct-canvas" aria-label="Scan. Click to name a structure, scroll to change slice, drag to move." />;
 }

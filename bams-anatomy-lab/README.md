@@ -14,3 +14,12 @@ npm run dev
 ```
 
 The GitHub Actions workflow downloads the two Lesson 7 model files into public/models before building. See the repository-level README and ATTRIBUTION.md for model licensing and credits.
+
+## Design
+
+Colours, type, buttons and motion follow the BAMS landing page (`STYLE.md` in the `bams` repository). The lesson is light. CT, X-ray and MRI use the same layout in black: the `.night` block in `src/index.css` changes only the colours.
+
+- `src/lesson/`: questions, course text, structures and their colours
+- `src/components/ZAnatomyLessonViewer.tsx`: 3D model, camera and picking
+- `src/components/MedicalViewer.tsx`: CT and MRI. Scans are shown in radiological view, with the patient's right on the left
+- `tests/live.mjs`: plays through the site after each publish

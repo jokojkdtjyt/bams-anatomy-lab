@@ -2,3 +2,10 @@ node_modules/
 dist/
 *.tsbuildinfo
 .DS_Store
+
+# Downloaded by the deploy workflow
+public/models/*.glb
+public/scans/*.nii.gz
+public/scans/*.png
+live-test.png
+package-lock.json
