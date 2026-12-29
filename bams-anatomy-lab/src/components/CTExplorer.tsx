@@ -41,6 +41,7 @@ function VolumeScreen({ kind }: { kind: Volume }) {
   const view = useRef<ScanHandle>(null);
   const [items, setItems] = useState<ScanStructure[]>([]);
   const [phase, setPhase] = useState<"loading" | "ready" | "error">("loading");
+  const [percent, setPercent] = useState(0);
   const [plane, setPlane] = useState<Plane>("axial");
   const [range, setRange] = useState("soft");
   const [colors, setColors] = useState(true);
@@ -106,13 +107,13 @@ function VolumeScreen({ kind }: { kind: Volume }) {
     <section className="stage">
       <MedicalViewer key={own ? own.name + own.lastModified : kind} ref={view} scan={own ?? config.scanUrl} mask={own ? "" : config.maskUrl} labels={config.labelsUrl}
         window={kind === "ct" ? WINDOWS[range].range : null} plane={plane} colors={colors} opacity={opacity} selected={selected?.id ?? null} cross={!quiz}
-        onReady={(list) => { setItems(list); setPhase("ready"); }} onFail={() => setPhase("error")}
+        onReady={(list) => { setItems(list); setPhase("ready"); }} onProgress={setPercent} onFail={() => setPhase("error")}
         onSlice={(index, count) => setSlice((old) => old.index === index && old.count === count ? old : { index, count })}
         onPick={pick} onHover={(item, x, y) => setHover(item && !quiz ? { item, x, y } : null)} />
       {study && <StudyPins study={study} view={view} />}
       {hover && <span className="tip" style={{ transform: `translate(${hover.x + 16}px, ${hover.y + 18}px)` }}><i style={{ background: hover.item.color }} />{hover.item.name}</span>}
       <div className="fade" />
-      {phase !== "ready" && <p className="status" role="status">{phase === "error" ? "The scan did not load. Check your connection, or try a browser with 3D graphics turned on." : "Loading the scan"}</p>}
+      {phase !== "ready" && <p className="status" role="status">{phase === "error" ? "The scan did not load. Check your connection, or try a browser with 3D graphics turned on." : !percent ? "Loading the scan" : percent < 99 ? `Loading the scan, ${percent}%` : "Preparing the scan"}</p>}
       <div className="corner">
         {selected && <div className="caption swap" key={selected.id} data-testid="scan-caption"><h2><i style={{ background: selected.color }} />{selected.name}</h2></div>}
         <label className="slice"><span>Slice {slice.index} of {slice.count}</span><input type="range" aria-label="Slice" min={1} max={slice.count} value={slice.index} onChange={(event) => view.current?.setSlice(Number(event.target.value))} /></label>

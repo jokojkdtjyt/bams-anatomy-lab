@@ -160,7 +160,7 @@ jobs:
           test -s public/scans/totalsegmentator_s0024_organs.nii.gz
           echo "TotalSegmentator assets downloaded:"
           du -h public/scans/*
-          python -m pip install --quiet nibabel
+          python -m pip install --quiet nibabel scipy
           python - <<'PY'
           import nibabel as nib
           import numpy as np
@@ -208,6 +208,32 @@ jobs:
               raise SystemExit("FAIL: merged mask labels changed during NIfTI save")
           print(f"PASS: CT {ct.shape}; 3D merged organ mask {check.shape}; labels={present}")
           print(f"CT={ct_path.stat().st_size} bytes; merged mask={output_mask_path.stat().st_size} bytes")
+
+          # Lighter download for phones: scanner noise finer than 4 HU and the noise in the
+          # air around the patient are not visible in any window of the viewer.
+          hu = np.asarray(ct.dataobj).astype(np.float32)
+          hu = np.clip(np.round(hu / 4) * 4, -1000, 2000).astype(np.int16)
+          from scipy import ndimage
+          body = ndimage.binary_opening(hu > -500, iterations=2)
+          parts, count = ndimage.label(body)
+          if count:
+              body = parts == (np.bincount(parts.ravel())[1:].argmax() + 1)
+          for z in range(body.shape[2]):
+              body[:, :, z] = ndimage.binary_fill_holes(body[:, :, z])
+          body = ndimage.binary_dilation(body, iterations=6) | (merged > 0)
+          hu[~body] = -1000
+          light_header = ct.header.copy()
+          light_header.set_data_dtype(np.int16)
+          light_header.set_slope_inter(1, 0)
+          light = nib.Nifti1Image(hu, ct.affine, light_header)
+          light.set_qform(ct.affine, code=1)
+          light.set_sform(ct.affine, code=1)
+          nib.save(light, str(ct_path))
+          again = nib.load(str(ct_path))
+          if not np.allclose(again.affine, ct.affine, atol=1e-4) or again.shape != tuple(ct.shape):
+              raise SystemExit("FAIL: the lighter CT moved")
+          print(f"PASS: lighter CT = {ct_path.stat().st_size} bytes")
+          source_mask_path.unlink()
           PY
       - name: Build
         working-directory: bams-anatomy-lab

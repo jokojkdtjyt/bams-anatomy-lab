@@ -1,5 +1,6 @@
 import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
 import NiiVue, { SLICE_TYPE } from "@niivue/niivue";
+import { download } from "@/lib/download";
 import { reducedMotion } from "@/lib/feel";
 
 type Vec = [number, number, number];
@@ -29,6 +30,7 @@ type Props = {
   selected: number | null;
   cross: boolean;
   onReady: (items: ScanStructure[]) => void;
+  onProgress: (percent: number) => void;
   onFail: (message: string) => void;
   onSlice: (index: number, count: number) => void;
   onPick: (item: ScanStructure | null) => void;
@@ -216,6 +218,7 @@ export default function MedicalViewer(props: Props) {
   useEffect(() => {
     const canvas = canvasRef.current!;
     let alive = true;
+    const abort = new AbortController();
     const nv = new NiiVue({ backgroundColor: [0, 0, 0, 1], isColorbarVisible: false, isLegendVisible: false } as any) as any;
     nvRef.current = nv;
     nv.placeholderText = "";
@@ -235,7 +238,9 @@ export default function MedicalViewer(props: Props) {
       if (!alive) return;
       nv.sliceType = SLICES[latest.current.plane];
       const name = typeof scan === "string" ? scan.split("/").pop() : scan.name;
-      await nv.loadVolumes([{ url: scan, name, colormap: "gray", ...(range ? { calMin: range[0], calMax: range[1] } : {}) }]);
+      const file = typeof scan === "string" ? await download(scan, abort.signal, (percent) => latest.current.onProgress(percent)) : scan;
+      if (!alive) return;
+      await nv.loadVolumes([{ url: file, name, colormap: "gray", ...(range ? { calMin: range[0], calMax: range[1] } : {}) }]);
       if (!alive) return;
       const volume = nv.volumes[0];
       if (!volume) throw new Error("The scan could not be read");
@@ -286,6 +291,7 @@ export default function MedicalViewer(props: Props) {
     canvas.addEventListener("pointerleave", onLeave);
     return () => {
       alive = false;
+      abort.abort();
       cancelAnimationFrame(state.current.raf);
       state.current = { ready: false, items: new Map(), inverse: null, raf: 0 };
       canvas.removeEventListener("pointerdown", onDown);
