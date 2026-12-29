@@ -122,7 +122,7 @@ export default function XrayViewer() {
         </li>)}</ul>
         <button className="link" onClick={() => { setPoints((list) => list.filter((point) => point.view !== view)); setActive(null); }}>Clear all points</button>
       </>}
-      <p className="credits"><a href="https://github.com/AshEshghi/Deep-Learning-Implementation-of-U-Net-for-Lung-Segmentation-in-Chest-X-ray-Images" target="_blank" rel="noreferrer">Where this X-ray comes from</a></p>
+      <p className="credits"><a href={view === "pa" ? "https://github.com/AshEshghi/Deep-Learning-Implementation-of-U-Net-for-Lung-Segmentation-in-Chest-X-ray-Images" : "https://commons.wikimedia.org/wiki/File:Normal_lateral_chest_radiograph_(X-ray).jpg"} target="_blank" rel="noreferrer">Where this X-ray comes from</a></p>
     </div></div>
   </>;
 }
