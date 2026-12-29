@@ -104,7 +104,7 @@ input[type="range"] { width: 96px; height: 28px; accent-color: var(--accent); cu
 .panel::-webkit-scrollbar { display: none; }
 .eye { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; font-size: 17px; font-weight: 500; line-height: 1.4; color: var(--accent); }
 .eye:before { content: ""; flex: none; width: 28px; height: 2px; background: var(--accent); }
-.eye button { min-height: 32px; border-bottom: 1px solid var(--edge); }
+.eye button { flex: none; min-height: 32px; border-bottom: 1px solid var(--edge); }
 .eye span { color: var(--quiet); font-weight: 400; }
 .title { margin: 0; font-size: clamp(34px, min(3.6vw, 7vh), 60px); line-height: 1.08; font-weight: 600; letter-spacing: -.025em; color: var(--ink); text-wrap: balance; }
 .title.ask { font-size: clamp(28px, min(3vw, 6vh), 48px); line-height: 1.12; }
@@ -117,6 +117,9 @@ input[type="range"] { width: 96px; height: 28px; accent-color: var(--accent); cu
 .tabs { margin: 22px 0 20px; font-size: 18px; gap: 0 30px; }
 .depth { font-size: 18px; }
 .depth + .lead { margin-top: 10px; }
+.exam { padding-left: 16px; border-left: 2px solid var(--accent); }
+.exam b { font-weight: 600; color: var(--accent); }
+.units.ready { margin-bottom: 14px; }
 .small { font-size: 15px; color: var(--quiet); }
 .strong { color: var(--ink); font-weight: 500; }
 .credits { margin: 36px 0 0; font-size: 15px; color: var(--quiet); }

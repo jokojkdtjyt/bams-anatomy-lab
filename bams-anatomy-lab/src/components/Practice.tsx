@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { SETS, type Level, type Question } from "@/lesson/content";
+import type { Level, Question } from "@/lesson/content";
+import type { Lesson } from "@/lesson/types";
 import { formatTime, isNearMiss, isRight, isTypeable, letterPattern, rightOption, shuffled } from "@/lesson/answers";
-import { LESSON7_STRUCTURES, STRUCTURE } from "@/lesson/structures";
 import { respond } from "@/lib/feel";
 import type { ViewerScene } from "./ZAnatomyLessonViewer";
 import { TypedTitle } from "./Shell";
@@ -10,12 +10,17 @@ export type Mode = "type" | "find" | "choose";
 type State = "asking" | "wrong" | "near" | "right" | "shown";
 type Rating = "again" | "hard" | "solid";
 
-const optionsFor = (question: Question) => shuffled(question.options ?? [
-  question.answer,
-  ...shuffled(LESSON7_STRUCTURES.filter((item) => item.id !== question.targetId && item.label !== question.answer)).slice(0, 3).map((item) => item.label),
-]);
+/** Wrong answers come from the same family first: a nerve among nerves, a segment among segments. */
+const optionsFor = (question: Question, lesson: Lesson) => {
+  if (question.options) return shuffled(question.options);
+  const target = lesson.structures.find((item) => item.id === question.targetId);
+  const others = shuffled(lesson.structures.filter((item) => item.id !== question.targetId && !isRight(question, item.label) && Boolean(item.piece) === Boolean(target?.piece)));
+  const near = others.filter((item) => item.group === target?.group);
+  return shuffled([question.answer, ...[...near, ...others.filter((item) => !near.includes(item))].slice(0, 3).map((item) => item.label.replace(/ \(.*\)$/, ""))]);
+};
 
 type Props = {
+  lesson: Lesson;
   mode: Mode;
   level: Level;
   /** The last structure touched in the model. `at` changes with every touch. */
@@ -25,8 +30,8 @@ type Props = {
   onExit: () => void;
 };
 
-export default function Practice({ mode, level, picked, onScene, onProgress, onExit }: Props) {
-  const first = useMemo(() => SETS[level].filter((item) => mode !== "find" || item.targetId), [level, mode]);
+export default function Practice({ lesson, mode, level, picked, onScene, onProgress, onExit }: Props) {
+  const first = useMemo(() => lesson.sets[level].filter((item) => mode !== "find" || item.targetId), [lesson, level, mode]);
   const [queue, setQueue] = useState<Question[]>(first);
   const [index, setIndex] = useState(0);
   const [state, setState] = useState<State>("asking");
@@ -48,8 +53,8 @@ export default function Practice({ mode, level, picked, onScene, onProgress, onE
   const question = queue[Math.min(index, queue.length - 1)];
   const answered = state === "right" || state === "shown";
   const kind: Mode = mode === "type" && !isTypeable(question) ? "choose" : mode;
-  const options = useMemo(() => optionsFor(question), [question, index]);
-  const prompt = finished ? "" : mode === "find" ? "Find the " + question.answer.charAt(0).toLowerCase() + question.answer.slice(1)
+  const options = useMemo(() => optionsFor(question, lesson), [question, index]);
+  const prompt = finished ? "" : mode === "find" ? "Find: " + question.answer
     : question.targetId && kind === "choose" ? "Which structure is highlighted?" : question.prompt;
 
   useEffect(() => {
@@ -166,7 +171,7 @@ export default function Practice({ mode, level, picked, onScene, onProgress, onE
     <div className="say" aria-live="polite">
       {state === "asking" && mode === "find" && !hint && <p>Click it in the model. Turn and zoom to look behind.</p>}
       {state === "near" && <p><b>Almost.</b> Check the spelling.</p>}
-      {state === "wrong" && <p className="bad"><b>Not quite.</b> {mode === "find" && tried[0] ? `That is the ${(STRUCTURE.get(tried[0])?.label ?? "wrong structure").toLowerCase()}. Try again.` : "Try again."}</p>}
+      {state === "wrong" && <p className="bad"><b>Not quite.</b> {mode === "find" && tried[0] ? `That is: ${(lesson.structures.find((item) => item.id === tried[0])?.label ?? "wrong structure")}. Try again.` : "Try again."}</p>}
       {answered && <p className={state === "right" ? "good" : ""}><b>{state === "right" ? "Correct." : question.answer + "."}</b> {question.explanation}</p>}
       {hint === 1 && <p>{question.hint}</p>}
       {hint > 1 && <p className="letters" aria-label="Letter clue">{letterPattern(question.answer, hint - 1)}</p>}

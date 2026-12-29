@@ -2,10 +2,16 @@
 
 ## 3D anatomy model assets
 
-This application uses two GLB model files from the public release:
+This application uses parts of these GLB model files from the public release:
 
-- `08_visceral.glb`
+- `01_skeletal.glb`
+- `04_muscles.glb`
 - `05_cardiovascular.glb`
+- `06_lymphoid.glb`
+- `07_nervous_sense.glb`
+- `08_visceral.glb`
+
+Change made by BAMS: `tools/make_lesson_models.py` copies only the structures of each lesson (listed in `src/lesson/models.json`) into one small file per lesson. Shapes and positions are not changed. These files stay under CC BY-SA 4.0.
 
 Source package: **Anatomy Digital models v1.0**, adapted by Arjun Technology for Anatomy Digital and published under **Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)**.
 

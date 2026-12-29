@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { LEVEL_DESCRIPTIONS, SECTION_FOCUS, SECTIONS, type Level } from "@/lesson/content";
-import { LESSON7_STRUCTURES, STRUCTURE } from "@/lesson/structures";
+import type { Level } from "@/lesson/content";
+import { lessonById } from "@/lesson/lessons";
 import { ZAnatomyLessonViewer, type LoadState, type ViewerHandle, type ViewerScene, type ViewName } from "@/components/ZAnatomyLessonViewer";
 import { FeelMenu, Nav, Row, type Tab } from "@/components/Shell";
 import Practice, { type Mode } from "@/components/Practice";
@@ -19,6 +19,8 @@ const MODES: { id: Mode; title: string; note: string }[] = [
 const VIEWS: ViewName[] = ["front", "right", "left", "back"];
 
 export default function Lesson7Experience() {
+  const [lesson, setLesson] = useState(() => lessonById(new URLSearchParams(window.location.search).get("lesson")));
+  const [go, setGo] = useState<{ id: number; at: number } | null>(null);
   const [library, setLibrary] = useState(false);
   const [tab, setTab] = useState<Tab>("3d");
   const [panel, setPanel] = useState<"lesson" | "practise" | "tools">("lesson");
@@ -69,9 +71,9 @@ export default function Lesson7Experience() {
     return () => view.removeEventListener("resize", fit);
   }, []);
 
-  const available = useMemo(() => LESSON7_STRUCTURES.filter((item) => !load.ids.length || load.ids.includes(item.id)), [load.ids]);
+  const available = useMemo(() => lesson.structures.filter((item) => !load.ids.length || load.ids.includes(item.id)), [lesson, load.ids]);
   const results = available.filter((item) => (item.label + " " + item.group).toLowerCase().includes(search.trim().toLowerCase()));
-  const selected = !session && focus.length === 1 ? STRUCTURE.get(focus[0]) : undefined;
+  const selected = !session && focus.length === 1 ? lesson.structures.find((item) => item.id === focus[0]) : undefined;
   const scene = useMemo<ViewerScene>(() => session
     ? { ...practiceScene, hidden: [], names: false }
     : { ...NO_SCENE, focus, hidden, names }, [session, practiceScene, focus, hidden, names]);
@@ -87,14 +89,23 @@ export default function Lesson7Experience() {
   const openSection = (index: number) => {
     const next = section === index ? null : index;
     setSection(next);
-    select(next === null ? [] : SECTION_FOCUS[next].ids);
+    select(next === null ? [] : lesson.sections[next].ids);
     respond("tap");
   };
   const start = (mode: Mode) => { setPracticeScene(NO_SCENE); setSession({ mode, level, key: Date.now() }); setMove(false); respond("tap"); };
   const exit = () => { setSession(null); setFocus([]); };
+  const openLesson = (id: string) => {
+    const next = lessonById(id);
+    setTab("3d"); setLibrary(false); setSession(null);
+    if (next === lesson) return;
+    setLesson(next); setFocus([]); setHidden([]); setSection(0); setPanel("lesson"); setSearch("");
+    setLoad({ phase: "loading", percent: 0, ids: [] });
+    window.history.replaceState(null, "", "?lesson=" + next.id);
+  };
+  const seeOnCt = (id: number) => { setGo({ id, at: Date.now() }); setTab("ct"); respond("tap"); };
   const changeTab = (next: Tab) => { setTab(next); setLibrary(false); };
 
-  if (library) return <div className="lab scroll"><Nav tab={"" as Tab} onTab={changeTab} onLibrary={() => setLibrary(true)} /><Library onOpen={() => changeTab("3d")} /></div>;
+  if (library) return <div className="lab scroll"><Nav tab={"" as Tab} onTab={changeTab} onLibrary={() => setLibrary(true)} /><Library onOpen={openLesson} /></div>;
 
   return <>
     <div className={session ? "lab asking" : "lab"} inert={tab !== "3d"}>
@@ -106,7 +117,7 @@ export default function Lesson7Experience() {
       </header> : <Nav tab={tab} onTab={changeTab} onLibrary={() => setLibrary(true)} action={<button className="btn nav-btn" onClick={() => { setPanel("practise"); start("type"); }}>Practise</button>} />}
 
       <section className="stage">
-        <ZAnatomyLessonViewer ref={viewer} scene={scene} inset={inset} move={move} paused={tab !== "3d"} onPick={pick} onLoad={setLoad} />
+        <ZAnatomyLessonViewer key={lesson.id} lesson={lesson} ref={viewer} scene={scene} inset={inset} move={move} paused={tab !== "3d"} onPick={pick} onLoad={setLoad} />
         <div className="fade" />
         {load.phase !== "ready" && <p className="status" role="status">{load.phase === "error" ? (load.message === "no-3d" ? "This browser cannot show 3D graphics. The lesson still works. To see the model, turn on hardware acceleration in the browser settings or use another device." : "The 3D model did not load. Check your connection and reload the page.") : `Loading the model, ${load.percent}%`}</p>}
         <div className="corner" ref={cornerRef}>
@@ -119,6 +130,7 @@ export default function Lesson7Experience() {
             <button className="link" aria-pressed={move} onClick={() => setMove((value) => !value)}>Move</button>
             {!session && <>
               <button className="link" aria-pressed={names} onClick={() => setNames((value) => !value)}>Names</button>
+              {selected?.ct && <button className="link go" onClick={() => seeOnCt(selected.ct!)}>See it on the CT</button>}
               {selected && <button className="link" onClick={() => { setHidden((list) => [...list, selected.id]); setFocus([]); }}>Hide</button>}
               {hidden.length > 0 && <button className="link" onClick={() => setHidden([])}>Show all</button>}
               {focus.length > 0 && <button className="link" onClick={() => setFocus([])}>Whole model</button>}
@@ -128,10 +140,10 @@ export default function Lesson7Experience() {
       </section>
 
       <div className="panel" ref={panelRef}>
-        {session ? <Practice key={session.key} mode={session.mode} level={session.level} picked={picked} onScene={setPracticeScene} onProgress={(done, total) => setProgress({ done, total })} onExit={exit} />
+        {session ? <Practice key={session.key} lesson={lesson} mode={session.mode} level={session.level} picked={picked} onScene={setPracticeScene} onProgress={(done, total) => setProgress({ done, total })} onExit={exit} />
           : <div className="swap">
-            <p className="eye"><button onClick={() => setLibrary(true)}>All systems</button> <span>Digestive, lesson 7</span></p>
-            <h1 className="title">Jejuno-ileum and mesentery</h1>
+            <p className="eye"><button onClick={() => setLibrary(true)}>All systems</button> <span>{lesson.eyebrow}</span></p>
+            <h1 className="title">{lesson.title}</h1>
             <div className="links tabs">
               {([["lesson", "Lesson"], ["practise", "Practise"], ["tools", "Study tools"]] as const).map(([id, label]) => <button key={id} className="link" aria-pressed={panel === id} onClick={() => { setPanel(id); if (id !== "lesson") setFocus([]); }}>{label}</button>)}
             </div>
@@ -141,23 +153,24 @@ export default function Lesson7Experience() {
                   <input value={search} onChange={(event) => setSearch(event.target.value)} onFocus={() => setSearching(true)} onKeyDown={(event) => { if (event.key === "Escape") setSearching(false); if (event.key === "Enter" && results[0]) { select([results[0].id]); setSearch(""); setSearching(false); } }} placeholder="Find a structure" aria-label="Find a structure" />
                   {searching && <div className="found">{results.map((item) => <button key={item.id} onClick={() => { select([item.id]); setSearch(""); setSearching(false); respond("tap"); }}><i style={{ background: item.color }} />{item.label}</button>)}{!results.length && <p>Nothing by that name in this lesson</p>}</div>}
                 </div>
-                <div className="rows">{SECTIONS.map((item, index) => <Row key={item.title} title={item.title} open={section === index} onClick={() => openSection(index)}>
+                <div className="rows">{lesson.sections.map((item, index) => <Row key={item.title} title={item.title} open={section === index} onClick={() => openSection(index)}>
                   <p className="strong">{item.summary}</p>
                   <p>{item.detail}</p>
-                  {SECTION_FOCUS[index].missing && <p className="small">{SECTION_FOCUS[index].missing}</p>}
+                  {item.exam && <p className="exam"><b>Asked in the exam.</b> {item.exam}</p>}
+                  {item.missing && <p className="small">{item.missing}</p>}
                 </Row>)}</div>
               </>}
               {panel === "practise" && <>
                 <div className="links depth" role="group" aria-label="Level">{(["Basics", "Detailed", "Advanced"] as Level[]).map((value) => <button key={value} className="link" aria-pressed={level === value} onClick={() => setLevel(value)}>{value}</button>)}</div>
-                <p className="lead">{LEVEL_DESCRIPTIONS[level]}</p>
+                <p className="lead">{lesson.levels[level]}</p>
                 <div className="rows">{MODES.map((item) => <Row key={item.id} title={item.title} note={item.note} open={false} onClick={() => start(item.id)} />)}</div>
               </>}
-              {panel === "tools" && <StudyTools onFocus={select} />}
+              {panel === "tools" && <StudyTools lesson={lesson} onFocus={select} />}
             </div>
             <p className="credits"><a href="https://github.com/jokojkdtjyt/bams-anatomy-lab/blob/main/ATTRIBUTION.md" target="_blank" rel="noreferrer">Model credits and licences</a></p>
           </div>}
       </div>
     </div>
-    {tab !== "3d" && <Suspense fallback={<div className="lab night" />}><Scans modality={tab} onTab={changeTab} onLibrary={() => { setLibrary(true); }} /></Suspense>}
+    {tab !== "3d" && <Suspense fallback={<div className="lab night" />}><Scans go={go} modality={tab} onTab={changeTab} onLibrary={() => { setLibrary(true); }} /></Suspense>}
   </>;
 }

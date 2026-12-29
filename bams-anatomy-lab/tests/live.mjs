@@ -40,7 +40,8 @@ try {
   await button("Leave").click();
   console.log("PASS name it");
 
-  // Choose: play a whole advanced round to its end
+  // Choose: play a whole advanced round to its end. Without animations, so it goes faster.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.locator(".tabs").getByRole("button", { name: "Practise" }).click();
   await button("Advanced").click();
   await button("Choose Pick from four answers").click();
@@ -56,6 +57,43 @@ try {
   await page.getByText("Session finished").waitFor();
   await button("Back to the lesson").click();
   console.log("PASS choose:", total, "questions");
+
+  // The other lessons open from their own address and work the same way
+  for (const [id, title, count, structure] of [["liver", "Liver and bile ducts", 28, "Segment VII"], ["oral-cavity", "The oral cavity", 28, "Hypoglossal nerve (XII)"]]) {
+    await page.goto(address.replace(/[?].*$/, "") + "?lesson=" + id);
+    await page.getByRole("heading", { name: title, exact: true }).waitFor();
+    await page.waitForFunction(() => document.querySelector(".viewer canvas") && !document.querySelector(".stage .status"));
+    await page.getByLabel("Find a structure").focus();
+    const found = await page.locator(".found button").count();
+    expect(found >= count, title + ": only " + found + " structures");
+    await button(structure).click();
+    await page.locator(".caption h2", { hasText: structure }).waitFor();
+    for (let i = 0; i < await page.locator(".row-head").count(); i++) await page.locator(".row-head").nth(i).click();
+    await page.locator(".tabs").getByRole("button", { name: "Practise" }).click();
+    for (const level of ["Basics", "Detailed", "Advanced"]) {
+      await button(level).click();
+      await button("Choose Pick from four answers").click();
+      const questions = Number((await page.locator(".tally span").first().innerText()).split(" of ")[1]);
+      for (let i = 0; i < questions; i++) {
+        expect(await page.locator(".choice").count() === 4, title + ": question without four choices");
+        while (!(await page.locator(".rate").count())) await page.locator(".choice:enabled").first().click();
+        expect(await page.locator(".choice.good").count() === 1, title + ": no single right answer in " + level + " " + (i + 1));
+        await button("Solid").click();
+      }
+      await button("Back to the lesson").click();
+    }
+    console.log("PASS", title + ":", found, "structures");
+  }
+
+  // From the liver in 3D to the liver on the CT
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto(address.replace(/[?].*$/, "") + "?lesson=liver");
+  await page.waitForFunction(() => document.querySelector(".viewer canvas") && !document.querySelector(".stage .status"));
+  await page.getByLabel("Find a structure").fill("Gallbladder");
+  await page.getByLabel("Find a structure").press("Enter");
+  await button("See it on the CT").click();
+  await page.getByTestId("scan-caption").getByText("Gallbladder").waitFor();
+  console.log("PASS from 3D to CT");
 
   // CT
   await button("CT").click();

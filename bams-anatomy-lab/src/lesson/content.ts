@@ -141,13 +141,3 @@ export const SECTIONS = [
   { title: "Vascularisation", summary: "SMA → intestinal branches → arcades → vasa recta", detail: "The superior mesenteric artery gives intestinal branches that travel within the mesentery and form first-, second- and third-order arcades. Terminal arcades give parallel vessels and vasa recta. Venous drainage follows the arteries, reaches the superior mesenteric vein and joins the spleno-mesenteric trunk to form the portal vein." },
   { title: "Lymphatics & innervation", summary: "Juxta-intestinal → intermediate → central nodes · superior mesenteric plexus", detail: "Lymph passes through juxta-intestinal, intermediate and central nodes, then mesenteric and pre-/lateral-aortic nodes before reaching the cisterna chyli. Sympathetic and parasympathetic fibres arrive from the superior mesenteric plexus, an extension of the celiac plexus." },
 ];
-
-/** What each topic points at in the 3D model, and what the model does not contain. */
-export const SECTION_FOCUS: { ids: string[]; missing?: string }[] = [
-  { ids: ["jejunum"], missing: "The model draws the small bowel as one piece, named jejunum. The ileum is not separate." },
-  { ids: ["jejunum", "duodenum"] },
-  { ids: ["duodenum", "pancreas", "ivc", "right-ureter", "right-gonadal-artery", "right-gonadal-vein"], missing: "Shown: the structures the root crosses. The mesentery itself is not in the model." },
-  { ids: ["greater-omentum", "transverse-colon", "ascending-colon", "descending-colon", "sigmoid-colon", "aorta", "ivc", "right-ureter"] },
-  { ids: ["sma", "smv", "portal-vein", "ileal-branch"], missing: "The arcades and vasa recta are not in the model." },
-  { ids: [], missing: "Lymph nodes and nerves are not in the model." },
-];

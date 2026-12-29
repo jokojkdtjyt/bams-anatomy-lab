@@ -3,9 +3,10 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { LESSON7_STRUCTURES, STRUCTURE } from "@/lesson/structures";
+import type { Lesson, LessonStructure } from "@/lesson/types";
 import { reducedMotion } from "@/lib/feel";
 
+type Book = Map<string, LessonStructure>;
 export type ViewName = "front" | "right" | "left" | "back";
 
 export type ViewerHandle = {
@@ -27,6 +28,7 @@ export type ViewerScene = {
 export type LoadState = { phase: "loading" | "ready" | "error"; percent: number; ids: string[]; message?: string };
 
 type Props = {
+  lesson: Lesson;
   scene: ViewerScene;
   /** Space covered by text, in pixels. The model is centred in what is left. */
   inset: { left: number; top: number; bottom: number };
@@ -55,34 +57,45 @@ const WRONG = "#d92d20";
 const VIEWS: Record<ViewName, [number, number, number]> = {
   front: [0, 0.06, 1], back: [0, 0.06, -1], right: [-1, 0.06, 0.001], left: [1, 0.06, 0.001],
 };
-const FALLBACK = "https://cdn.jsdelivr.net/gh/organui/intestines-3d@8386b2327715f32b2ec62b403b94a3e5f6a307e2/public/models/intestines.glb";
 
-const plain = (value: string) =>
-  value.toLowerCase().replace(/\.\d{3,}$/, "").replace(/[^a-z0-9]+/g, " ").trim();
-const isFront = (id: string) => Boolean(STRUCTURE.get(id)?.front);
+/** Turns around the body like a person walking around it, so the head always stays up. */
+function around(from: THREE.Vector3, to: THREE.Vector3, k: number) {
+  const a = new THREE.Spherical().setFromVector3(from);
+  const b = new THREE.Spherical().setFromVector3(to);
+  let turn = b.theta - a.theta;
+  if (turn > Math.PI) turn -= Math.PI * 2;
+  if (turn < -Math.PI) turn += Math.PI * 2;
+  return new THREE.Vector3().setFromSphericalCoords(1, a.phi + (b.phi - a.phi) * k, a.theta + turn * k);
+}
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 /** Colour and transparency of one structure for the current moment of the lesson. */
-function look(id: string, scene: ViewerScene) {
-  const natural = STRUCTURE.get(id)?.color ?? "#d9a08f";
+function look(id: string, scene: ViewerScene, book: Book, veil: number) {
+  const item = book.get(id);
+  const natural = item?.color ?? "#d9a08f";
+  const rest = item?.rest ?? 1;
   const focused = scene.focus.includes(id);
-  const omentum = id === "greater-omentum";
-  const ghost = omentum ? 0.05 : id.endsWith("taenia") ? 0.07 : isFront(id) ? 0.16 : 0.24;
+  const front = Boolean(item?.front);
+  const ghost = Math.min(id.endsWith("taenia") ? 0.07 : front ? 0.16 : 0.24, rest / 2) * veil;
+  const pieces = scene.focus.some((other) => book.get(other)?.piece);
 
   if (scene.hidden.includes(id)) return { color: natural, opacity: 0, glow: 0 };
+  // Either the whole organ or its pieces, never both in the same place.
+  if (item?.piece && !pieces) return { color: natural, opacity: 0, glow: 0 };
+  if (item?.whole && pieces) return { color: natural, opacity: 0, glow: 0 };
   if (scene.wrongId === id) return { color: WRONG, opacity: 1, glow: 0.35 };
-  if (!scene.focus.length) return { color: natural, opacity: omentum ? 0.1 : 1, glow: 0 };
+  if (!scene.focus.length) return { color: natural, opacity: rest, glow: 0 };
   if (scene.mode === "find" && !scene.answered) {
-    if (omentum) return { color: natural, opacity: focused ? 0.34 : 0.1, glow: 0 };
-    const deep = scene.focus.some((item) => !isFront(item));
-    return { color: natural, opacity: deep && isFront(id) ? ghost : 1, glow: 0 };
+    if (rest < 1) return { color: natural, opacity: focused ? Math.max(0.34, rest) : Math.min(rest, 0.1), glow: 0 };
+    const deep = scene.focus.some((other) => !book.get(other)?.front);
+    return { color: natural, opacity: deep && front ? ghost : 1, glow: 0 };
   }
   if (!focused) return { color: natural, opacity: ghost, glow: 0 };
   if (scene.mode === "ask" && !scene.answered) return { color: ASKED, opacity: 1, glow: 0.22 };
-  return { color: natural, opacity: omentum && scene.focus.length > 1 ? 0.3 : 1, glow: 0.12 };
+  return { color: natural, opacity: scene.focus.length > 1 && (rest < 1 || item?.whole) ? Math.min(0.32, rest + 0.12) : 1, glow: 0.12 };
 }
 
-export function ZAnatomyLessonViewer({ scene, inset, move, paused, onPick, onLoad, ref }: Props) {
+export function ZAnatomyLessonViewer({ lesson, scene, inset, move, paused, onPick, onLoad, ref }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const engine = useRef<ReturnType<typeof createEngine> | null>(null);
   const latest = useRef({ onPick, onLoad });
@@ -93,7 +106,7 @@ export function ZAnatomyLessonViewer({ scene, inset, move, paused, onPick, onLoa
     if (!host) return;
     let made: ReturnType<typeof createEngine>;
     try {
-      made = createEngine(host, {
+      made = createEngine(host, lesson, {
         onPick: (id) => latest.current.onPick(id),
         onLoad: (state) => latest.current.onLoad(state),
       });
@@ -122,8 +135,9 @@ export function ZAnatomyLessonViewer({ scene, inset, move, paused, onPick, onLoa
     aria-label="3D model of the abdomen. Drag to turn, scroll to zoom, arrow keys also turn it." />;
 }
 
-function createEngine(host: HTMLDivElement, events: { onPick: (id: string) => void; onLoad: (state: LoadState) => void }) {
+function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (id: string) => void; onLoad: (state: LoadState) => void }) {
   const abort = new AbortController();
+  const book: Book = new Map(lesson.structures.map((item) => [item.id, item]));
   const world = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(28, 1, 0.005, 20);
   camera.position.set(0, 0.03, 1.4);
@@ -197,12 +211,13 @@ function createEngine(host: HTMLDivElement, events: { onPick: (id: string) => vo
     dirty = true;
   };
 
+  const size = () => home.getSize(new THREE.Vector3()).length();
   const boxOf = (ids: string[]) => {
     const box = new THREE.Box3();
     ids.forEach((id) => { const part = parts.get(id); if (part) box.union(part.box); });
     if (box.isEmpty()) return home.clone();
     // Long vessels run far into the pelvis. Frame the part that belongs to this region.
-    const region = home.clone().expandByScalar(0.03);
+    const region = home.clone().expandByScalar(size() * 0.06);
     return region.intersectsBox(box) ? box.intersect(region) : box;
   };
 
@@ -230,6 +245,9 @@ function createEngine(host: HTMLDivElement, events: { onPick: (id: string) => vo
   };
 
   const naturalSide = (ids: string[]) => {
+    const section = lesson.sections.find((item) => item.side && item.ids.join() === ids.join());
+    const side = ids.length === 1 ? book.get(ids[0])?.side : section?.side;
+    if (side) return new THREE.Vector3(...side).normalize();
     const center = boxOf(ids).getCenter(new THREE.Vector3());
     const wide = home.getSize(new THREE.Vector3()).x / 2 || 1;
     const turn = ids.length ? THREE.MathUtils.clamp(center.x / wide, -1, 1) * 0.42 : 0;
@@ -246,7 +264,7 @@ function createEngine(host: HTMLDivElement, events: { onPick: (id: string) => vo
 
   const style = () => {
     parts.forEach((part) => {
-      const next = look(part.id, current);
+      const next = look(part.id, current, book, lesson.veil ?? 1);
       part.want.color.set(next.color);
       part.want.opacity = next.opacity;
       part.want.glow = next.glow + (hoverId === part.id && next.opacity > 0.5 ? 0.12 : 0);
@@ -313,10 +331,9 @@ function createEngine(host: HTMLDivElement, events: { onPick: (id: string) => vo
     if (tween) {
       const t = Math.min(1, (now - tween.start) / tween.duration);
       const k = ease(t);
-      const turn = new THREE.Quaternion().setFromUnitVectors(tween.from.direction, tween.to.direction);
-      place({
+            place({
         target: tween.from.target.clone().lerp(tween.to.target, k),
-        direction: tween.from.direction.clone().applyQuaternion(new THREE.Quaternion().slerp(turn, k)).normalize(),
+        direction: around(tween.from.direction, tween.to.direction, k),
         distance: Math.exp(THREE.MathUtils.lerp(Math.log(tween.from.distance), Math.log(tween.to.distance), k)),
       });
       if (t >= 1) tween = null;
@@ -361,10 +378,11 @@ function createEngine(host: HTMLDivElement, events: { onPick: (id: string) => vo
     let ghost: string | null = null;
     for (const [dx, dy] of around) {
       const hits = hitsAt(x + dx, y + dy);
-      if (current.mode === "find" && current.focus[0] === "greater-omentum" && hits[0]?.id === "greater-omentum") return "greater-omentum";
+      const veil = current.focus[0];
+      if (current.mode === "find" && (book.get(veil)?.rest ?? 1) < 1 && hits[0]?.id === veil) return veil;
       const solid = hits.find((part) => part.want.opacity > 0.5);
       if (solid) return solid.id;
-      ghost ??= hits.find((part) => part.id !== "greater-omentum")?.id ?? null;
+      ghost ??= hits.find((part) => (book.get(part.id)?.rest ?? 1) >= 1)?.id ?? null;
     }
     return current.mode === "explore" ? ghost : null;
   };
@@ -429,11 +447,10 @@ function createEngine(host: HTMLDivElement, events: { onPick: (id: string) => vo
   host.addEventListener("keydown", onKey);
 
   // Loading
-  const progress = [0, 0];
-  const fetchModel = async (url: string, slot: number, share: number) => {
+  const fetchModel = async (url: string) => {
     const response = await fetch(url, { signal: abort.signal });
     if (!response.ok) throw new Error("Model request failed (" + response.status + ")");
-    const total = Number(response.headers.get("content-length")) || share;
+    const total = Number(response.headers.get("content-length"));
     const chunks: Uint8Array<ArrayBuffer>[] = [];
     let loaded = 0;
     const reader = response.body!.getReader();
@@ -442,22 +459,18 @@ function createEngine(host: HTMLDivElement, events: { onPick: (id: string) => vo
       if (done) break;
       chunks.push(value);
       loaded += value.length;
-      progress[slot] = Math.min(1, loaded / total);
-      events.onLoad({ phase: "loading", percent: Math.round((progress[0] * 0.3 + progress[1] * 0.7) * 100), ids: [...parts.keys()] });
+      events.onLoad({ phase: "loading", percent: total ? Math.min(100, Math.round((loaded / total) * 100)) : 0, ids: [] });
     }
     const buffer = await new Blob(chunks).arrayBuffer();
     return (await new GLTFLoader().parseAsync(buffer, "")).scene;
   };
-
-  const names = new Map<string, string>();
-  LESSON7_STRUCTURES.forEach((item) => item.aliases.forEach((alias) => names.set(plain(alias), item.id)));
 
   const addPart = (id: string, object: THREE.Object3D) => {
     const found: THREE.Mesh[] = [];
     object.traverse((child) => { if ((child as THREE.Mesh).isMesh) found.push(child as THREE.Mesh); });
     if (!found.length) return;
     const material = new THREE.MeshPhysicalMaterial({
-      color: look(id, current).color, roughness: 0.52, clearcoat: 0.35, clearcoatRoughness: 0.45,
+      color: look(id, current, book, lesson.veil ?? 1).color, roughness: 0.52, clearcoat: 0.35, clearcoatRoughness: 0.45,
       transparent: true, opacity: 0, side: THREE.DoubleSide, forceSinglePass: true,
     });
     const ghost = { value: 1 };
@@ -486,69 +499,38 @@ function createEngine(host: HTMLDivElement, events: { onPick: (id: string) => vo
     });
     const tag = document.createElement("div");
     tag.className = "viewer-tag";
-    tag.textContent = STRUCTURE.get(id)?.label ?? id;
+    tag.textContent = book.get(id)?.label ?? id;
     tags.appendChild(tag);
     parts.set(id, { id, meshes: found, material, ghost, box, anchor, tag, opacity: 0, glow: 0, want: { color: new THREE.Color(), opacity: 0, glow: 0 } });
   };
 
-  const addModel = (model: THREE.Group, keepAll = false) => {
-    model.traverse((object) => {
-      if (!(object as THREE.Mesh).isMesh) return;
-      const mesh = object as THREE.Mesh;
-      mesh.visible = false;
-    });
-    root.add(model);
+  const settle = () => {
+    lesson.home.forEach((id) => { const part = parts.get(id); if (part) home.union(part.box); });
+    if (home.isEmpty()) parts.forEach((part) => home.union(part.box));
+    const shift = home.getCenter(new THREE.Vector3()).negate();
+    root.position.add(shift);
     root.updateMatrixWorld(true);
-    model.traverse((object) => {
-      const raw = [object.userData.name, object.name].filter((value): value is string => typeof value === "string");
-      const id = raw.map((value) => names.get(plain(value))).find(Boolean);
-      if (id && !parts.has(id)) addPart(id, object);
-      else if (keepAll && !id && (object as THREE.Mesh).isMesh && !object.userData.part) addPart(object.name || object.uuid, object);
-    });
-  };
-
-  const settle = (first: boolean) => {
-    if (first) {
-      const front = [...parts.values()].filter((part) => isFront(part.id) || parts.size < 5);
-      front.forEach((part) => home.union(part.box));
-      const shift = home.getCenter(new THREE.Vector3()).negate();
-      root.position.add(shift);
-      root.updateMatrixWorld(true);
-      home.translate(shift);
-      parts.forEach((part) => { part.box.translate(shift); part.anchor.add(shift); });
-      const start = fit(current.focus, naturalSide(current.focus), 1.45);
-      place(start);
-      frame(current.focus, { duration: 1500 });
-    } else if (current.focus.length && !touched) frame(current.focus);
+    home.translate(shift);
+    parts.forEach((part) => { part.box.translate(shift); part.anchor.add(shift); });
+    // A mouth is much smaller than an abdomen: every distance follows the size of the lesson.
+    controls.minDistance = size() * 0.22;
+    controls.maxDistance = size() * 5.5;
+    controls.maxTargetRadius = size() * 0.5;
+    place(fit(current.focus, naturalSide(current.focus), 1.45));
+    frame(current.focus, { duration: 1500 });
     style();
   };
 
   const load = async () => {
-    const base = new URL(import.meta.env.BASE_URL, window.location.href);
-    const url = (file: string) => new URL("models/" + file, base).href;
-    const vessels = fetchModel(url("05_cardiovascular.glb"), 1, 10_900_000).catch((error) => {
-      if (!abort.signal.aborted) console.info("The vessel model is not available.", error);
-      return null;
-    });
     try {
-      let organs: THREE.Group;
-      let fallback = false;
-      try {
-        organs = await fetchModel(url("08_visceral.glb"), 0, 2_050_000);
-      } catch (error) {
-        if (abort.signal.aborted) return;
-        console.warn("Local organ model unavailable, using the OrganUI intestines.", error);
-        organs = await fetchModel(FALLBACK, 0, 4_000_000);
-        fallback = true;
-      }
+      const base = new URL(import.meta.env.BASE_URL, window.location.href);
+      const model = await fetchModel(new URL(`models/${lesson.id}.glb`, base).href);
       if (abort.signal.aborted) return;
-      addModel(organs, fallback);
-      settle(true);
-      // The bowel is ready to explore while the vessels are still arriving.
-      const blood = await vessels;
-      if (abort.signal.aborted) return;
-      if (blood) { addModel(blood); settle(false); }
-      events.onLoad({ phase: "ready", percent: 100, ids: [...parts.keys()], message: fallback ? "OrganUI intestines, BodyParts3D, CC BY-SA 2.1 Japan" : undefined });
+      root.add(model);
+      root.updateMatrixWorld(true);
+      [...model.children].forEach((object) => { if (book.has(object.name)) addPart(object.name, object); else object.visible = false; });
+      settle();
+      events.onLoad({ phase: "ready", percent: 100, ids: [...parts.keys()] });
     } catch (error) {
       if (abort.signal.aborted) return;
       console.error("The 3D model did not load", error);

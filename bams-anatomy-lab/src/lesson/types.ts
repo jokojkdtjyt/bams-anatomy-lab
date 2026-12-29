@@ -1,0 +1,45 @@
+import type { Level, Question } from "./content";
+
+export type LessonStructure = {
+  id: string;
+  label: string;
+  group: string;
+  description: string;
+  /** Natural colour, following the usual atlas code: red arteries, blue veins, yellow nerves. */
+  color: string;
+  /** Lies in front of deeper structures, so it turns see-through when one of them is studied. */
+  front?: boolean;
+  /** How solid it is while nothing is selected. 1 when left out. */
+  rest?: number;
+  /** One piece of a larger organ (a liver segment). Shown only when such a piece is studied. */
+  piece?: boolean;
+  /** The whole organ those pieces replace. */
+  whole?: boolean;
+  /** Best side to look from: x to the patient's left, y up, z toward the viewer. */
+  side?: [number, number, number];
+  /** Number of the same organ on the CT. */
+  ct?: number;
+};
+
+export type Section = { title: string; summary: string; detail: string; ids: string[]; side?: [number, number, number]; exam?: string; missing?: string };
+export type Relation = { prompt: string; options: string[]; answer: number; why: string };
+export type Pathway = { id: string; title: string; steps: { label: string; structureId: string | null }[]; note: string };
+
+export type Lesson = {
+  id: string;
+  title: string;
+  short: string;
+  eyebrow: string;
+  structures: LessonStructure[];
+  /** Structures that fill the screen when nothing is selected. */
+  home: string[];
+  /** How visible the unselected structures stay. Lower for crowded regions. 1 when left out. */
+  veil?: number;
+  sections: Section[];
+  sets: Record<Level, Question[]>;
+  levels: Record<Level, string>;
+  relations: Relation[];
+  pathways: Pathway[];
+  teach: { prompt: string; points: string[] };
+  reviewKey: string;
+};

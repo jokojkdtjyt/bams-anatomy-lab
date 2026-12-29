@@ -17,12 +17,12 @@ const TEXT = {
 };
 
 /** CT, MRI and X-ray stay loaded once opened, so changing between them is immediate. */
-export default function CTExplorer({ modality, onTab, onLibrary }: { modality: Exclude<Tab, "3d">; onTab: (tab: Tab) => void; onLibrary: () => void }) {
+export default function CTExplorer({ modality, onTab, onLibrary, go }: { go: { id: number; at: number } | null; modality: Exclude<Tab, "3d">; onTab: (tab: Tab) => void; onLibrary: () => void }) {
   const [opened, setOpened] = useState<string[]>([modality]);
   useEffect(() => { setOpened((list) => list.includes(modality) ? list : [...list, modality]); }, [modality]);
   return <div className="lab night">
     <Nav tab={modality} onTab={onTab} onLibrary={onLibrary} action={<button className="btn out nav-btn" onClick={() => onTab("3d")}>Back to lesson</button>} />
-    {(["ct", "mri"] as Volume[]).filter((kind) => opened.includes(kind) || kind === modality).map((kind) => <div key={kind} className="scan" data-testid={kind + "-screen"} hidden={modality !== kind}><VolumeScreen kind={kind} /></div>)}
+    {(["ct", "mri"] as Volume[]).filter((kind) => opened.includes(kind) || kind === modality).map((kind) => <div key={kind} className="scan" data-testid={kind + "-screen"} hidden={modality !== kind}><VolumeScreen kind={kind} go={kind === "ct" ? go : null} /></div>)}
     {(opened.includes("xray") || modality === "xray") && <div className="scan" data-testid="xray-screen" hidden={modality !== "xray"}><XrayViewer /></div>}
   </div>;
 }
@@ -36,7 +36,7 @@ function asked(name: string, kind: Volume) {
 
 type StudyLabels = { format: string; dimensions: [number, number, number]; labels: { label: string; slice: number; x: number; y: number }[] };
 
-function VolumeScreen({ kind }: { kind: Volume }) {
+function VolumeScreen({ kind, go }: { kind: Volume; go: { id: number; at: number } | null }) {
   const config = kind === "ct" ? SCANS.unite1 : SCANS.brain;
   const view = useRef<ScanHandle>(null);
   const [items, setItems] = useState<ScanStructure[]>([]);
@@ -65,6 +65,14 @@ function VolumeScreen({ kind }: { kind: Volume }) {
     setSelected(item); setColors(true); view.current?.goTo(item); respond("tap");
     if (window.innerWidth <= 860) document.activeElement instanceof HTMLElement && document.activeElement.blur();
   };
+  // Sent here by a lesson: travel to the same organ on the scan.
+  useEffect(() => {
+    const item = go && items.find((candidate) => candidate.id === go.id);
+    if (!item) return;
+    setQuiz(null);
+    const timer = window.setTimeout(() => select(item), 350);
+    return () => window.clearTimeout(timer);
+  }, [go, items]);
   const ask = (next: ScanStructure) => { setSelected(null); setHover(null); view.current?.showSlice(next); };
   const startQuiz = () => {
     const queue = shuffled(items.filter((item) => item.volume > 150)).slice(0, 10);

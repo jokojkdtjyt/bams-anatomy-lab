@@ -27,6 +27,8 @@ function distance(a: string, b: string) {
 /** A slip of the keyboard, not a different structure. Short names must be exact: ileum is not ilium. */
 export function isNearMiss(question: Question, value: string) {
   const given = normalizeAnswer(value);
+  // "Segment VI" for "Segment VII" is another segment, not a typing slip.
+  if (/^segment /.test(given)) return false;
   return [question.answer, ...(question.accepted || [])].map(normalizeAnswer).some((item) => {
     if (item.length < 7) return false;
     const gap = distance(given, item);

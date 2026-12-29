@@ -32,13 +32,8 @@ jobs:
             --output /tmp/z-anatomy/models.zip
           echo "9a61f80873b55fec0634cda6a5e6e721dab856661eb8ae18a7c17b8a729bc348  /tmp/z-anatomy/models.zip" | sha256sum --check
           unzip -q /tmp/z-anatomy/models.zip -d /tmp/z-anatomy/unpacked
-          VIS=$(find /tmp/z-anatomy/unpacked -type f -iname '08_visceral.glb' | head -n 1)
-          CARDIO=$(find /tmp/z-anatomy/unpacked -type f -iname '05_cardiovascular.glb' | head -n 1)
-          test -n "$VIS"
-          test -n "$CARDIO"
-          cp "$VIS" public/models/08_visceral.glb
-          cp "$CARDIO" public/models/05_cardiovascular.glb
-          echo "Lesson 7 model assets:"
+          python -m pip install --quiet numpy
+          python ../tools/make_lesson_models.py /tmp/z-anatomy/unpacked src/lesson/models.json public/models
           du -h public/models/*
       - name: Fetch real MNI152 T1 MRI sample
         working-directory: bams-anatomy-lab

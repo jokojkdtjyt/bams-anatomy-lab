@@ -1,18 +1,22 @@
 import { useState } from "react";
 import { ANATOMY_SYSTEMS } from "@/lesson/content";
+import { LESSONS } from "@/lesson/lessons";
 import { Row } from "./Shell";
 
-export default function Library({ onOpen }: { onOpen: () => void }) {
+/** Units that already have a lesson are listed above as links. */
+const READY = ["Small intestine", "Liver", "Mouth", "Oral cavity", "Liver and biliary tract"];
+
+export default function Library({ onOpen }: { onOpen: (lesson: string) => void }) {
   const [open, setOpen] = useState<string>("digestive");
   return <main className="library">
     <p className="eye">Anatomy lab</p>
     <h1 className="hero">Explore the human body</h1>
-    <p className="lead">Turn the model, name what you see, then find it again on a real scan. One lesson is ready today, the other systems are being built.</p>
-    <div className="cta"><button className="btn" onClick={onOpen}>Open the jejuno-ileum lesson</button></div>
+    <p className="lead">Turn the model, name what you see, then find it again on a real scan. Three digestive lessons are ready today, the rest is being built.</p>
+    <div className="cta"><button className="btn" onClick={() => onOpen("liver")}>Start with the liver</button></div>
     <h2 className="part">All systems</h2>
-    <div className="rows wide">{ANATOMY_SYSTEMS.map((system) => <Row key={system.id} title={system.name} note={system.status === "available" ? "One lesson ready" : "Being built"} open={open === system.id} onClick={() => setOpen(open === system.id ? "" : system.id)}>
-      <ul className="units">{system.units.map((unit) => <li key={unit}>{system.id === "digestive" && unit === "Small intestine"
-        ? <button className="link go" onClick={onOpen}>Small intestine: jejuno-ileum and mesentery</button> : unit}</li>)}</ul>
+    <div className="rows wide">{ANATOMY_SYSTEMS.map((system) => <Row key={system.id} title={system.name} note={system.status === "available" ? LESSONS.length + " lessons ready" : "Being built"} open={open === system.id} onClick={() => setOpen(open === system.id ? "" : system.id)}>
+      {system.status === "available" && <ul className="units ready">{LESSONS.map((lesson) => <li key={lesson.id}><button className="link go" onClick={() => onOpen(lesson.id)}>{lesson.short}</button></li>)}</ul>}
+      <ul className="units">{system.units.filter((unit) => system.status !== "available" || !READY.includes(unit)).map((unit) => <li key={unit}>{unit}</li>)}</ul>
     </Row>)}</div>
     <footer className="foot"><span>BAMS is a study aid, not medical advice</span><a href="https://github.com/jokojkdtjyt/bams-anatomy-lab/blob/main/ATTRIBUTION.md" target="_blank" rel="noreferrer">Model credits and licences</a></footer>
   </main>;

@@ -1,0 +1,35 @@
+{
+  "small-intestine": {
+    "jejunum": ["08:Jejunum"], "duodenum": ["08:Duodenum"], "pancreas": ["08:Pancreas"], "greater-omentum": ["08:Greater omentum"],
+    "transverse-colon": ["08:Transverse colon"], "ascending-colon": ["08:Ascending colon"], "descending-colon": ["08:Descending colon"], "sigmoid-colon": ["08:Sigmoid colon"],
+    "mesocolic-taenia": ["08:Mesocolic taenia"], "omental-taenia": ["08:Omental taenia"], "free-taenia": ["08:Free taenia"], "appendix": ["08:Vermiform appendix"],
+    "aorta": ["05:Abdominal aorta"], "ivc": ["05:Inferior vena cava (abdominal part)"], "right-ureter": ["08:Ureter.r"],
+    "sma": ["05:Superior mesenteric artery"], "smv": ["05:Superior mesenteric vein"], "portal-vein": ["05:Hepatic portal vein"], "ileal-branch": ["05:Ileal branch of ileocolic artery"],
+    "right-gonadal-artery": ["05:Right testicular artery.r"], "right-gonadal-vein": ["05:Right testicular vein"]
+  },
+  "liver": {
+    "liver": ["08:Liver"],
+    "segment-1": ["08:Posterior segment of liver (I)"], "segment-2": ["08:Left posterior lateral segment of liver (II)"], "segment-3": ["08:Left anterior lateral segment of liver (III)"], "segment-4": ["08:Left medial segment of liver (IV)"],
+    "segment-5": ["08:Anterior medial segment of liver (V)"], "segment-6": ["08:Anterior lateral segment of liver (VI)"], "segment-7": ["08:Posterior lateral segment of liver (VII)"], "segment-8": ["08:Posterior medial segment of liver (VIII)"],
+    "gallbladder": ["08:Gallbladder"], "bile-duct": ["08:Bile duct"], "lesser-omentum": ["08:Lesser omentum"], "stomach": ["08:Stomach"], "oesophagus": ["08:Oesophagus"], "duodenum": ["08:Duodenum"], "pancreas": ["08:Pancreas"], "spleen": ["06:Spleen"],
+    "diaphragm": ["04:Diaphragm"], "ivc": ["05:Inferior vena cava (abdominal part)", "05:Inferior vena cava (thoracic part)"], "hepatic-veins": ["05:Hepatic veins"],
+    "portal-vein": ["05:Hepatic portal vein"], "smv": ["05:Superior mesenteric vein"], "imv": ["05:Inferior mesenteric vein"], "splenic-vein": ["05:Splenic vein"],
+    "aorta": ["05:Abdominal aorta"], "coeliac-trunk": ["05:Coeliac trunk"], "common-hepatic-artery": ["05:Common hepatic artery"], "proper-hepatic-artery": ["05:Proper hepatic artery"], "gastroduodenal-artery": ["05:Gastroduodenal artery"],
+    "coeliac-nodes": ["06:Coeliac nodes"]
+  },
+  "oral-cavity": {
+    "mandible": ["01:Mandible"], "maxilla": ["01:Maxilla.l", "01:Maxilla.r"], "palatine-bones": ["01:Palatine bone.l", "01:Palatine bone.r"], "hyoid": ["01:Hyoid bone"],
+    "incisors": ["01:Upper medial incisor.l", "01:Upper medial incisor.r", "01:Upper lateral incisor.l", "01:Upper lateral incisor.r", "01:Lower medial incisor.l", "01:Lower medial incisor.r", "01:Lower lateral incisor.l", "01:Lower lateral incisor.r"],
+    "canines": ["01:Upper canine.l", "01:Upper canine.r", "01:Lower canine.l", "01:Lower canine.r"],
+    "premolars": ["01:Upper first premolar.l", "01:Upper first premolar.r", "01:Upper second premolar.l", "01:Upper second premolar.r", "01:Lower first premolar.l", "01:Lower first premolar.r", "01:Lower second premolar.l", "01:Lower second premolar.r"],
+    "molars": ["01:Upper first molar tooth.l", "01:Upper first molar tooth.r", "01:Upper second molar tooth.l", "01:Upper second molar tooth.r", "01:Lower first molar tooth.l", "01:Lower first molar tooth.r", "01:Lower second molar tooth.l", "01:Lower second molar tooth.r"],
+    "gingiva": ["08:Gingiva"], "tongue": ["08:Tongue"], "soft-palate": ["08:Soft palate"], "uvula": ["08:Uvula of palate"],
+    "oropharynx": ["08:Oropharynx"], "nasopharynx": ["08:Nasopharynx"],
+    "lips": ["04:Orbicularis oris muscle.l", "04:Orbicularis oris muscle.r"], "masseter": ["04:Superficial part of masseter.l", "04:Superficial part of masseter.r", "04:Deep part of masseter.l", "04:Deep part of masseter.r"],
+    "mylohyoid": ["04:Mylohyoid muscle.l", "04:Mylohyoid muscle.r"], "geniohyoid": ["04:Geniohyoid muscle.l", "04:Geniohyoid muscle.r"], "digastric": ["04:Anterior belly of digastric muscle.l", "04:Anterior belly of digastric muscle.r"],
+    "genioglossus": ["04:Genioglossus muscle.l", "04:Genioglossus muscle.r"], "hyoglossus": ["04:Hyoglossus muscle.l", "04:Hyoglossus muscle.r"], "palatopharyngeus": ["04:Palatopharyngeus muscle.l", "04:Palatopharyngeus muscle.r"],
+    "parotid": ["08:Parotid gland.l", "08:Parotid gland.r"], "parotid-duct": ["08:Parotid duct.l", "08:Parotid duct.r"], "submandibular": ["08:Submandibular gland.l", "08:Submandibular gland.r"], "sublingual": ["08:Sublingual gland.l", "08:Sublingual gland.r"],
+    "lingual-nerve": ["07:Lingual nerve.l", "07:Lingual nerve.r"], "hypoglossal": ["07:Hypoglossal nerve (XII).l", "07:Hypoglossal nerve (XII).r"], "glossopharyngeal": ["07:Glossopharyngeal nerve (IX).l", "07:Glossopharyngeal nerve (IX).r"],
+    "external-carotid": ["05:External carotid artery.l", "05:External carotid artery.r"], "lingual-vein": ["05:Lingual vein.l", "05:Lingual vein.r"]
+  }
+}
