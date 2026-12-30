@@ -65,7 +65,8 @@ try {
   // The other lessons open from their own address and work the same way
   for (const [id, title, count, structure] of [["liver", "Liver and bile ducts", 39, "Falciform ligament"], ["oral-cavity", "The oral cavity", 37, "Styloglossus"],
     ["duodenum-pancreas-spleen", "Duodenum, pancreas and spleen", 43, "Major duodenal papilla"], ["stomach", "The stomach", 46, "Short gastric arteries"], ["abdominal-wall", "The abdominal wall", 38, "Deep inguinal ring"],
-    ["pharynx", "The pharynx", 42, "Tubal torus"], ["oesophagus", "The oesophagus", 43, "Thoracic duct"]]) {
+    ["pharynx", "The pharynx", 42, "Tubal torus"], ["oesophagus", "The oesophagus", 43, "Thoracic duct"],
+    ["colon", "Anatomy of the colon", 64, "Arcade of Riolan"], ["rectum-anal-canal", "Anatomy of the rectum and anal canal", 66, "Pectinate line"], ["peritoneum", "Peritoneum and peritoneal cavity", 65, "Foramen of Winslow"], ["salivary-glands", "Salivary glands", 51, "Stensen's duct"]]) {
     await page.goto(address.replace(/[?].*$/, "") + "?lesson=" + id);
     await page.getByRole("heading", { name: title, exact: true }).waitFor();
     await page.waitForFunction(() => document.querySelector(".viewer canvas") && !document.querySelector(".stage .status"));

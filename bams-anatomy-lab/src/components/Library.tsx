@@ -6,7 +6,7 @@ import { throat } from "@/throat/content";
 import { Row } from "./Shell";
 
 /** Units that already have a lesson are listed above as links. */
-const READY = ["Small intestine", "Liver", "Mouth", "Oral cavity", "Liver and biliary tract", "Abdominal region", "Digestive glands"];
+const READY = ["Small intestine", "Liver", "Mouth", "Oral cavity", "Liver and biliary tract", "Abdominal region", "Digestive glands", "Peritoneum", "Large intestine"];
 
 export default function Library({ onOpen }: { onOpen: (lesson: string) => void }) {
   const [open, setOpen] = useState<string>("digestive");

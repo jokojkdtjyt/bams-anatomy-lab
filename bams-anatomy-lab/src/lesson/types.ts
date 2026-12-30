@@ -39,6 +39,8 @@ export type Lesson = {
   structures: LessonStructure[];
   /** Structures that fill the screen when nothing is selected. */
   home: string[];
+  /** Side of the first view. The front when left out. */
+  side?: [number, number, number];
   /** How visible the unselected structures stay. Lower for crowded regions. 1 when left out. */
   veil?: number;
   sections: Section[];

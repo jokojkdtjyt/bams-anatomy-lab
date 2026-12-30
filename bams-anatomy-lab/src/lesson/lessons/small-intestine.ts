@@ -15,6 +15,7 @@ const STRUCTURES: LessonStructure[] = [
   { id: "ascending-colon", label: "Ascending colon", group: "Peritoneal relations", description: "Right-sided relation of the jejuno-ileum.", color: COLON, front: true, ct: 20 },
   { id: "descending-colon", label: "Descending colon", group: "Peritoneal relations", description: "Left-sided relation of the jejuno-ileum.", color: COLON, front: true, ct: 20 },
   { id: "sigmoid-colon", label: "Sigmoid colon", group: "Peritoneal relations", description: "Inferior relation, with the pelvic organs.", color: COLON, front: true, ct: 20 },
+  { id: "rectum", label: "Rectum", group: "Neighbouring structures", description: "Follows the sigmoid colon at S3.", color: "#a5607f", rest: 0.5 },
   { id: "appendix", label: "Appendix", group: "Neighbouring structures", description: "Narrow diverticulum arising from the caecum.", color: "#c98a72" },
   { id: "mesocolic-taenia", label: "Mesocolic taenia", group: "Large intestine", description: "One of the longitudinal muscle bands of the colon.", color: TAENIA, front: true },
   { id: "omental-taenia", label: "Omental taenia", group: "Large intestine", description: "Longitudinal muscle band associated with the omental attachment.", color: TAENIA, front: true },

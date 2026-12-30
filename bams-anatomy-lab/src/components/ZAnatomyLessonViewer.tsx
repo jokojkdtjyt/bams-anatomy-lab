@@ -262,7 +262,7 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
 
   const naturalSide = (ids: string[]) => {
     const section = lesson.sections.find((item) => item.side && item.ids.join() === ids.join());
-    const side = ids.length === 1 ? book.get(ids[0])?.side : section?.side;
+    const side = ids.length === 1 ? book.get(ids[0])?.side : ids.length ? section?.side : lesson.side;
     if (side) return new THREE.Vector3(...side).normalize();
     const center = boxOf(ids).getCenter(new THREE.Vector3());
     const wide = home.getSize(new THREE.Vector3()).x / 2 || 1;

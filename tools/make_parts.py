@@ -243,6 +243,215 @@ def groin(s):
 both("", groin)
 
 
+# ================================================================ large bowel
+ASC, TRA, DES, REC = "08:Ascending colon", "08:Transverse colon", "08:Descending colon", "08:Sigmoid colon"
+colon = join(ASC, TRA, DES)
+def beads(name, P, r, bump=.08):
+    for i, p in enumerate(P): k = 1 + .18*math.sin(i*2.1); blob(name, p, (r*k, r*.8*k, r*.75*k), None, bump, 12, 8)
+def along(P, n): L = line(P, 200); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))]; t = np.linspace(0, s[-1], n); return np.stack([np.interp(t, s, L[:, i]) for i in range(3)], 1)
+def frames(C, a0=(1., 0, 0)):
+    T = np.gradient(C, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]; a = np.array(a0); a = a - T[0]*(a @ T[0]); N = [a/np.linalg.norm(a)]
+    for t in T[1:]: a = N[-1] - t*(N[-1] @ t); N.append(a/np.linalg.norm(a))
+    N = np.array(N); return T, N, np.cross(T, N)
+# the sigmoid loop: from the medial border of the left psoas to S3, with haustra and two bands only
+SIG = along([(.0640, .9330, .0100), (.0470, .9210, .0170), (.0230, .9130, .0260), (-.0040, .9170, .0330), (-.0270, .9370, .0330), (-.0290, .9640, .0290), (-.0060, .9760, .0210), (.0130, .9640, .0080), (.0140, .9440, -.0090), (.0070, .9270, -.0260), (.0040, .9130, -.0400)], 150)
+ST, SN, SB = frames(SIG); s = np.linspace(0, 1, 150); th = np.linspace(0, 2*np.pi, 20, endpoint=False); size = np.interp(s, [0, .1, .9, 1], [.0195, .0155, .0140, .0150])
+wave = 1 - .13*(1 - np.abs(np.sin(s*np.pi*17))**.6)
+V = SIG[:, None] + (size*wave)[:, None, None]*(np.cos(th)[None, :, None]*SN[:, None] + np.sin(th)[None, :, None]*SB[:, None])
+V = np.concatenate([V, V[:, :1]], 1); grid("sigmoid", V)
+for a in (0, np.pi): tube("sigmoid-bands", SIG + (size*wave*1.0 + .0002)[:, None]*(np.cos(a)*SN + np.sin(a)*SB), .0016, 150, 6)
+sigmoid = trimesh.Trimesh(*[np.vstack([v for v, _ in PARTS["sigmoid"]]), [t for _, F in PARTS["sigmoid"] for f in F for t in ((f[0], f[1], f[2]), (f[0], f[2], f[3]))]], process=False)
+bowel = trimesh.util.concatenate([colon, sigmoid])
+# omental appendages, along the bands
+bands = join("08:Omental taenia", "08:Free taenia").vertices
+for k, p in enumerate(bands[rng.choice(len(bands), 70, replace=False)]):
+    if p[0] < .062 and p[0] > -.03 and p[1] < 1.0: continue
+    c = onto(colon, p, .0028)[0]; blob("omental-appendages", c + [0, -.0015, 0], (.0021, .0042, .0019), None, .15, 9, 7)
+for i in range(8, 145, 11): blob("omental-appendages", SIG[i] + SN[i]*(size[i] + .0022) + [0, -.0015, 0], (.0021, .0040, .0019), None, .15, 9, 7)
+# marginal artery (paracolic arcades) and its straight vessels
+MARG = along([(-.0570, .9600, .0200), (-.0600, .9850, .0170), (-.0595, 1.0200, .0160), (-.0600, 1.0550, .0170), (-.0590, 1.0830, .0200), (-.0540, 1.1060, .0230), (-.0400, 1.1140, .0320), (-.0150, 1.1120, .0420), (.0150, 1.1090, .0430), (.0380, 1.1130, .0340), (.0560, 1.1180, .0180), (.0650, 1.1050, .0100), (.0640, 1.0800, .0080), (.0660, 1.0500, .0050), (.0680, 1.0200, .0030), (.0670, .9900, .0050), (.0600, .9640, .0070), (.0470, .9450, .0090), (.0250, .9370, .0140), (.0030, .9420, .0200), (-.0090, .9520, .0200), (-.0050, .9590, .0150), (.0010, .9500, .0020), (-.0010, .9360, -.0140)], 160)
+tube("marginal-artery", MARG, .0011, 160, 7)
+for i in range(3, 158, 4):
+    e = onto(bowel, MARG[i], .0002)[0]; d = e - MARG[i]
+    if np.linalg.norm(d) < .001: continue
+    f = onto(bowel, e + d*.6 + [0, 0, .010], .0004)[0]; g = onto(bowel, e + d*.6 - [0, 0, .010], .0004)[0]; m = MARG[i]*.35 + e*.65
+    tube("straight-vessels", [MARG[i], m, (e+f)/2 + [0, 0, .001], f], .0006, 12, 5, r2=.0003); tube("straight-vessels", [m, (e+g)/2 - [0, 0, .001], g], .0005, 10, 5, r2=.0003)
+tube("riolan", [(-.0065, 1.0960, .0480), (.0080, 1.1010, .0440), (.0260, 1.1050, .0360), (.0420, 1.1020, .0260), (.0500, 1.0920, .0200)], .0015, 34)
+# end of the ileum, its valve and the opening of the appendix
+tube("terminal-ileum", [(-.0290, .9620, .0290), (-.0420, .9590, .0290), (-.0540, .9620, .0260), (-.0660, .9660, .0210), (-.0720, .9665, .0190)], .0072, 34, 14, r2=.0060)
+v0 = np.array([-.0740, .9665, .0185])
+for sgn in (1, -1): tube("ileocaecal-valve", [v0 + [.004, 0, .0085], v0 + [-.0015, .0022*sgn, .0050], v0 + [-.0030, .0026*sgn, 0], v0 + [-.0015, .0022*sgn, -.0050], v0 + [.004, 0, -.0085]], .0017, 26, 8)
+ring("appendix-orifice", (-.0800, .9535, .0165), (1, .1, -.2), .0030, .0008)
+base = np.array([-.0775, .9500, .0160])
+for P in ([(-.0850, .9570, -.0120), (-.0880, .9750, -.0190), (-.0860, 1.0000, -.0190)], [(-.0800, .9320, .0060), (-.0880, .9150, .0080), (-.1000, .9150, .0140)], [(-.0600, .9400, .0340), (-.0680, .9560, .0480), (-.0720, .9800, .0480)], [(-.0600, .9560, .0060), (-.0450, .9750, .0060), (-.0330, .9930, .0120)], [(-.0950, .9380, .0100), (-.1120, .9420, .0100), (-.1190, .9620, .0110)]): tube("appendix-positions", [base] + P, .0026, 30, 8)
+# landmarks on the skin
+def on_skin(x, y): return np.array([x, y, .110 - .046*(abs(x)/.118)**2])
+asis = {s: np.array([s*.118, .945]) for s in (1, -1)}; um = np.array([0, 1.018])
+for a, b in ((asis[-1], um), (asis[-1], asis[1])): tube("skin-lines", [on_skin(*(a*(1-t) + b*t)) + [0, 0, .002] for t in np.linspace(0, 1, 13)], .0008, 60, 6)
+blob("mcburney", on_skin(*((asis[-1] + um)/2)) + [0, 0, .002], (.0050, .0050, .0028)); blob("lanz", on_skin(*(asis[-1]*2/3 + asis[1]/3)) + [0, 0, .002], (.0050, .0050, .0028))
+for p in (asis[-1], asis[1], um): blob("skin-lines", on_skin(*p) + [0, 0, .001], (.0030, .0030, .0020))
+# attachments
+for side, xa, xb, y0, y1 in ((-1, -.060, -.106, .935, 1.085), (1, .064, .106, .965, 1.090)):
+    ys = np.linspace(y0, y1, 26); G = np.stack([np.stack([shoot(colon, [x, y, -.2], [0, 0, 1])[0] for x in np.linspace(xa, xb, 9)]) for y in ys]); G = fill(G, 1.4); G[..., 0] = np.linspace(xa, xb, 9)[None]; G[..., 1] = ys[:, None]; G[..., 2] = gaussian_filter(G[..., 2], 3, mode="nearest") - .0050; grid("toldt", G)
+ROOT = np.array([(.0400, .9330, -.0020), (.0355, .9540, .0050), (.0310, .9790, .0130), (.0240, .9680, .0080), (.0130, .9480, -.0060), (.0050, .9280, -.0330)]); tube("sigmoid-root", ROOT, .0013, 50)
+edge = SIG[8:142] - 0*SIG[8:142]; edge = np.array([onto(sigmoid, p, 0)[0] for p in along(np.vstack([SIG[8:142:10]*1 + (np.array([.012, .950, .012]) - SIG[8:142:10])*.28]), 40)]); rt = along(ROOT, 40)
+ribbon("sigmoid-mesocolon", rt, edge, 40, 8)
+a = [(.098, 1.096, .012), (.104, 1.094, .002), (.108, 1.092, -.010)]; wall = onto(diaphragm, [(.118, 1.094, .014), (.122, 1.092, .000), (.120, 1.090, -.014)]); ribbon("phrenicocolic", a, wall, 14, 5, (0, -.003, 0))
+a = [(-.096, 1.104, .024), (-.099, 1.100, .012), (-.100, 1.096, .002)]; wall = onto(diaphragm, [(-.118, 1.102, .026), (-.121, 1.098, .012), (-.120, 1.094, .000)]); ribbon("phrenicocolic", a, wall, 14, 5, (0, -.003, 0))
+gut = join("08:Ascending colon", "08:Transverse colon", "08:Descending colon")
+# the five groups of nodes
+beads("nodes-epicolic", [onto(bowel, MARG[i] + [0, 0, .012], .0008)[0] for i in range(4, 157, 9)], .0019)
+beads("nodes-paracolic", MARG[6:156:9] + [0, 0, .0022], .0022)
+trunks = {"icol": [(-.0075, 1.0550, .0510), (-.0230, 1.0250, .0400), (-.0420, .9950, .0290)], "rcol": [(-.0095, 1.0650, .0520), (-.0330, 1.0610, .0420), (-.0560, 1.0660, .0240)], "mcol": [(-.0080, 1.0950, .0490), (-.0250, 1.1040, .0450), (-.0480, 1.1110, .0320)], "lcol": [(.0170, 1.0480, .0370), (.0350, 1.0560, .0290), (.0500, 1.0650, .0190)], "sig": [(.0190, 1.0300, .0370), (.0330, 1.0050, .0290), (.0500, .9800, .0180)]}
+for P in trunks.values(): L = along(P, 9); beads("nodes-principal", L[1:3] + [0, .0024, .0020], .0024); beads("nodes-intermediate", L[4:8:2] + [0, .0024, .0015], .0024)
+beads("nodes-central", [(.0050, 1.1290, .0330), (-.0010, 1.1220, .0390), (.0060, 1.1180, .0350), (.0020, 1.0600, .0400), (.0130, 1.0620, .0370), (.0110, 1.0530, .0430)], .0030)
+# intermesenteric plexus, between the roots of the two mesenteric arteries
+C = line([(.0085, 1.1250, .0290), (.0080, 1.1000, .0330), (.0075, 1.0800, .0360), (.0085, 1.0620, .0370), (.0150, 1.0480, .0390), (.0180, 1.0300, .0375)], 50); T, N, B = frames(C)
+for k in range(5):
+    for sg in (1, -1): a = sg*np.linspace(0, 6, 50) + k*2*np.pi/5; tube("intermesenteric-plexus", C + (np.cos(a)[:, None]*N*1.5 + np.sin(a)[:, None]*B*.6)*.0045, .0005, 50, 4)
+blob("inferior-mesenteric-ganglion", (.0125, 1.0600, .0400), (.0034, .0040, .0018), None, .1, 14, 9)
+for P in ([(.0110, 1.0500, .0420), (.0330, 1.0580, .0320), (.0560, 1.0680, .0150)], [(.0170, 1.0350, .0400), (.0350, 1.0050, .0310), (.0560, .9750, .0150)], [(-.0050, 1.0750, .0540), (-.0330, 1.0640, .0440), (-.0580, 1.0700, .0230)], [(-.0050, 1.0550, .0530), (-.0250, 1.0240, .0420), (-.0560, .9800, .0230)]): tube("colic-nerves", P, .0007, 30, 5)
+
+# ================================================================ rectum and anal canal
+sacrum = join("01:Sacrum", "01:Coccyx"); rectum = source(REC)
+AX = along([(.0030, .9180, -.0400), (.0070, .9020, -.0460), (.0075, .8860, -.0490), (.0010, .8720, -.0540), (-.0055, .8600, -.0535), (-.0035, .8480, -.0510), (0, .8380, -.0475), (0, .8280, -.0480), (0, .8180, -.0510), (0, .8090, -.0555), (0, .8010, -.0600)], 121)
+AT = np.gradient(AX, axis=0); AT /= np.linalg.norm(AT, axis=1)[:, None]; LAT = np.tile([1., 0, 0], (121, 1)); LAT -= AT*(LAT*AT).sum(1)[:, None]; LAT /= np.linalg.norm(LAT, axis=1)[:, None]; BACK = np.cross(AT, LAT); BACK *= np.sign(-BACK[:, 2:3])
+arc = np.r_[0, np.cumsum(np.linalg.norm(np.diff(AX, axis=0), axis=1))]; ARJ = arc[-1] - .040; canal = lambda t: np.interp(ARJ + t*.040, arc, np.arange(121))
+RAD = np.interp(np.arange(121), [0, 20, 45, 62, 74, canal(0), canal(.25), canal(.6), canal(1)], [.0135, .0165, .0190, .0200, .0170, .0125, .0092, .0082, .0092])
+def spot(i, a, r):
+    i = np.asarray(i, float); g = lambda A: np.stack([np.interp(i, np.arange(121), A[:, k]) for k in range(3)], -1)
+    return g(AX) + (np.cos(a)[..., None]*g(LAT) + np.sin(a)[..., None]*g(BACK))*np.asarray(r)[..., None]
+rad = lambda i: np.interp(i, np.arange(121), RAD)
+def shell(name, i0, i1, inner, outer, a0=-12, a1=192, n=40, m=41, wob=0.):
+    """A cut sleeve around the canal, open in front."""
+    i = np.linspace(i0, i1, n)[:, None]; a = np.radians(np.linspace(a0, a1, m))[None]; I, A = np.broadcast_arrays(i, a); u = np.linspace(0, 1, n)[:, None]; b = 1 - .9*np.abs(2*u - 1)**6 if wob else 1
+    mid = (inner + outer)/2; r1 = rad(I) + mid + (outer - mid)*b; r0 = rad(I) + mid - (mid - inner)*b; O, Q = spot(I, A, r1), spot(I, A, r0)
+    grid(name, O); grid(name, Q[:, ::-1]); grid(name, np.stack([Q[:, 0], O[:, 0]], 1)); grid(name, np.stack([O[:, -1], Q[:, -1]], 1)); grid(name, np.stack([O[0], Q[0]], 0)); grid(name, np.stack([Q[-1], O[-1]], 0))
+shell("opened-rectum", 0, canal(0), 0, .0028, n=70)
+# transverse folds: upper and lower from the left, middle from the right
+for at_, side in ((26, 0), (52, 180), (73, 0)):
+    a = np.radians(np.linspace(side - 12 if side == 0 else side + 12, 118 if side == 0 else 62, 26)); w = np.sin(np.linspace(.35, np.pi, 26))**.7
+    for d, flip in ((-.8, 0), (.8, 1)):
+        G = np.stack([spot(np.full(26, at_ + d*2*(1-t)), a, rad(at_) + .0002 - .0125*w*t) for t in np.linspace(0, 1, 6)], 1); grid("rectal-folds", G, bool(flip))
+PEC = .50; WHITE = .76
+shell("anal-canal-wall", canal(0), canal(PEC), .0004, .0022, n=24)
+ang = np.radians(np.linspace(4, 176, 6))
+for a in ang:
+    i = np.linspace(canal(.10), canal(PEC - .02), 16); tube("anal-columns", spot(i, np.full(16, a), rad(i) - .0002), [.0005, .0011, .0015, .0016, .0014], 20, 8)
+for a, b in zip(ang[:-1], ang[1:]):
+    t = np.linspace(0, 1, 9); i = canal(PEC) + 3.2*(np.sin(np.pi*t))*1.0 - 1.6; tube("anal-valves", spot(i, a + (b-a)*t, rad(i) - .0010), .0008, 16, 7); m = (a+b)/2; blob("anal-sinuses", spot(np.array(canal(PEC) - 1.6), np.array(m), rad(canal(PEC)) + .0004), (.0012, .0016, .0012))
+t = np.linspace(0, 1, 90); A = np.radians(-10 + 200*t); i = canal(PEC) + .8 + 1.5*np.abs(np.sin(np.radians(-10 + 200*t - 4)*180/34.4*np.pi/180*np.pi)); tube("pectinate-line", spot(i, A, rad(i) - .0016), .0011, 120, 7)
+shell("anal-pecten", canal(PEC) + 2.0, canal(WHITE), .0004, .0022, n=16); shell("cutaneous-zone", canal(WHITE), 120, .0004, .0022, n=14)
+i = np.full(60, canal(WHITE)); tube("white-line", spot(i, np.radians(np.linspace(-11, 191, 60)), rad(i) - .0001), .0008, 60, 7)
+shell("internal-sphincter", canal(-.06), canal(.80), .0026, .0056, n=30, wob=1)
+shell("es-deep", canal(-.02), canal(.30), .0070, .0132, n=16, wob=1); shell("es-superficial", canal(.33), canal(.66), .0070, .0128, n=16, wob=1); shell("es-subcutaneous", canal(.84), canal(1.02), .0024, .0105, n=14, wob=1)
+P = [(.0110, .8330, .0180), (.0150, .8320, -.0050), (.0165, .8340, -.0300), (.0150, .8360, -.0480), (.0085, .8365, -.0620), (0, .8365, -.0660)]; P = P + [(-x, y, z) for x, y, z in P[-2::-1]]; tube("puborectalis", P, .0040, 70, 10, flat=.55)
+tube("anococcygeal-ligament", [(0, .8395, -.0820), (0, .8300, -.0760), (0, .8180, -.0690)], .0030, 16, 10, r2=.0022, flat=.6)
+blob("perineal-body", (0, .8130, -.0350), (.0050, .0060, .0048), None, .05)
+# upper third: peritoneum; the pouch; the fascia in front
+def pelvic(name, front, xs=(-.040, .040), w=17):
+    F = along(front, 46); X = np.linspace(*xs, w); G = np.stack([np.stack([np.full(46, x), F[:, 1] + .018*(x/.04)**2*np.exp(-((F[:, 1]-F[:, 1].min())/.02)**2), F[:, 2]], 1) for x in X], 1); grid(name, G)
+pelvic("pelvic-peritoneum", [(0, .9060, .0600), (0, .8900, .0480), (0, .8850, .0250), (0, .8840, .0000), (0, .8790, -.0220), (0, .8690, -.0310), (0, .8640, -.0345), (0, .8720, -.0350), (0, .8860, -.0290), (0, .9040, -.0260), (0, .9260, -.0220)])
+ribbon("rectoprostatic-fascia", [(-.016, .8640, -.0345), (0, .8630, -.0345), (.016, .8640, -.0345)], [(-.011, .8220, -.0335), (0, .8200, -.0335), (.011, .8220, -.0335)], 14, 12, (0, 0, .0006))
+shell("rectal-fascia", 46, canal(-.12), .0070, .0078, -20, 200, n=26)
+# vessels
+back = lambda x, y, off: shoot(rectum, [x, y, -.2], [0, 0, 1])[0] - [0, 0, off]
+sra = [(.0060, .9760, .0150), (.0045, .9560, .0040), (.0035, .9400, -.0200), (.0030, .9260, -.0480), back(.003, .912, .003)]
+tube("superior-rectal-artery", sra, .0017, 40)
+for s_, x in ((1, 1), (-1, -1)):
+    P = [np.array(sra[-1])] + [onto(rectum, spot(np.array(i, float), np.array(np.radians(90 - s_*g)), rad(i) + .004), .0014)[0] for i, g in ((18, 22), (34, 42), (50, 55), (66, 62), (80, 66))]
+    tube("rectal-artery-branches", P, .0013, 40, r2=.0008)
+    for i, g in ((58, 30), (58, 88), (70, 40), (70, 92)): tube("rectal-artery-branches", [P[3], onto(rectum, spot(np.array(i, float), np.array(np.radians(90 - s_*g)), rad(i) + .004), .0010)[0]], .0007, 10, 6, r2=.0004)
+def pelvis(s_):
+    f = lambda *P: [np.array(p)*s_ for p in P]; m = np.array([s_[0], 1, 1.]); hit = lambda y, z: onto(rectum, np.array([.03, y, z])*m, .0006)[0]
+    tube("middle-rectal-artery", f((.0335, .9240, -.0170), (.0350, .8950, -.0260), (.0330, .8680, -.0370)) + [hit(.856, -.048)], .0012, 28, r2=.0008); tube("middle-rectal-artery", f((.0330, .8680, -.0370)) + [hit(.846, -.040)], .0008, 10, 6)
+    tube("middle-rectal-vein", [hit(.859, -.054)] + f((.0320, .8720, -.0420), (.0320, .8980, -.0320), (.0265, .9440, -.0160)), .0015, 28)
+    tube("inferior-rectal-artery", f((.0465, .8260, -.0510), (.0330, .8230, -.0560), (.0190, .8180, -.0560), (.0115, .8150, -.0540)), .0011, 22, r2=.0006); tube("inferior-rectal-artery", f((.0330, .8230, -.0560), (.0220, .8090, -.0580), (.0120, .8060, -.0580)), .0008, 14, 6, r2=.0005)
+    tube("inferior-rectal-vein", f((.0118, .8100, -.0530), (.0210, .8130, -.0530), (.0340, .8190, -.0510), (.0490, .8280, -.0520)), .0013, 22)
+    tube("inferior-rectal-nerve", f((.0265, .8460, -.0650), (.0290, .8300, -.0610), (.0200, .8160, -.0600), (.0115, .8120, -.0570)), .0009, 22, r2=.0005); tube("inferior-rectal-nerve", f((.0290, .8300, -.0610), (.0180, .8060, -.0610), (.0100, .8030, -.0610)), .0007, 14, 5)
+    # inferior hypogastric plexus: a flat net beside the rectum
+    g = lambda u, v: np.array([.0275 + .002*np.sin(3*v), .8520 + .030*v, -.0560 + .036*u])*m
+    for q in np.linspace(0, 1, 5): tube("hypogastric-plexus", [g(q + .07*np.sin(9*t + 5*q), t) for t in np.linspace(0, 1, 9)], .0007, 26, 5); tube("hypogastric-plexus", [g(t, q + .07*np.sin(8*t + 4*q)) for t in np.linspace(0, 1, 9)], .0007, 26, 5)
+    for y0 in (.905, .893, .881): p = shoot(sacrum, np.array([.0185*m[0], y0, .1]), [0, 0, -1])[0]; p = p if not np.isnan(p[0]) else np.array([.0185*m[0], y0, -.074]); tube("splanchnic-nerves", [p, (p + g(.1, .75))/2 + [.004*m[0], .001, .002], g(.1, .75)], .0009, 18, 6)
+    tube("hypogastric-plexus", f((.0060, .9850, .0140), (.0180, .9500, -.0100), (.0275, .8820, -.0400)), .0009, 24, 5)
+    blob("ischioanal-fat", np.array([.0270, .8160, -.0440])*m, (.0125, .0170, .0230), ((1, .55*m[0], 0), (-.55*m[0], 1, 0), (0, 0, 1)), .07, 26, 17)
+    tube("pudendal-canal", f((.0480, .8340, -.0560), (.0480, .8260, -.0500), (.0410, .8170, -.0390), (.0320, .8120, -.0240)), .0044, 26, 12)
+both("", pelvis)
+i = np.linspace(canal(-.2), canal(.45), 5)
+for k in i: tube("rectal-venous-plexus", onto(rectum, spot(np.full(60, k), np.linspace(0, 2*np.pi, 60), rad(k) + .0060), .0011), .0010, 70, 6)
+for a in np.linspace(0, 2*np.pi, 12, endpoint=False): tube("rectal-venous-plexus", onto(rectum, spot(np.linspace(i[0], i[-1], 9), a + .18*np.sin(np.arange(9)*1.6), rad(np.linspace(i[0], i[-1], 9)) + .0060), .0011), .0009, 24, 6)
+vsup = np.array(sra) + [-.0045, 0, -.0010]; tube("superior-rectal-vein", np.vstack([[onto(rectum, spot(np.array(76.), np.array(np.radians(118)), rad(76) + .005), .0020)[0], onto(rectum, spot(np.array(46.), np.array(np.radians(112)), rad(46) + .005), .0020)[0]], vsup[::-1], [(.0060, .9850, .0210)]]), .0018, 60)
+beads("pararectal-nodes", [onto(rectum, spot(np.array(float(i)), np.array(np.radians(a)), rad(i) + .008), .0040)[0] for i, a in ((40, 60), (46, 125), (55, 45), (58, 100), (66, 140), (72, 65), (78, 110))], .0026)
+beads("superior-rectal-nodes", np.array([sra[1], (np.array(sra[1]) + sra[2])/2, sra[2], (np.array(sra[2]) + sra[3])/2, sra[3]]) + [.0055, 0, 0], .0026)
+beads("internal-iliac-nodes", [(s_*x, y, z) for s_ in (1, -1) for x, y, z in ((.0400, .9500, -.0060), (.0400, .9340, -.0130), (.0390, .9180, -.0200), (.0390, .9020, -.0290))], .0030)
+# women: simplified, in the place of the male organs
+U = along([(0, .8850, .0240), (0, .8880, .0070), (0, .8770, -.0080), (0, .8640, -.0180), (0, .8560, -.0210)], 30); T, N, B = frames(U); q = np.linspace(0, 1, 30); w = np.interp(q, [0, .08, .3, .55, .7, .92, 1], [.001, .014, .021, .013, .0095, .0095, .004]); d = np.interp(q, [0, .08, .3, .55, .7, .92, 1], [.001, .010, .0125, .0095, .0085, .0085, .004]); th = np.linspace(0, 2*np.pi, 25)
+grid("uterus", U[:, None] + w[:, None, None]*np.cos(th)[None, :, None]*N[:, None] + d[:, None, None]*np.sin(th)[None, :, None]*B[:, None])
+G = along([(0, .8620, -.0230), (0, .8470, -.0200), (0, .8300, -.0150), (0, .8130, -.0080)], 26); T, N, B = frames(G); q = np.linspace(0, 1, 26); w = np.interp(q, [0, .15, .8, 1], [.010, .0135, .0120, .0100]); d = np.interp(q, [0, .15, .8, 1], [.0080, .0065, .0040, .0040]); grid("vagina", G[:, None] + w[:, None, None]*np.cos(th)[None, :, None]*N[:, None] + d[:, None, None]*np.sin(th)[None, :, None]*B[:, None])
+blob("female-bladder", (0, .8500, .0200), (.0270, .0150, .0215))
+for s_ in (1, -1):
+    tube("uterine-tubes", [np.array(p)*[s_, 1, 1] for p in ((.0150, .8880, .0120), (.0300, .8920, .0050), (.0420, .8900, -.0030), (.0450, .8830, -.0120), (.0400, .8770, -.0170))], [.0016, .0017, .0022, .0034, .0052], 34, 10)
+    blob("ovaries", (s_*.0330, .8790, -.0110), (.0075, .0055, .0045), None, .05)
+    A = [np.array(p)*[s_, 1, 1] for p in ((.0150, .8860, .0120), (.0300, .8900, .0050), (.0420, .8880, -.0030))]; Z = [np.array(p)*[s_, 1, 1] for p in ((.0090, .8600, -.0150), (.0260, .8540, -.0160), (.0440, .8560, -.0160))]; ribbon("broad-ligament", A, Z, 20, 8)
+pelvic("female-peritoneum", [(0, .9100, .0580), (0, .8860, .0500), (0, .8720, .0340), (0, .8665, .0170), (0, .8640, .0040), (0, .8740, .0140), (0, .8760, .0290), (0, .8870, .0390), (0, .9000, .0270), (0, .9010, .0080), (0, .8890, -.0100), (0, .8720, -.0260), (0, .8580, -.0310), (0, .8700, -.0350), (0, .8860, -.0250), (0, .9260, -.0220)], (-.016, .016), 9)
+
+# ================================================================ peritoneum
+gx, gy = np.meshgrid(np.linspace(.022, .096, 34), np.linspace(1.122, 1.208, 40), indexing="ij"); H = shoot(stomach, np.stack([gx, gy, gx*0 - .2], -1).reshape(-1, 3), np.tile([0, 0, 1.], (gx.size, 1))).reshape(34, 40, 3); ok = ~np.isnan(H[..., 0]); H = fill(H, 2.); H[..., 0], H[..., 1] = gx, gy
+u = np.linspace(-1, 1, 34)[:, None]; v = np.linspace(-1, 1, 40)[None]; e = np.clip(1 - (np.abs(u)**3.2 + np.abs(v)**3.2), 0, 1)**.45; X = np.sign(u)*np.abs(u); R = np.sqrt(np.clip(np.maximum(np.abs(u), np.abs(v)), 1e-6, 1)); K = np.maximum(1, (np.abs(u)**3.2 + np.abs(v)**3.2)**(1/3.2))
+from scipy.ndimage import map_coordinates
+ii, jj = (u/K + 1)/2*33, (v/K + 1)/2*39; ii, jj = np.broadcast_to(ii, K.shape), np.broadcast_to(jj, K.shape); H = np.stack([map_coordinates(H[..., c], [ii, jj], order=1) for c in range(3)], -1)
+f_, b_ = H - [0, 0, .0030], H - np.stack([e*0, e*0, .0030 + .0080*e], -1); grid("omental-bursa", f_); grid("omental-bursa", b_[::-1])
+blob("bursa-vestibule", (.0040, 1.1700, .0300), (.0175, .0170, .0045), ((1, .15, .1), (-.15, 1, -.25), (0, .25, 1)))
+A = line([(-.0620, 1.1520, .0200), (-.0400, 1.1560, .0245), (-.0200, 1.1610, .0268), (.0000, 1.1650, .0280)], 30); tube("winslow-arrow", A[:26], .0018, 26, 10); tube("winslow-arrow", A[24:], .0044, 8, 14, r2=.0002)
+ring("winslow", (-.0150, 1.1620, .0268), (1, .2, .05), .0085, .0010, .42); ring("bursa-door", (.0180, 1.1660, .0330), (1, 0, .1), .0120, .0010, .55)
+t_ = [(.0660, 1.1500, .0100), (.0690, 1.1430, .0060), (.0700, 1.1380, .0020)]; tail = onto(pancreas, t_, .0002); ribbon("pancreaticosplenic", tail, onto(spleen, tail + [.012, .006, -.010], .0002), 16, 6)
+def slab(name, c, r, axes=None): blob(name, c, r, axes, 0, 26, 17, shape=lambda U, L: np.sign(U)*np.abs(U)**.75*np.array(r))
+wallx = lambda s_, y, z: shoot(inner, [0, y, z], [s_, 0, 0])[0, 0]
+for name, s_, y0, y1 in (("right-gutter", -1, .945, 1.095), ("left-gutter", 1, .955, 1.085)):
+    G = []
+    for y in np.linspace(y0, y1, 24):
+        c = shoot(colon, [s_*.2, y, .008], [-s_, 0, 0])[0, 0]; c = s_*.110 if np.isnan(c) else c; G.append([[c + s_*.0040 + s_*k*.0055, y, .008 + .016*math.sin(a)] for k, a in [((1+math.cos(a))/2, a) for a in np.linspace(0, 2*np.pi, 15)]])
+    G = np.array(G); G[..., 0] = gaussian_filter(G[..., 0], (2, 0), mode="nearest"); grid(name, G); add(name, np.vstack([G[0], G[-1]]), [tuple(range(14))[::-1], tuple(range(15, 29))])
+RT = along([(0.026, 1.086, 0.044), (0.0029, 1.0872, 0.0521), (-0.0082, 1.0692, 0.0514), (-0.0147, 1.0313, 0.0446), (-0.0411, 0.9943, 0.0339), (-0.078, 0.966, 0.023)], 20)
+def space(name, E, dz):
+    G = np.stack([RT*(1-k) + E*k for k in np.linspace(.12, .92, 10)], 1); G[..., 2] += dz; e = np.sin(np.linspace(.05, np.pi-.05, 20))[:, None]*np.sin(np.linspace(.05, np.pi-.05, 10))[None]; O = G + np.stack([e*0, e*0, .007*e**.5], -1); grid(name, O); grid(name, G[::-1])
+space("right-mesenteric-space", along([(.020, 1.0700, .046), (-.020, 1.0680, .040), (-.050, 1.0700, .026), (-.060, 1.0400, .018), (-.060, 1.0000, .018), (-.062, .9750, .020)], 20), -.004)
+space("left-mesenteric-space", along([(.050, 1.0750, .030), (.062, 1.0400, .014), (.062, .9900, .012), (.048, .9600, .012), (.010, .9550, .010), (-.040, .9500, .014)], 20), -.004)
+tube("intersigmoid-recess", [(.0300, .9620, .0120), (.0300, .9720, .0100), (.0300, .9820, .0140)], [.0050, .0040, .0018], 16, 12)
+def under(name, mesh, xs, ys, off, thick):
+    """A thin space on top of an organ, seen as a cushion."""
+    X, Z = np.meshgrid(np.linspace(*xs, 22), np.linspace(*ys, 22), indexing="ij"); P = shoot(mesh, np.stack([X, X*0 + 1.4, Z], -1).reshape(-1, 3), np.tile([0, -1., 0], (X.size, 1))).reshape(22, 22, 3); P = fill(P, 1.2); a = np.linspace(-1, 1, 22); K = np.maximum(1, np.sqrt(a[:, None]**2 + a[None]**2)); ii, jj = (a[:, None]/K+1)/2*21, (a[None]/K+1)/2*21; P = np.stack([map_coordinates(P[..., c], [ii, jj], order=1) for c in range(3)], -1); e = np.sqrt(np.clip(1 - np.minimum(1, a[:, None]**2 + a[None]**2), 0, 1)); n_ = np.stack([e*0, e*0 + 1, e*0], -1); grid(name, P + n_*(off + thick*e)[..., None]); grid(name, (P + n_*off)[::-1])
+under("right-subphrenic", liver, (-.090, -.024), (-.012, .066), .0008, .0045); under("left-subphrenic", trimesh.util.concatenate([liver, stomach]), (.020, .078), (-.002, .056), .0008, .0045)
+blob("subhepatic-space", (-.0540, 1.1220, .0230), (.0240, .0170, .0060), ((1, 0, .1), (0, 1, .35), (-.1, -.35, 1)))
+blob("splenic-space", (.1100, 1.1650, -.0060), (.0050, .0300, .0260), ((1, .12, .12), (-.12, 1, 0), (-.12, 0, 1)))
+# folds behind the wall below the umbilicus
+back_wall = lambda x, y: np.array([x, y, np.interp(y, [.90, .93, .96, .99, 1.018], [.058, .066, .074, .082, .087]) - .35*abs(x)])
+tube("median-fold", [(0, .8560, .0420), (0, .8800, .0500), back_wall(0, .905), back_wall(0, .95), back_wall(0, .985), back_wall(0, 1.015)], .0019, 40)
+for s_ in (1, -1):
+    tube("medial-folds", [(s_*.0380, .9000, .0050), (s_*.0380, .9000, .0300), back_wall(s_*.0240, .925), back_wall(s_*.0130, .965), back_wall(s_*.0030, 1.012)], .0017, 44)
+    tube("lateral-folds", [(s_*.0520, .9080, .0140), (s_*.0470, .9240, .0420), back_wall(s_*.0370, .955), back_wall(s_*.0350, .985), back_wall(s_*.0340, 1.010)], .0017, 44)
+    for name, x, y, r in (("supravesical-fossae", .0100, .9200, .0075), ("medial-inguinal-fossae", .0320, .9280, .0070), ("lateral-inguinal-fossae", .0570, .9250, .0085)): p = back_wall(s_*x, y) if x < .05 else np.array([s_*x, y, .0360]); blob(name, p, (r, r*1.15, .0018), ((1, 0, .35*s_), (0, 1, .3), (-.35*s_, -.3, 1)))
+
+# ================================================================ salivary glands
+def glands(s):
+    f = lambda *P: [np.array(p)*s for p in P]
+    tube("auriculotemporal-nerve", f((.0300, 1.5700, .0165), (.0400, 1.5660, .0080), (.0470, 1.5620, .0040), (.0560, 1.5680, .0030), (.0640, 1.5860, .0030), (.0690, 1.6050, .0040)), .0011, 44, r2=.0006); tube("auriculotemporal-nerve", f((.0470, 1.5620, .0040), (.0500, 1.5570, .0080), (.0510, 1.5520, .0120)), .0007, 14, 5)
+    blob("otic-ganglion", np.array([.0275, 1.5680, .0145])*s, (.0018, .0026, .0014)); blob("submandibular-ganglion", np.array([.0215, 1.5230, .0370])*s, (.0018, .0014, .0020))
+    tube("lesser-petrosal", f((.0275, 1.5690, .0145), (.0285, 1.5790, .0080), (.0300, 1.5830, .0000)), .0006, 16, 5)
+    for x0, x1 in ((.0150, .0135), (.0132, .0118), (.0114, .0102), (.0098, .0088), (.0082, .0074)):
+        k = (x0 - .0082)/.0068; tube("rivinus-ducts", f((x0, 1.5150, .0650 - .0110*k), (x1, 1.5215, .0640 - .0115*k)), .0006, 8, 6)
+    tube("bartholin-duct", f((.0090, 1.5120, .0610), (.0065, 1.5130, .0640), (.0040, 1.5150, .0665)), .0008, 14, 6); blob("sublingual-caruncle", np.array([.0034, 1.5165, .0670])*s, (.0024, .0026, .0024))
+    tube("sublingual-artery", f((.0120, 1.5050, .0330), (.0125, 1.5060, .0460), (.0110, 1.5080, .0580), (.0080, 1.5080, .0660)), .0009, 26, r2=.0005)
+    tube("external-carotid-plexus", [np.array(p)*s + [.0016*math.cos(k*1.9), 0, .0016*math.sin(k*1.9)] for k, p in enumerate(along([(.0330, 1.4860, .0030), (.0350, 1.5050, .0060), (.0380, 1.5210, .0040), (.0430, 1.5460, .0050), (.0450, 1.5550, .0030)], 30))], .0005, 120, 5)
+    ribbon("buccinator", f((.0270, 1.5560, .0300), (.0345, 1.5540, .0530), (.0230, 1.5400, .0780)), f((.0290, 1.5210, .0300), (.0345, 1.5200, .0530), (.0230, 1.5290, .0780)), 26, 8)
+    blob("superior-cervical-ganglion", np.array([.0180, 1.5130, -.0060])*s, (.0022, .0110, .0020))
+    tube("superior-cervical-ganglion", f((.0180, 1.5060, -.0060), (.0260, 1.4960, -.0010), (.0330, 1.4920, .0030)), .0007, 16, 5)
+    r = np.random.default_rng(5)
+    for _ in range(16): blob("minor-glands", np.array([r.uniform(.002, .014), 1.5530 + r.uniform(-.0008, .0008), r.uniform(.034, .062)])*s, (.0009, .0006, .0009), None, 0, 8, 6)
+    for k in range(9): a = math.radians(6 + k*9); blob("minor-glands", np.array([.0200*math.sin(a), 1.5250, .0600 + .0160*math.cos(a)])*s, (.0009, .0009, .0009), None, 0, 8, 6); blob("minor-glands", np.array([.0200*math.sin(a), 1.5410, .0600 + .0170*math.cos(a)])*s, (.0009, .0009, .0009), None, 0, 8, 6)
+both("", glands)
+
+
 def write(path):
     doc = {"asset": {"version": "2.0", "copyright": "BAMS, CC BY-SA 4.0. Third molars from Z-Anatomy, CC BY-SA 4.0."}, "scene": 0, "scenes": [{"nodes": []}], "nodes": [], "meshes": [], "accessors": [], "bufferViews": []}; out = bytearray()
     def put(a, kind, comp, target, bounds=False):
