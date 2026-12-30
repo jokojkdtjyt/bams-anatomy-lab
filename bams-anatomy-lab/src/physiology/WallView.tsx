@@ -61,7 +61,7 @@ export default function WallView({ structures, wall, scene, running, onPick, onA
       <linearGradient id="acid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#e8a33a" stopOpacity="0" /><stop offset="1" stopColor="#e8a33a" stopOpacity=".62" /></linearGradient>
       <linearGradient id="tissue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#efc9bd" stopOpacity=".6" /><stop offset="1" stopColor="#efc9bd" stopOpacity="0" /></linearGradient>
       <linearGradient id="side"><stop offset="0" stopColor="#000" /><stop offset=".1" stopColor="#fff" /><stop offset=".9" stopColor="#fff" /><stop offset="1" stopColor="#000" /></linearGradient>
-      <marker id="tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.4" markerHeight="4.4" orient="auto-start-reverse"><path d="M0 0 L9 5 L0 10 Z" fill="#1d7a57" /></marker>
+      <marker id="tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.4" markerHeight="4.4" orient="auto-start-reverse"><path d="M0 0 L9 5 L0 10 Z" style={{ fill: "var(--accent)" }} /></marker>
     </defs>
     <mask id="soft"><rect width="780" height="640" fill="url(#side)" /></mask>
     <g mask="url(#soft)"><rect x="0" y="0" width="780" height="150" fill="url(#acid)" opacity={.12 + now.acid} />
@@ -72,7 +72,7 @@ export default function WallView({ structures, wall, scene, running, onPick, onA
 
     <g className={"nerve" + (dim("vagus") ? " dim" : "")} {...touch("vagus")}>
       <path d="M20 640 C40 590 70 560 118 548" fill="none" stroke={colorOf("vagus")} strokeWidth="15" strokeLinecap="round" />
-      {wall.cut && <path d="M44 566 L82 610" stroke="#f6faf8" strokeWidth="18" />}
+      {wall.cut && <path d="M44 566 L82 610" style={{ stroke: "var(--page)" }} strokeWidth="18" />}
       <circle cx="136" cy="540" r="25" fill={colorOf("vagus")} />
       {named && <text x="136" y="600" textAnchor="middle">Vagus{wall.cut ? ", cut" : ""}</text>}
     </g>

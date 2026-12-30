@@ -17,6 +17,20 @@
   --page: #000; --card: #0d1311; --line: #1c2522; --edge: #3b4d46; --strip: rgba(95, 208, 162, .15); --good: #5fd0a2; --bad: #ff8a7d; --shade: 0 0 0;
   color-scheme: dark;
 }
+/* Dark: the same page in the evening. Same values as the dark look of BAMS. The scans stay black. */
+:root[data-theme="dark"] {
+  --accent: #5fd0a2; --name: #5fd0a2; --ink: #f1f7f4; --text: #cfd9d4; --soft: #a9bab2; --quiet: #93a59d;
+  --page: #101513; --card: #18211d; --line: #26312c; --edge: #46584f; --strip: rgba(95, 208, 162, .14); --good: #5fd0a2; --bad: #ff8a7d; --shade: 16 21 19;
+  color-scheme: dark;
+}
+:root[data-theme="dark"] .feel-card, :root[data-theme="dark"] .found { box-shadow: 0 0 0 1px var(--line), 0 32px 80px rgba(0, 0, 0, .5); }
+:root[data-theme="dark"] .viewer-tag { background: rgb(24 33 29 / .94); color: #f1f7f4; box-shadow: 0 0 0 1px #2b3933; }
+:root[data-theme="dark"] .wall .proton { fill: #f0b765; }
+:root[data-theme="dark"] .wall .sign:not(.stop), :root[data-theme="dark"] :is(.race .run.on circle, .race .now) { fill: var(--accent); }
+:root[data-theme="dark"] :is(.road:not(.stop) path, .race .gone, .places .on path) { stroke: var(--accent); }
+/* Scans are always black, so the choice has nothing to change there. */
+.night .theme { display: none; }
+.turning, .turning * { transition: background-color .45s, color .45s, border-color .45s, fill .45s !important; }
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; height: 100%; }
 body { background: var(--page); font-family: var(--font); -webkit-font-smoothing: antialiased; overscroll-behavior: none; }

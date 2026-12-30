@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BEAT, HALF, left, MEALS, type Body, type Drive, type Meal } from "./sim";
 
-const INK = "#33463f", GREEN = "#1d7a57", LINE = "#cfddd6";
+const INK = "var(--text)", GREEN = "var(--accent)", LINE = "var(--edge)";
 
 /** Slow waves of the pacemaker. Action potentials ride on their peaks. */
 export function Beat({ body, drive }: { body: Body; drive: Drive }) {
@@ -9,11 +9,13 @@ export function Beat({ body, drive }: { body: Body; drive: Drive }) {
   useEffect(() => {
     const canvas = ref.current!;
     const pen = canvas.getContext("2d")!;
-    let raf = 0, seen = -1, wide = 0;
+    let raf = 0, seen = -1, wide = 0, ink = "", green = "";
+    const colors = () => { const css = getComputedStyle(canvas); ink = css.getPropertyValue("--text"); green = css.getPropertyValue("--accent"); };
     const draw = () => {
       raf = requestAnimationFrame(draw);
       const w = canvas.clientWidth, h = canvas.clientHeight;
       if (body.time === seen && w === wide) return;
+      if (Math.floor(body.time * 4) !== Math.floor(seen * 4) || w !== wide) colors();
       seen = body.time; wide = w;
       const ratio = Math.min(2, window.devicePixelRatio || 1);
       if (canvas.width !== Math.round(w * ratio)) { canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio); }
@@ -36,13 +38,13 @@ export function Beat({ body, drive }: { body: Body; drive: Drive }) {
         const t = from + (x / (w - 10)) * span;
         const point = line(t);
         pen.beginPath(); pen.moveTo(x - 1.5, before.y); pen.lineTo(x, point.y);
-        pen.strokeStyle = point.spike > .02 || before.spike > .02 ? GREEN : INK;
+        pen.strokeStyle = point.spike > .02 || before.spike > .02 ? green : ink;
         pen.globalAlpha = Math.min(1, x / 90);
         pen.stroke();
         before = point;
       }
       pen.globalAlpha = 1;
-      pen.beginPath(); pen.arc(w - 9, before.y, 4.5, 0, 7); pen.fillStyle = GREEN; pen.fill();
+      pen.beginPath(); pen.arc(w - 9, before.y, 4.5, 0, 7); pen.fillStyle = green; pen.fill();
     };
     draw();
     return () => cancelAnimationFrame(raf);
@@ -71,7 +73,7 @@ export function Race({ body, meal }: { body: Body; meal: Meal | null }) {
   const spots: Record<Meal, [number, number]> = { water: [-2, .1], solid: [84, .16], fat: [232, .42] };
   return <figure className="over race"><figcaption>Meal left in the stomach<span>{Math.round(minutes)} min</span></figcaption>
     <svg viewBox="0 0 600 176" role="img" aria-label={`After ${Math.round(minutes)} minutes`}>
-      <path d={`M44 ${y(.5)} H584`} stroke={LINE} strokeDasharray="4 5" /><path d={`M44 ${y(0)} H584`} stroke={LINE} />
+      <path d={`M44 ${y(.5)} H584`} style={{ stroke: LINE }} strokeDasharray="4 5" /><path d={`M44 ${y(0)} H584`} style={{ stroke: LINE }} />
       <text x="36" y={y(1) + 6} textAnchor="end">All</text><text x="36" y={y(.5) + 6} textAnchor="end">Half</text>
       {[60, 120, 180, 240, 300].map((m) => <text key={m} x={x(m)} y="169" textAnchor="middle">{m / 60} h</text>)}
       {(Object.keys(HALF) as Meal[]).map((kind) => <g key={kind} className={kind === meal ? "run on" : "run"}>

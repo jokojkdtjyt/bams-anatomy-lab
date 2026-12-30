@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useFeel, useTyped } from "@/lib/feel";
+import { setTheme, useTheme } from "@/lib/theme";
 
 export type Tab = "3d" | "ct" | "xray" | "mri";
 const TABS: { id: Tab; label: string }[] = [
@@ -29,14 +30,20 @@ export function FeelMenu() {
     window.addEventListener("keydown", away);
     return () => { window.removeEventListener("pointerdown", away); window.removeEventListener("keydown", away); };
   }, [open]);
-  return <div className="feel" ref={ref}>
+  return <><ThemeButton /><div className="feel" ref={ref}>
     <button className="quiet" aria-expanded={open} onClick={() => setOpen((value) => !value)}>Settings</button>
     {open && <div className="feel-card">
       <Switch label="Sound" on={feel.sound} onChange={(sound) => setFeel({ sound })} />
       <Switch label="Vibration" on={feel.vibration} onChange={(vibration) => setFeel({ vibration })} />
       <p>Vibration works on Android phones</p>
     </div>}
-  </div>;
+  </div></>;
+}
+
+/** One press between light and dark. The word says what the press gives. */
+function ThemeButton() {
+  const dark = useTheme() === "dark";
+  return <button className="quiet theme" onClick={() => setTheme(dark ? "light" : "dark")} aria-label={dark ? "Use the light theme" : "Use the dark theme"}>{dark ? "Light" : "Dark"}</button>;
 }
 
 function Switch({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) {
