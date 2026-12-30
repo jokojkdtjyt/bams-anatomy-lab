@@ -49,7 +49,7 @@ const structures: LessonStructure[] = [
   { id: "kidneys", label: "Kidneys", group: "Neighbours", description: "The upper pole of the left kidney is behind the stomach.", color: "#9c4a3c", side: BEHIND },
   { id: "gastrophrenic", label: "Gastrophrenic ligament", group: "Attachments", description: "Fixes the stomach to the diaphragm.", color: "#e2bd6a", onDemand: true, side: [0.5, 0.5, 1] },
   { id: "gastrosplenic", label: "Gastrosplenic omentum", group: "Attachments", description: "Fixes the stomach to the spleen.", color: "#ecd28c", onDemand: true, side: [1, 0.15, 0.25] },
-  { id: "left-vagus-below", label: "Left vagus nerve on the stomach", group: "Nerves and nodes", description: "It reaches the front of the stomach.", color: "#edcf4a" },
+  { id: "left-vagus-below", label: "Left vagus nerve on the stomach", group: "Nerves and nodes", description: "The anterior vagal trunk. It follows the lesser curvature to the antrum and sends a branch to the liver.", color: "#edcf4a" },
   { id: "wall-serosa", label: "Serosa", group: "Layers of the wall", description: "The outer layer.", color: "#f0cdbf", onDemand: true },
   { id: "wall-longitudinal", label: "Longitudinal muscle layer", group: "Layers of the wall", description: "The superficial muscle layer.", color: "#c65a4c", onDemand: true },
   { id: "wall-circular", label: "Circular muscle layer", group: "Layers of the wall", description: "The middle muscle layer.", color: "#a83f3a", onDemand: true },

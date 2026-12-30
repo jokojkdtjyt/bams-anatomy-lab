@@ -57,7 +57,7 @@ const structures: LessonStructure[] = [
   { id: "anterior-pillar", label: "Anterior pillar", group: "Oropharynx", description: "The fold raised by the palatoglossus, in front of the tonsil.", color: "#c9705f", side: FRONT_SIDE },
   { id: "superior-thyroid-artery", label: "Superior thyroid artery", group: "Vessels", description: "From the external carotid artery.", color: "#e0503e" },
   { id: "ascending-palatine", label: "Ascending palatine artery", group: "Vessels", description: "A branch of the facial artery.", color: "#ee7f62", side: BEHIND },
-  { id: "pterygopalatine", label: "Pterygopalatine artery", group: "Vessels", description: "A branch of the maxillary artery.", color: "#f0946e", side: BEHIND },
+  { id: "pterygopalatine", label: "Pharyngeal branch of the maxillary artery", group: "Vessels", description: "For the roof of the pharynx. The course calls it the pterygopalatine artery.", color: "#f0946e", side: BEHIND },
 ];
 
 const name = "Name the highlighted structure.";

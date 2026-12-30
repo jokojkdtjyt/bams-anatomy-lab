@@ -54,7 +54,7 @@ const structures: LessonStructure[] = [
   { id: "recurrent-nerves", label: "Recurrent laryngeal nerves", group: "Nerves and nodes", description: "The left one turns under the aortic arch, the right one under the right subclavian artery.", color: "#f0d24a" },
   { id: "thoracic-duct", label: "Thoracic duct", group: "Nerves and nodes", description: "Between the aorta and the azygos vein, then to the left side of the oesophagus and the neck.", color: "#7fae6a", side: [0.35, 0.05, 1] },
   { id: "right-subclavian", label: "Right subclavian artery", group: "Arteries", description: "The right recurrent nerve turns under it.", color: "#e0624f" },
-  { id: "bronchial-arteries", label: "Bronchial arteries", group: "Arteries", description: "From the thoracic aorta. They also feed the middle third of the oesophagus.", color: "#f08a5e", side: LEFT },
+  { id: "bronchial-arteries", label: "Bronchial arteries", group: "Arteries", description: "Two on the left from the thoracic aorta, one on the right from the third posterior intercostal artery. They also feed the middle third of the oesophagus.", color: "#f08a5e", side: LEFT },
   { id: "left-gastric-vein", label: "Left gastric veins", group: "Veins", description: "From the end of the oesophagus to the portal vein.", color: "#6b8fd0" },
 ];
 

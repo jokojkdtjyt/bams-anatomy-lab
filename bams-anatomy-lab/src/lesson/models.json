@@ -256,7 +256,8 @@
     "superficial-ring": ["91:superficial-ring"],
     "transversalis-fascia": ["91:transversalis-fascia"],
     "peritoneum": ["91:peritoneum"],
-    "superficial-circumflex": ["91:superficial-circumflex"]
+    "superficial-circumflex": ["91:superficial-circumflex"],
+    "femoral-artery": ["05:Femoral artery.l | femoral-top", "05:Femoral artery.r | femoral-top"]
   },
   "pharynx": {
     "nasopharynx": ["08:Nasopharynx"],

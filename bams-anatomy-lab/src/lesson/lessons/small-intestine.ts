@@ -43,7 +43,7 @@ const STRUCTURES: LessonStructure[] = [
   { id: "fan-nerves", label: "Nerves of the mesentery", group: "Vessels in the mesentery", description: "From the superior mesenteric plexus, along the vessels.", color: "#e3c93f", piece: true },
   // Drawn by BAMS (tools/make_parts.py), or taken from the source files.
   { id: "aortic-nodes", label: "Pre-aortic and lateral aortic nodes", group: "Lymph", description: "On the front and the side of the aorta.", color: "#6f9a55" },
-  { id: "cisterna-chyli", label: "Cisterna chyli", group: "Lymph", description: "The start of the thoracic duct, in front of the first lumbar vertebrae.", color: "#a5c26a", side: [-0.4, 0.1, -1] },
+  { id: "cisterna-chyli", label: "Cisterna chyli", group: "Lymph", description: "The start of the thoracic duct, in front of L1 and L2, to the right of the aorta.", color: "#a5c26a", side: [-0.4, 0.1, -1] },
   { id: "coeliac-plexus", label: "Coeliac plexus", group: "Nerves", description: "Around the coeliac trunk, with its two ganglia.", color: "#e8c83a" },
   { id: "mesenteric-plexus", label: "Superior mesenteric plexus", group: "Nerves", description: "An extension of the coeliac plexus, around the superior mesenteric artery.", color: "#f0d85a" },
   { id: "liver", label: "Liver", group: "Liver", description: "The portal vein brings it the blood of the intestine.", color: "#a5523f", onDemand: true },
@@ -57,7 +57,7 @@ const FOCUS: { ids: string[]; side?: [number, number, number]; missing?: string 
   { ids: ["jejunum", "duodenum"] },
   { ids: ["mesentery", "mesentery-root", "duodenum", "pancreas", "ivc", "right-ureter", "right-gonadal-artery", "right-gonadal-vein"], side: [-0.35, 0.1, 1], missing: "The mesentery is drawn by BAMS and opened like a fan. Its root bends over the organs, so it measures a little more than 15 cm here, and it passes just under the uncinate process." },
   { ids: ["greater-omentum", "transverse-colon", "ascending-colon", "descending-colon", "sigmoid-colon", "aorta", "ivc", "right-ureter"] },
-  { ids: ["fan-artery", "fan-arcades", "fan-straight", "fan-veins", "mesentery", "portal-vein"], side: [0.22, 0.05, 1], missing: "The number and size of the arcades are simplified." },
+  { ids: ["fan-artery", "fan-arcades", "fan-straight", "fan-veins", "mesentery", "portal-vein"], side: [0.22, 0.05, 1], missing: "As in the atlases: one or two rows of arcades and long straight vessels in the jejunum, three rows or more and short ones in the ileum." },
   { ids: ["fan-nodes-wall", "fan-nodes-mid", "fan-nodes-root", "aortic-nodes", "cisterna-chyli", "coeliac-plexus", "mesenteric-plexus", "fan-nerves", "mesentery"], side: [0.22, 0.05, 1], missing: "Drawn by BAMS and simplified: the nodes of the mesentery, the cisterna chyli, the plexuses and the nerves. Their exact places are only a guide." },
 ];
 
