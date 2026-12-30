@@ -11,6 +11,8 @@ export type LessonStructure = {
   front?: boolean;
   /** How solid it is while nothing is selected. 1 when left out. */
   rest?: number;
+  /** Depth in a wall, 1 being the outside. When a deeper part must be found, the layers above it turn to glass. */
+  layer?: number;
   /** One piece of a larger organ (a liver segment). Shown only when such a piece is studied. */
   piece?: boolean;
   /** The whole organ those pieces replace. */

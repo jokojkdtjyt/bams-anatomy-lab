@@ -97,6 +97,7 @@ function look(id: string, scene: ViewerScene, book: Book, veil: number) {
   if (!scene.focus.length) return { color: natural, opacity: rest, glow: 0 };
   if (scene.mode === "find" && !scene.answered) {
     if (rest < 1) return { color: natural, opacity: focused ? Math.max(0.34, rest) : Math.min(rest, 0.1), glow: 0 };
+    if (item?.layer && scene.focus.some((other) => (book.get(other)?.layer ?? 99) > item.layer!)) return { color: natural, opacity: ghost, glow: 0 };
     const deep = scene.focus.some((other) => !book.get(other)?.front);
     return { color: natural, opacity: deep && front ? ghost : 1, glow: 0 };
   }

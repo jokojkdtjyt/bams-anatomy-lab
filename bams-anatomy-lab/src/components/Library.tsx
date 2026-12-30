@@ -5,14 +5,14 @@ import { PHYSIOLOGY } from "@/physiology/gastric";
 import { Row } from "./Shell";
 
 /** Units that already have a lesson are listed above as links. */
-const READY = ["Small intestine", "Liver", "Mouth", "Oral cavity", "Liver and biliary tract"];
+const READY = ["Small intestine", "Liver", "Mouth", "Oral cavity", "Liver and biliary tract", "Abdominal region", "Digestive glands"];
 
 export default function Library({ onOpen }: { onOpen: (lesson: string) => void }) {
   const [open, setOpen] = useState<string>("digestive");
   return <main className="library">
     <p className="eye">Anatomy lab</p>
     <h1 className="hero">Explore the human body</h1>
-    <p className="lead">Turn the model, name what you see, then find it again on a real scan. Three digestive lessons are ready today, the rest is being built.</p>
+    <p className="lead">Turn the model, name what you see, then find it again on a real scan. Six digestive lessons are ready today, the rest is being built.</p>
     <div className="cta"><button className="btn" onClick={() => onOpen("liver")}>Start with the liver</button></div>
     <h2 className="part">All systems</h2>
     <div className="rows wide">{ANATOMY_SYSTEMS.map((system) => <Row key={system.id} title={system.name} note={system.status === "available" ? LESSONS.length + " lessons ready" : "Being built"} open={open === system.id} onClick={() => setOpen(open === system.id ? "" : system.id)}>

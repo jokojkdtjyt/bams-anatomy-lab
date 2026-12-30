@@ -59,7 +59,8 @@ try {
   console.log("PASS choose:", total, "questions");
 
   // The other lessons open from their own address and work the same way
-  for (const [id, title, count, structure] of [["liver", "Liver and bile ducts", 28, "Segment VII"], ["oral-cavity", "The oral cavity", 28, "Hypoglossal nerve (XII)"]]) {
+  for (const [id, title, count, structure] of [["liver", "Liver and bile ducts", 28, "Segment VII"], ["oral-cavity", "The oral cavity", 28, "Hypoglossal nerve (XII)"],
+    ["duodenum-pancreas-spleen", "Duodenum, pancreas and spleen", 36, "Uncinate process"], ["stomach", "The stomach", 32, "Right gastro-omental artery"], ["abdominal-wall", "The abdominal wall", 28, "Pyramidalis"]]) {
     await page.goto(address.replace(/[?].*$/, "") + "?lesson=" + id);
     await page.getByRole("heading", { name: title, exact: true }).waitFor();
     await page.waitForFunction(() => document.querySelector(".viewer canvas") && !document.querySelector(".stage .status"));
@@ -70,7 +71,8 @@ try {
     await page.locator(".caption h2", { hasText: structure }).waitFor();
     for (let i = 0; i < await page.locator(".row-head").count(); i++) await page.locator(".row-head").nth(i).click();
     await page.locator(".tabs").getByRole("button", { name: "Practise" }).click();
-    for (const level of ["Basics", "Detailed", "Advanced"]) {
+    // One full round per lesson. The other levels are checked before publishing, without a browser.
+    for (const level of ["Advanced"]) {
       await button(level).click();
       await button("Choose Pick from four answers").click();
       const questions = Number((await page.locator(".tally span").first().innerText()).split(" of ")[1]);

@@ -1,0 +1,22 @@
+{
+  "about": "Where one organ of the source model is cut into the parts the course names. Each part keeps what lies on the positive side of every plane: x*a + y*b + z*c >= d, in metres of the model (x to the patient's left, y up, z forward). 'close' lists shapes whose cut window is filled. 'lighter' joins points closer than this distance in very heavy shapes (a file number covers its whole file, in abdominal-wall only). The source shape called anterior inferior pancreaticoduodenal artery also runs along the greater curvature: that stretch is the right gastro-omental artery, so it is cut off as its own part.",
+  "close": ["08:Stomach"],
+  "lighter": { "04:External abdominal oblique muscle.l": 0.0016, "04:External abdominal oblique muscle.r": 0.0016, "01": 0.0014 },
+  "parts": {
+    "D1": [[0.682, 0.731, 0, 0.7886], [0, 1, 0, 1.11]],
+    "D2": [[-0.682, -0.731, 0, -0.7886], [-0.755, 0.656, 0, 0.732]],
+    "D3": [[0.755, -0.656, 0, -0.732], [-0.848, -0.53, 0, -0.565]],
+    "D4": [[0.848, 0.53, 0, 0.565], [0, -1, 0, -1.11]],
+    "head": [[-1, 0, 0, 0.013]],
+    "neck": [[1, 0, 0, -0.013], [-1, 0, 0, -0.007], [0, 1, 0, 1.101]],
+    "uncinate": [[1, 0, 0, -0.013], [0, -1, 0, -1.101]],
+    "body": [[1, 0, 0, 0.007], [-1, 0, 0, -0.047]],
+    "tail": [[1, 0, 0, 0.047]],
+    "fundus": [[0, 1, 0, 1.203]],
+    "body-of-stomach": [[0, -1, 0, -1.203], [0.894, 0.447, 0, 0.5337]],
+    "antrum": [[-0.894, -0.447, 0, -0.5337], [1, 0, 0, -0.011]],
+    "arcade-of-curvature": [[1, 0, 0, -0.024], [0, 1, 0, 1.109]],
+    "arcade-of-pancreas": [[-1, 0, 0, 0.024]],
+    "pylorus": [[-1, 0, 0, 0.011]]
+  }
+}

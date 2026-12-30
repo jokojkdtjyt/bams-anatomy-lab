@@ -1,7 +1,8 @@
 """Cut one small 3D file per lesson out of the full anatomy models.
 
 Usage: python make_lesson_models.py <folder with the full .glb files> <models.json> <output folder>
-Shapes and positions are not changed. Each structure becomes one node named after its id in models.json.
+Positions are not changed. Each structure becomes one node named after its id in models.json.
+"08:Duodenum | D2" takes only the part D2 of an organ, cut along the planes written in cuts.json next to models.json.
 """
 import glob, json, os, struct, sys
 import numpy as np
@@ -38,7 +39,83 @@ def matrix(node):
     return m
 
 
+def close(v, n, f):
+    """Fills a window cut in the source shape with a gentle dome. Small natural openings stay."""
+    keys, back = np.unique(np.round(v, 6), axis=0, return_inverse=True)
+    w = back.ravel()[f]
+    edges = {(int(a), int(b)) for t in w for a, b in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0]))}
+    follow = {b: a for a, b in edges if (b, a) not in edges}
+    first = {int(k): i for i, k in reversed(list(enumerate(back.ravel())))}
+    while follow:
+        start = next(iter(follow)); loop = [start]; i = follow.pop(start)
+        while i != start:
+            loop.append(i); i = follow.pop(i)
+        ring = keys[loop]
+        if np.linalg.norm(ring.max(0) - ring.min(0)) < 0.05:
+            continue
+        middle = ring.mean(0)
+        out = np.cross(ring - middle, np.roll(ring, -1, 0) - middle).sum(0); out /= np.linalg.norm(out)
+        rim, normal = [first[i] for i in loop], n[[first[i] for i in loop]]
+        for scale, rise in ((0.66, 0.0045), (0.33, 0.0072)):
+            base = len(v)
+            blend = normal * scale + out * (1 - scale)
+            v = np.vstack([v, middle + (ring - middle) * scale + out * rise]); n = np.vstack([n, blend / np.linalg.norm(blend, axis=1, keepdims=True)])
+            inner = list(range(base, base + len(ring)))
+            f = np.vstack([f] + [[[a, rim[(k + 1) % len(rim)], inner[(k + 1) % len(rim)]], [a, inner[(k + 1) % len(rim)], inner[k]]] for k, a in enumerate(rim)])
+            rim = inner
+        v, n = np.vstack([v, middle + out * 0.008]), np.vstack([n, out])
+        f = np.vstack([f, [[a, rim[(k + 1) % len(rim)], len(v) - 1] for k, a in enumerate(rim)]])
+    # One smooth surface again: every point takes the mean direction of the faces around it.
+    _, same = np.unique(np.round(v, 6), axis=0, return_inverse=True)
+    same = same.ravel(); face = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+    total = np.zeros((same.max() + 1, 3))
+    for k in range(3):
+        np.add.at(total, same[f[:, k]], face)
+    n = total[same]
+    return v, n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12), f.astype(np.uint32)
+
+
+def lighten(v, n, f, grid):
+    """Joins points that lie in the same tiny cube. The outline does not change visibly."""
+    _, group = np.unique(np.floor(v / grid).astype(np.int64), axis=0, return_inverse=True)
+    group = group.ravel(); many = np.bincount(group)[:, None]
+    points = np.stack([np.bincount(group, v[:, k]) for k in range(3)], 1) / many
+    normals = np.stack([np.bincount(group, n[:, k]) for k in range(3)], 1)
+    f = group[f]
+    f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 2] != f[:, 0])]
+    f = f[np.unique(np.sort(f, 1), axis=0, return_index=True)[1]]
+    return points, normals / np.maximum(np.linalg.norm(normals, axis=1, keepdims=True), 1e-9), f.astype(np.uint32)
+
+
+def cut(v, n, f, planes):
+    """Keeps the part of a shape on the positive side of every plane, with a clean edge."""
+    for a, b, c, d in planes:
+        length = (a * a + b * b + c * c) ** 0.5
+        points, normals, faces = [], [], []
+        side = (v @ np.array([a, b, c]) - d) / length
+        for t in f:
+            s, p, q = side[t], v[t], n[t]
+            if (s < 0).all():
+                continue
+            shape = []
+            for i in range(3):
+                j = (i + 1) % 3
+                if s[i] >= 0:
+                    shape.append((p[i], q[i]))
+                if (s[i] >= 0) != (s[j] >= 0):
+                    k = s[i] / (s[i] - s[j])
+                    shape.append((p[i] + (p[j] - p[i]) * k, q[i] + (q[j] - q[i]) * k))
+            base = len(points)
+            points += [x[0] for x in shape]; normals += [x[1] for x in shape]
+            faces += [[base, base + i, base + i + 1] for i in range(1, len(shape) - 1)]
+        if not faces:
+            raise SystemExit("A cut leaves nothing")
+        v, n, f = np.array(points), np.array(normals), np.array(faces, np.uint32)
+    return v, n, f
+
+
 def main(source, listing, output):
+    cuts = json.load(open(os.path.join(os.path.dirname(os.path.abspath(listing)), "cuts.json")))
     files = {os.path.basename(p)[:2]: read(p) for p in glob.glob(os.path.join(source, "**", "*.glb"), recursive=True)}
     os.makedirs(output, exist_ok=True)
     for lesson, structures in json.load(open(listing)).items():
@@ -58,7 +135,9 @@ def main(source, listing, output):
         for name, wanted in structures.items():
             points, normals, faces, count = [], [], [], 0
             for item in wanted:
+                item, _, part = (x.strip() for x in item.partition("|"))
                 key, title = item.split(":", 1)
+                own = len(points), count
                 src, blob = files[key]
                 parent = {c: i for i, n in enumerate(src["nodes"]) for c in n.get("children", [])}
                 found = [i for i, n in enumerate(src["nodes"]) if n.get("name") == title and "mesh" in n]
@@ -76,6 +155,17 @@ def main(source, listing, output):
                         f = f[:, ::-1]
                     points.append(v); normals.append(n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)); faces.append(f + count)
                     count += len(v)
+                grid = cuts["lighter"].get(item) or (cuts["lighter"].get(key) if lesson == "abdominal-wall" else None)
+                if part or grid or item in cuts["close"]:
+                    at, before = own
+                    v, n, f = np.concatenate(points[at:]), np.concatenate(normals[at:]), np.concatenate(faces[at:]) - before
+                    if item in cuts["close"]:
+                        v, n, f = close(v, n, f)
+                    if grid:
+                        v, n, f = lighten(v, n, f, grid)
+                    if part:
+                        v, n, f = cut(v, n, f, cuts["parts"][part])
+                    points[at:], normals[at:], faces[at:], count = [v], [n / np.linalg.norm(n, axis=1, keepdims=True)], [f + before], before + len(v)
             v, n, f = np.concatenate(points).astype(np.float32), np.concatenate(normals).astype(np.float32), np.concatenate(faces)
             small = count < 65536
             doc["meshes"].append({"primitives": [{"attributes": {"POSITION": add(v, "VEC3", 5126, 34962, True), "NORMAL": add(n, "VEC3", 5126, 34962)}, "indices": add(f.reshape(-1, 1).astype(np.uint16 if small else np.uint32), "SCALAR", 5123 if small else 5125, 34963)}]})

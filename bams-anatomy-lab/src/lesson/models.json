@@ -34,5 +34,37 @@
   },
   "gastric-physiology": {
     "stomach": ["08:Stomach"], "duodenum": ["08:Duodenum"], "oesophagus": ["08:Oesophagus"], "vagus": ["07:Vagus nerve (X).l", "07:Vagus nerve (X).r"]
+  },
+  "duodenum-pancreas-spleen": {
+    "duodenum": ["08:Duodenum"], "d1": ["08:Duodenum | D1"], "d2": ["08:Duodenum | D2"], "d3": ["08:Duodenum | D3"],
+    "d4": ["08:Duodenum | D4"], "pancreas": ["08:Pancreas"], "head": ["08:Pancreas | head"], "uncinate": ["08:Pancreas | uncinate"],
+    "neck": ["08:Pancreas | neck"], "body": ["08:Pancreas | body"], "tail": ["08:Pancreas | tail"], "pancreatic-duct": ["08:Pancreatic duct"],
+    "accessory-duct": ["08:Accessory pancreatic duct"], "bile-duct": ["08:Bile duct"], "gallbladder": ["08:Gallbladder"], "spleen": ["06:Spleen"],
+    "stomach": ["08:Stomach"], "jejunum": ["08:Jejunum"], "transverse-colon": ["08:Transverse colon"], "descending-colon": ["08:Descending colon"],
+    "left-adrenal": ["08:Suprarenal gland.l"], "diaphragm": ["04:Diaphragm"], "left-ribs": ["01:Ninth rib.l", "01:Tenth rib.l", "01:Eleventh rib.l"], "aorta": ["05:Abdominal aorta"],
+    "ivc": ["05:Inferior vena cava (abdominal part)"], "coeliac-trunk": ["05:Coeliac trunk"], "common-hepatic-artery": ["05:Common hepatic artery"], "gastroduodenal-artery": ["05:Gastroduodenal artery"],
+    "splenic-artery": ["05:Splenic artery"], "sma": ["05:Superior mesenteric artery"], "anterior-arcade": ["05:Anterior inferior pancreaticoduodenal artery | arcade-of-pancreas"],
+    "portal-vein": ["05:Hepatic portal vein"], "smv": ["05:Superior mesenteric vein"], "splenic-vein": ["05:Splenic vein"], "imv": ["05:Inferior mesenteric vein"],
+    "left-renal-vein": ["05:Left renal vein"]
+  },
+  "stomach": {
+    "stomach": ["08:Stomach"], "fundus": ["08:Stomach | fundus"], "body": ["08:Stomach | body-of-stomach"], "antrum": ["08:Stomach | antrum"],
+    "pylorus": ["08:Stomach | pylorus"], "oesophagus": ["08:Oesophagus"], "duodenum": ["08:Duodenum"], "liver": ["08:Liver"],
+    "gallbladder": ["08:Gallbladder"], "spleen": ["06:Spleen"], "pancreas": ["08:Pancreas"], "left-adrenal": ["08:Suprarenal gland.l"],
+    "transverse-colon": ["08:Transverse colon"], "lesser-omentum": ["08:Lesser omentum"], "greater-omentum": ["08:Greater omentum"], "diaphragm": ["04:Diaphragm"],
+    "left-ribs": ["01:Fifth rib.l", "01:Sixth rib.l", "01:Seventh rib.l", "01:Eighth rib.l", "01:Ninth rib.l", "01:Tenth rib.l"], "aorta": ["05:Abdominal aorta"], "coeliac-trunk": ["05:Coeliac trunk"], "left-gastric-artery": ["05:Left gastric artery"],
+    "splenic-artery": ["05:Splenic artery"], "common-hepatic-artery": ["05:Common hepatic artery"], "proper-hepatic-artery": ["05:Proper hepatic artery"], "gastroduodenal-artery": ["05:Gastroduodenal artery"],
+    "portal-vein": ["05:Hepatic portal vein"], "splenic-vein": ["05:Splenic vein"], "left-go-vein": ["05:Left gastro-omental vein"], "right-go-artery": ["05:Anterior inferior pancreaticoduodenal artery | arcade-of-curvature"],
+    "vagus": ["07:Vagus nerve (X).l", "07:Vagus nerve (X).r"], "coeliac-nodes": ["06:Coeliac nodes"], "splenic-nodes": ["06:Splenic nodes"],
+    "right-gastric-nodes": ["06:Right gastric nodes"]
+  },
+  "abdominal-wall": {
+    "external-oblique": ["04:External abdominal oblique muscle.l", "04:External abdominal oblique muscle.r"], "internal-oblique": ["04:Internal abdominal oblique muscle.l", "04:Internal abdominal oblique muscle.r"], "transversus": ["04:Transversus abdominis muscle.l", "04:Transversus abdominis muscle.r"], "rectus": ["04:Rectus abdominis muscle.l", "04:Rectus abdominis muscle.r"],
+    "pyramidalis": ["04:Pyramidalis muscle.l", "04:Pyramidalis muscle.r"], "linea-alba": ["04:Linea alba"], "inguinal-ligament": ["04:Inguinal ligament.l", "04:Inguinal ligament.r"], "quadratus": ["04:Quadratus lumborum muscle.l", "04:Quadratus lumborum muscle.r"],
+    "psoas": ["04:Psoas major.l", "04:Psoas major.r"], "latissimus": ["04:Latissimus dorsi muscle.l", "04:Latissimus dorsi muscle.r"], "erector": ["04:Iliocostalis lumborum muscle.l", "04:Iliocostalis lumborum muscle.r", "04:Longissimus thoracis muscle.l", "04:Longissimus thoracis muscle.r"], "serratus": ["04:Serratus posterior inferior muscle.l", "04:Serratus posterior inferior muscle.r"],
+    "hip-bones": ["01:Hip bone.l", "01:Hip bone.r"], "sacrum": ["01:Sacrum"], "lumbar-spine": ["01:Vertebra L1", "01:Vertebra L2", "01:Vertebra L3", "01:Vertebra L4", "01:Vertebra L5"], "xiphoid": ["01:Xiphoid process"],
+    "lower-ribs": ["01:Fifth rib.l", "01:Fifth rib.r", "01:Sixth rib.l", "01:Sixth rib.r", "01:Seventh rib.l", "01:Seventh rib.r", "01:Eighth rib.l", "01:Eighth rib.r", "01:Ninth rib.l", "01:Ninth rib.r", "01:Tenth rib.l", "01:Tenth rib.r", "01:Eleventh rib.l", "01:Eleventh rib.r", "01:Twelfth rib.l", "01:Twelfth rib.r"], "cartilages": ["01:Costal cartilage of fifth rib.l", "01:Costal cartilage of fifth rib.r", "01:Costal cartilage of sixth rib.l", "01:Costal cartilage of sixth rib.r", "01:Costal cartilage of seventh rib.l", "01:Costal cartilage of seventh rib.r", "01:Costal cartilage of eighth rib.l", "01:Costal cartilage of eighth rib.r", "01:Costal cartilage of ninth rib.l", "01:Costal cartilage of ninth rib.r", "01:Costal cartilage of tenth rib.l", "01:Costal cartilage of tenth rib.r"], "internal-thoracic": ["05:Internal thoracic artery.l", "05:Internal thoracic artery.r"], "superior-epigastric": ["05:Superior epigastric artery.l", "05:Superior epigastric artery.r"],
+    "inferior-epigastric": ["05:Inferior epigastric artery.l", "05:Inferior epigastric artery.r"], "external-iliac": ["05:External iliac artery.l", "05:External iliac artery.r"], "posterior-intercostals": ["05:Posterior intercostal arteries.l", "05:Posterior intercostal arteries.r"], "lumbar-arteries": ["05:Lumbar arteries.l", "05:Lumbar arteries.r"],
+    "ductus": ["08:Ductus deferens.l", "08:Ductus deferens.r"], "intercostal-nerves": ["07:Intercostal nerves.l", "07:Intercostal nerves.r"], "ilioinguinal": ["07:Ilio-inguinal nerve.l", "07:Ilio-inguinal nerve.r"], "genitofemoral": ["07:Genitofemoral nerve.l", "07:Genitofemoral nerve.r", "07:Genital branch of genitofemoral nerve.l", "07:Genital branch of genitofemoral nerve.r", "07:Femoral branch of genitofemoral nerve.l", "07:Femoral branch of genitofemoral nerve.r"]
   }
 }
