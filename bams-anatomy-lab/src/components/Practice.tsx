@@ -20,6 +20,10 @@ const optionsFor = (question: Question, lesson: Lesson) => {
 };
 
 type Props = {
+  /** Questions made for this round. The lesson's own set when left out. */
+  questions?: Question[];
+  /** Tells the page which question is open, and whether it is answered. */
+  onQuestion?: (id: string | null, answered: boolean) => void;
   lesson: Lesson;
   mode: Mode;
   level: Level;
@@ -30,8 +34,8 @@ type Props = {
   onExit: () => void;
 };
 
-export default function Practice({ lesson, mode, level, picked, onScene, onProgress, onExit }: Props) {
-  const first = useMemo(() => lesson.sets[level].filter((item) => mode !== "find" || item.targetId), [lesson, level, mode]);
+export default function Practice({ questions, onQuestion, lesson, mode, level, picked, onScene, onProgress, onExit }: Props) {
+  const first = useMemo(() => (questions ?? lesson.sets[level]).filter((item) => mode !== "find" || item.targetId), [questions, lesson, level, mode]);
   const [queue, setQueue] = useState<Question[]>(first);
   const [index, setIndex] = useState(0);
   const [state, setState] = useState<State>("asking");
@@ -68,6 +72,7 @@ export default function Practice({ lesson, mode, level, picked, onScene, onProgr
       ? { mode: "explore", focus: [], answered: false, wrongId: null }
       : { mode: mode === "find" ? "find" : "ask", focus: question.targetId ? [question.targetId] : [], answered, wrongId });
   }, [question, answered, wrongId, finished, mode]);
+  useEffect(() => { onQuestion?.(finished ? null : question.id, answered); }, [question, answered, finished]);
   useEffect(() => {
     if (!wrongId) return;
     const timer = window.setTimeout(() => setWrongId(null), 1100);

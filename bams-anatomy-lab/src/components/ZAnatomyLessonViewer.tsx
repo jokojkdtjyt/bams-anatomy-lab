@@ -27,7 +27,17 @@ export type ViewerScene = {
 
 export type LoadState = { phase: "loading" | "ready" | "error"; percent: number; ids: string[]; message?: string };
 
+/** Makes an organ move. It may cut the loaded model into new parts and gets a turn before every picture. */
+export type Life = {
+  build: (model: THREE.Group) => THREE.Object3D[];
+  look: (id: string, scene: ViewerScene) => { color: string; opacity: number; glow: number };
+  /** Returns true when something moved. */
+  tick: (delta: number) => boolean;
+};
+
 type Props = {
+  /** Only for lessons where the model lives. Read once, when the viewer opens. */
+  life?: Life;
   lesson: Lesson;
   scene: ViewerScene;
   /** Space covered by text, in pixels. The model is centred in what is left. */
@@ -95,7 +105,7 @@ function look(id: string, scene: ViewerScene, book: Book, veil: number) {
   return { color: natural, opacity: scene.focus.length > 1 && (rest < 1 || item?.whole) ? Math.min(0.32, rest + 0.12) : 1, glow: 0.12 };
 }
 
-export function ZAnatomyLessonViewer({ lesson, scene, inset, move, paused, onPick, onLoad, ref }: Props) {
+export function ZAnatomyLessonViewer({ life, lesson, scene, inset, move, paused, onPick, onLoad, ref }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const engine = useRef<ReturnType<typeof createEngine> | null>(null);
   const latest = useRef({ onPick, onLoad });
@@ -109,7 +119,7 @@ export function ZAnatomyLessonViewer({ lesson, scene, inset, move, paused, onPic
       made = createEngine(host, lesson, {
         onPick: (id) => latest.current.onPick(id),
         onLoad: (state) => latest.current.onLoad(state),
-      });
+      }, life);
     } catch (error) {
       // No 3D graphics on this device. The lesson and the questions still work without the model.
       console.warn("3D graphics are not available", error);
@@ -135,7 +145,7 @@ export function ZAnatomyLessonViewer({ lesson, scene, inset, move, paused, onPic
     aria-label="3D model of the abdomen. Drag to turn, scroll to zoom, arrow keys also turn it." />;
 }
 
-function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (id: string) => void; onLoad: (state: LoadState) => void }) {
+function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (id: string) => void; onLoad: (state: LoadState) => void }, life?: Life) {
   const abort = new AbortController();
   const book: Book = new Map(lesson.structures.map((item) => [item.id, item]));
   const world = new THREE.Scene();
@@ -256,6 +266,8 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
 
   const frame = (ids: string[], options: { keepSide?: boolean; duration?: number } = {}) => {
     if (home.isEmpty()) return;
+    // A living organ is always shown whole: what happens next door matters too.
+    if (life) ids = [];
     framed = ids;
     touched = false;
     const direction = options.keepSide ? pose().direction : naturalSide(ids);
@@ -264,7 +276,7 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
 
   const style = () => {
     parts.forEach((part) => {
-      const next = look(part.id, current, book, lesson.veil ?? 1);
+      const next = life?.look(part.id, current) ?? look(part.id, current, book, lesson.veil ?? 1);
       part.want.color.set(next.color);
       part.want.opacity = next.opacity;
       part.want.glow = next.glow + (hoverId === part.id && next.opacity > 0.5 ? 0.12 : 0);
@@ -289,7 +301,7 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
       material.emissiveIntensity = part.glow;
       material.opacity = part.opacity;
       part.ghost.value = 1 - THREE.MathUtils.smoothstep(part.opacity, 0.35, 0.95);
-      material.depthWrite = part.opacity > 0.6;
+      material.depthWrite = !life && part.opacity > 0.6;
       part.meshes.forEach((mesh) => {
         mesh.visible = part.opacity > 0.012;
         mesh.renderOrder = part.opacity > 0.6 ? 0 : 1;
@@ -341,6 +353,7 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
     }
     if (controls.update()) dirty = true;
     if (blend(delta)) dirty = true;
+    if (life && !home.isEmpty() && life.tick(delta)) dirty = true;
     if (!dirty) return;
     dirty = false;
     renderer.render(world, camera);
@@ -471,19 +484,40 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
     if (!found.length) return;
     const material = new THREE.MeshPhysicalMaterial({
       color: look(id, current, book, lesson.veil ?? 1).color, roughness: 0.52, clearcoat: 0.35, clearcoatRoughness: 0.45,
-      transparent: true, opacity: 0, side: THREE.DoubleSide, forceSinglePass: true,
+      transparent: true, opacity: 0, side: life ? THREE.FrontSide : THREE.DoubleSide, forceSinglePass: true,
     });
+    // A part of a moving organ is a slice of one shared surface, cut exactly at its borders.
+    const range = object.userData.range as [number, number] | undefined;
+    if (range) material.defines = { ...material.defines, SLICE: "" };
     const ghost = { value: 1 };
     // See-through structures keep a visible edge, like glass, instead of turning to fog.
     material.onBeforeCompile = (shader) => {
       shader.uniforms.uGhost = ghost;
+      shader.uniforms.uRange = { value: range ?? [0, 0] };
+      shader.vertexShader = shader.vertexShader.replace("#include <common>", `#include <common>
+        #ifdef SLICE
+        attribute float place;
+        varying float vPlace;
+        #endif`).replace("#include <begin_vertex>", `#include <begin_vertex>
+        #ifdef SLICE
+        vPlace = place;
+        #endif`);
+      shader.fragmentShader = shader.fragmentShader.replace("void main() {", `
+        #ifdef SLICE
+        uniform vec2 uRange;
+        varying float vPlace;
+        #endif
+        void main() {
+        #ifdef SLICE
+        if (vPlace < uRange.x || vPlace >= uRange.y) discard;
+        #endif`);
       shader.fragmentShader = "uniform float uGhost;\n" + shader.fragmentShader.replace("#include <opaque_fragment>", `
         float edge = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.0);
         diffuseColor.a = min(1.0, diffuseColor.a * mix(1.0, mix(0.6, 2.8, edge), uGhost));
         #include <opaque_fragment>`);
     };
     found.forEach((mesh) => { mesh.material = material; mesh.userData.part = id; mesh.visible = false; });
-    const box = new THREE.Box3().setFromObject(object, true);
+    const box = (object.userData.box as THREE.Box3 | undefined)?.clone() ?? new THREE.Box3().setFromObject(object, true);
     // The name sits on the surface itself: the vertex nearest to the middle.
     const middle = box.getCenter(new THREE.Vector3());
     const anchor = middle.clone();
@@ -528,7 +562,8 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
       if (abort.signal.aborted) return;
       root.add(model);
       root.updateMatrixWorld(true);
-      [...model.children].forEach((object) => { if (book.has(object.name)) addPart(object.name, object); else object.visible = false; });
+      const objects = life ? life.build(model) : [...model.children];
+      objects.forEach((object) => { if (book.has(object.name)) addPart(object.name, object); else object.visible = false; });
       settle();
       events.onLoad({ phase: "ready", percent: 100, ids: [...parts.keys()] });
     } catch (error) {

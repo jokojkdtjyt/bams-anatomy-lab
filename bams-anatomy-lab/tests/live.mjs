@@ -85,6 +85,53 @@ try {
     console.log("PASS", title + ":", found, "structures");
   }
 
+  // Gastric physiology: every bet, the predictions, the missions and the questions
+  await page.goto(address.replace(/[?].*$/, "") + "?lesson=gastric-physiology");
+  await page.getByRole("heading", { name: "Gastric physiology", exact: true }).waitFor();
+  await page.waitForFunction(() => document.querySelector(".viewer canvas") && !document.querySelector(".stage .status"));
+  await button("Play").click();
+  const chapters = await page.locator(".row-head").count();
+  let bets = 0;
+  for (let i = 0; i < chapters; i++) {
+    if (await page.locator(".row-head").nth(i).getAttribute("aria-expanded") !== "true") await page.locator(".row-head").nth(i).click();
+    while (await page.locator(".bet .choice").count()) {
+      await page.locator(".bet .choice").first().click();
+      expect(await page.locator(".bet .choice.good").count() === 1, "A bet without one right answer: " + await page.locator(".bet .ask").innerText());
+      await page.locator(".bet .btn").click();
+      bets++;
+    }
+    await page.getByText("What to keep").waitFor();
+    await page.locator(".row-head").nth(i).click();
+  }
+  expect(chapters === 8 && bets === 33, `Expected 8 chapters and 33 bets, played ${chapters} and ${bets}`);
+  await button("Try it").click();
+  for (const name of ["Solid meal", "Motilin"]) await button(name).click();
+  await page.locator(".goals .done", { hasText: "Empty a meal faster" }).waitFor();
+  await button("Motilin").click(); await button("CCK").click();
+  await page.locator(".goals .done", { hasText: "Stronger waves, slower emptying" }).waitFor();
+  await button("CCK").click(); await button("Secretin").click();
+  await page.locator(".goals .done", { hasText: "Calm everything" }).waitFor();
+  await button("Inside the wall").click(); await button("Smell of food").click();
+  await page.locator(".goals .done", { hasText: "empty stomach" }).waitFor();
+  await button("Food in the stomach").click(); await page.locator(".chip", { hasText: "D cell" }).click();
+  await page.locator(".goals .done", { hasText: "Let acid run away" }).waitFor();
+  await button("Pause").click();
+  await page.locator(".tabs").getByRole("button", { name: "Practise" }).click();
+  for (const level of ["Basics", "Detailed", "Advanced"]) for (const [mode, choices] of [["Predict Does it rise or fall?", 2], ["Choose Pick from four answers", 4]]) {
+    await button(level).click(); await button(mode).click();
+    const questions = Number((await page.locator(".tally span").first().innerText()).split(" of ")[1]);
+    for (let i = 0; i < questions; i++) {
+      expect(await page.locator(".choice").count() === choices, "Physiology: wrong number of choices in " + mode + ", " + level + " " + (i + 1));
+      while (!(await page.locator(".rate").count())) await page.locator(".choice:enabled").first().click();
+      expect(await page.locator(".choice.good").count() === 1, "Physiology: no single right answer in " + mode + ", " + level + " " + (i + 1));
+      await button("Solid").click();
+    }
+    await button("Back to the lesson").click();
+  }
+  await button("Basics").click(); await button("Name it Type what lights up").click();
+  await page.getByLabel("Your answer").fill("antrum"); await page.getByText("Correct.").waitFor(); await button("Leave").click();
+  console.log("PASS gastric physiology:", bets, "bets, 5 missions, all rounds");
+
   // From the liver in 3D to the liver on the CT
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto(address.replace(/[?].*$/, "") + "?lesson=liver");
@@ -163,6 +210,10 @@ try {
   await simple.goto(address);
   await simple.getByText("This browser cannot show 3D graphics").waitFor();
   await simple.getByRole("button", { name: "Vascularisation" }).click();
+  await simple.goto(address.replace(/[?].*$/, "") + "?lesson=gastric-physiology");
+  await simple.getByText("This browser cannot show 3D graphics").waitFor();
+  await simple.getByRole("button", { name: "Making acid" }).click();
+  await simple.locator(".wall").getByText("Parietal cell").first().waitFor();
   await plain.close();
   console.log("PASS without 3D graphics");
   console.log("PASS everything");

@@ -31,5 +31,8 @@
     "parotid": ["08:Parotid gland.l", "08:Parotid gland.r"], "parotid-duct": ["08:Parotid duct.l", "08:Parotid duct.r"], "submandibular": ["08:Submandibular gland.l", "08:Submandibular gland.r"], "sublingual": ["08:Sublingual gland.l", "08:Sublingual gland.r"],
     "lingual-nerve": ["07:Lingual nerve.l", "07:Lingual nerve.r"], "hypoglossal": ["07:Hypoglossal nerve (XII).l", "07:Hypoglossal nerve (XII).r"], "glossopharyngeal": ["07:Glossopharyngeal nerve (IX).l", "07:Glossopharyngeal nerve (IX).r"],
     "external-carotid": ["05:External carotid artery.l", "05:External carotid artery.r"], "lingual-vein": ["05:Lingual vein.l", "05:Lingual vein.r"]
+  },
+  "gastric-physiology": {
+    "stomach": ["08:Stomach"], "duodenum": ["08:Duodenum"], "oesophagus": ["08:Oesophagus"], "vagus": ["07:Vagus nerve (X).l", "07:Vagus nerve (X).r"]
   }
 }

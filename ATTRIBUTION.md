@@ -13,6 +13,8 @@ This application uses parts of these GLB model files from the public release:
 
 Change made by BAMS: `tools/make_lesson_models.py` copies only the structures of each lesson (listed in `src/lesson/models.json`) into one small file per lesson. Shapes and positions are not changed. These files stay under CC BY-SA 4.0.
 
+Change made by BAMS while the page runs, only for the gastric physiology lesson (`src/physiology/`): the stomach and the duodenum are smoothed, the window cut in the front of the stomach is closed, the stomach is divided into five parts, and the shapes move to show relaxation and contraction.
+
 Source package: **Anatomy Digital models v1.0**, adapted by Arjun Technology for Anatomy Digital and published under **Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)**.
 
 Release:
