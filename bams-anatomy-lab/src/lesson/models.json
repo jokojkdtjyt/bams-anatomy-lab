@@ -176,6 +176,7 @@
     "stomach": ["08:Stomach"],
     "fundus": ["08:Stomach | fundus"],
     "body": ["08:Stomach | body-of-stomach"],
+    "lesser-tuberosity": ["08:Stomach | lesser-tuberosity"],
     "antrum": ["08:Stomach | antrum"],
     "pylorus": ["08:Stomach | pylorus"],
     "oesophagus": ["08:Oesophagus"],
