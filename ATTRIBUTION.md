@@ -44,6 +44,8 @@ The package's v1.0 change notes say that the non-commercial inner-ear and kidney
 
 BAMS Anatomy Lab uses a subset of the provided visceral and cardiovascular structures, renders them through an original Three.js viewer, and adds camera framing, structure highlighting, 3D picking, learning prompts and practice interactions. The app's source code is provided under CC BY-SA 4.0 in this repository.
 
+The opened mesentery of the jejuno-ileum lesson (mesentery, root, arcades, straight vessels, mesenteric veins, nodes and nerves) is drawn by BAMS with `tools/make_mesentery.py` and placed on the Z-Anatomy organs. It is not part of Z-Anatomy. CC BY-SA 4.0.
+
 ## Third-party software
 
 React, Three.js, Vite and other dependencies retain their respective upstream licences. Their licences are not replaced by this repository's CC BY-SA licence.

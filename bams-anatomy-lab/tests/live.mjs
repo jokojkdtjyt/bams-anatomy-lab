@@ -21,9 +21,13 @@ try {
   await page.getByLabel("Find a structure").fill("");
   await page.getByLabel("Find a structure").focus();
   const structures = await page.locator(".found button").allInnerTexts();
-  expect(structures.length >= 18, "Only " + structures.length + " structures were found in the 3D model");
+  expect(structures.length >= 28, "Only " + structures.length + " structures were found in the 3D model");
   await button("Superior mesenteric vein").click();
   await page.locator(".caption h2", { hasText: "Superior mesenteric vein" }).waitFor();
+  // The opened mesentery takes the place of the loops
+  await page.getByLabel("Find a structure").fill("Root of the mesentery");
+  await page.locator(".found button").first().click();
+  await page.locator(".caption h2", { hasText: "Root of the mesentery" }).waitFor();
   console.log("PASS lesson:", structures.length, "structures");
 
   // Name it: a near miss, a wrong name, then the right one without pressing Enter

@@ -96,7 +96,7 @@ function look(id: string, scene: ViewerScene, book: Book, veil: number) {
   if (scene.hidden.includes(id)) return { color: natural, opacity: 0, glow: 0 };
   // Either the whole organ or its pieces, never both in the same place.
   if (item?.piece && !pieces) return { color: natural, opacity: 0, glow: 0 };
-  if (item?.whole && pieces) return { color: natural, opacity: 0, glow: 0 };
+  if ((item?.whole || item?.swap) && pieces) return { color: natural, opacity: 0, glow: 0 };
   if (scene.wrongId === id) return { color: WRONG, opacity: 1, glow: 0.35 };
   if (!scene.focus.length) return { color: natural, opacity: rest, glow: 0 };
   if (scene.mode === "find" && !scene.answered) {

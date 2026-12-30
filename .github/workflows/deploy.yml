@@ -33,6 +33,7 @@ jobs:
           echo "9a61f80873b55fec0634cda6a5e6e721dab856661eb8ae18a7c17b8a729bc348  /tmp/z-anatomy/models.zip" | sha256sum --check
           unzip -q /tmp/z-anatomy/models.zip -d /tmp/z-anatomy/unpacked
           python -m pip install --quiet numpy
+          python ../tools/make_mesentery.py /tmp/z-anatomy/unpacked
           python ../tools/make_lesson_models.py /tmp/z-anatomy/unpacked src/lesson/models.json public/models
           du -h public/models/*
       - name: Fetch real MNI152 T1 MRI sample

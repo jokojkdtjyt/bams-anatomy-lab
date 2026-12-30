@@ -20,7 +20,17 @@
     "portal-vein": ["05:Hepatic portal vein"],
     "ileal-branch": ["05:Ileal branch of ileocolic artery"],
     "right-gonadal-artery": ["05:Right testicular artery.r"],
-    "right-gonadal-vein": ["05:Right testicular vein"]
+    "right-gonadal-vein": ["05:Right testicular vein"],
+    "mesentery": ["90:mesentery"],
+    "mesentery-root": ["90:mesentery-root"],
+    "fan-jejunum": ["90:fan-jejunum"],
+    "fan-ileum": ["90:fan-ileum"],
+    "fan-artery": ["90:fan-artery"],
+    "fan-arcades": ["90:fan-arcades"],
+    "fan-straight": ["90:fan-straight"],
+    "fan-veins": ["90:fan-veins"],
+    "fan-nodes": ["90:fan-nodes"],
+    "fan-nerves": ["90:fan-nerves"]
   },
   "liver": {
     "liver": ["08:Liver"],
