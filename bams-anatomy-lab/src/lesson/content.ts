@@ -108,23 +108,23 @@ export const ANATOMICAL_PATHWAYS = [
   {label:"Ileal branch of ileocolic artery",structureId:"ileal-branch"},
   {label:"Jejunal and ileal arterial branches",structureId:"fan-artery"},
   {label:"Arterial arcades (1st–3rd order)",structureId:"fan-arcades"},
-  {label:"Terminal arcades",structureId:null},
+  {label:"Terminal arcades",structureId:"fan-arcades"},
   {label:"Vasa recta",structureId:"fan-straight"},
-  {label:"Jejuno-ileal wall",structureId:null}
- ], note:"The branches, arcades and straight vessels are drawn by BAMS on the opened mesentery. The steps without a picture are not in the model." },
+  {label:"Jejuno-ileal wall",structureId:"jejunum"}
+ ], note:"The branches, arcades and straight vessels are drawn by BAMS on the opened mesentery." },
  { id:"venous", title:"Venous drainage", subtitle:"Intestinal tributaries → SMV → portal vein", color:"#3979c6", steps:[
   {label:"Jejuno-ileal venous tributaries",structureId:"fan-veins"},
   {label:"Superior mesenteric vein (SMV)",structureId:"smv"},
-  {label:"Confluence with splenic vein",structureId:null},
+  {label:"Confluence with splenic vein",structureId:"splenic-vein"},
   {label:"Hepatic portal vein",structureId:"portal-vein"},
-  {label:"Liver",structureId:null}
- ], note:"The SMV and portal vein are separate named segments. The intestinal tributaries and splenic vein are not individually mapped in the current surface model." },
+  {label:"Liver",structureId:"liver"}
+ ], note:"The veins follow the arteries, then the splenic vein joins to form the portal vein." },
  { id:"lymph", title:"Lymphatic drainage", subtitle:"Juxta-intestinal → central mesenteric → cisterna chyli", color:"#29966b", steps:[
-  {label:"Juxta-intestinal nodes",structureId:null},{label:"Intermediate mesenteric nodes",structureId:null},{label:"Central mesenteric nodes",structureId:null},{label:"Mesenteric and pre-/lateral-aortic nodes",structureId:null},{label:"Cisterna chyli",structureId:null}
- ], note:"This is currently a labelled learning sequence only. The surface model has no verified lymphatic meshes to highlight." },
+  {label:"Juxta-intestinal nodes",structureId:"fan-nodes-wall"},{label:"Intermediate mesenteric nodes",structureId:"fan-nodes-mid"},{label:"Central mesenteric nodes",structureId:"fan-nodes-root"},{label:"Mesenteric and pre-/lateral-aortic nodes",structureId:"aortic-nodes"},{label:"Cisterna chyli",structureId:"cisterna-chyli"}
+ ], note:"From the bowel to the start of the thoracic duct. The nodes of the mesentery and the cisterna are drawn by BAMS, as a guide." },
  { id:"nerve", title:"Autonomic innervation", subtitle:"Celiac / superior mesenteric plexuses → bowel", color:"#d69a32", steps:[
-  {label:"Celiac plexus",structureId:null},{label:"Superior mesenteric plexus",structureId:null},{label:"Autonomic fibres accompanying mesenteric vessels",structureId:null},{label:"Jejuno-ileal wall",structureId:null}
- ], note:"This is currently a labelled learning sequence only. The surface model has no verified autonomic nerve meshes to highlight." }
+  {label:"Celiac plexus",structureId:"coeliac-plexus"},{label:"Superior mesenteric plexus",structureId:"mesenteric-plexus"},{label:"Autonomic fibres accompanying mesenteric vessels",structureId:"fan-nerves"},{label:"Jejuno-ileal wall",structureId:"jejunum"}
+ ], note:"The nerves follow the arteries. The plexuses are drawn by BAMS, as a guide." }
 ];
 export const TEACH_BACK_POINTS = [
  "Jejunum is proximal and ileum is distal, with no sharp boundary.",

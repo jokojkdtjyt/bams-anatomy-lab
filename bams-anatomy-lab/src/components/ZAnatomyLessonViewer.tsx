@@ -94,6 +94,7 @@ function look(id: string, scene: ViewerScene, book: Book, veil: number) {
   const pieces = scene.focus.some((other) => book.get(other)?.piece);
 
   if (scene.hidden.includes(id)) return { color: natural, opacity: 0, glow: 0 };
+  if (item?.onDemand && !focused && !scene.focus.some((other) => book.get(other)?.onDemand && book.get(other)?.group === item.group)) return { color: natural, opacity: 0, glow: 0 };
   // Either the whole organ or its pieces, never both in the same place.
   if (item?.piece && !pieces) return { color: natural, opacity: 0, glow: 0 };
   if ((item?.whole || item?.swap) && pieces) return { color: natural, opacity: 0, glow: 0 };

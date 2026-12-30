@@ -46,6 +46,8 @@ BAMS Anatomy Lab uses a subset of the provided visceral and cardiovascular struc
 
 The opened mesentery of the jejuno-ileum lesson (mesentery, root, arcades, straight vessels, mesenteric veins, nodes and nerves) is drawn by BAMS with `tools/make_mesentery.py` and placed on the Z-Anatomy organs. It is not part of Z-Anatomy. CC BY-SA 4.0.
 
+The small parts missing from Z-Anatomy (ligaments of the liver, layers of the stomach wall, kidneys, tonsils, missing arteries, nerves, lymph vessels and others) are drawn by BAMS with `tools/make_parts.py` and fixed on the Z-Anatomy organs. The third molars are copies of the Z-Anatomy second molars. CC BY-SA 4.0.
+
 ## Third-party software
 
 React, Three.js, Vite and other dependencies retain their respective upstream licences. Their licences are not replaced by this repository's CC BY-SA licence.

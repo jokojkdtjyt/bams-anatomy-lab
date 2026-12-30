@@ -34,6 +34,7 @@ jobs:
           unzip -q /tmp/z-anatomy/models.zip -d /tmp/z-anatomy/unpacked
           python -m pip install --quiet numpy
           python ../tools/make_mesentery.py /tmp/z-anatomy/unpacked
+          cp "../tools/parts/91 BAMS parts.glb" /tmp/z-anatomy/unpacked/
           python ../tools/make_lesson_models.py /tmp/z-anatomy/unpacked src/lesson/models.json public/models
           du -h public/models/*
       - name: Fetch real MNI152 T1 MRI sample

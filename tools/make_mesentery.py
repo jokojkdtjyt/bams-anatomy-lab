@@ -188,17 +188,20 @@ for off,bagB,bagA,shift,dr,trunk in((.0014,art,arc,0.,1.,SMA),(.0011,vein,vein,.
 art.make("fan-artery"); arc.make("fan-arcades"); rec.make("fan-straight"); vein.make("fan-veins"); vrec.make("fan-veins")
 
 # nodes + nerves
-node=Bag(); nerve=Bag()
+nodes={k:Bag() for k in('wall','mid','root')}; nerve=Bag()
 ang=np.linspace(0,2*np.pi,pick(8,14),endpoint=False); la=np.linspace(-np.pi/2,np.pi/2,pick(6,9))
-def ball(c,ax,n,r):
+def ball(c,ax,n,r,kind='mid'):
     b=np.cross(ax,n); V=np.array([c+ax*math.sin(l)*r*1.6+(n*.75*math.sin(x)+b*math.cos(x))*math.cos(l)*r for l in la for x in ang]); k=len(ang)
-    node.add(V,[(i*k+j,i*k+(j+1)%k,(i+1)*k+(j+1)%k,(i+1)*k+j) for i in range(len(la)-1) for j in range(k)])
+    nodes[kind].add(V,[(i*k+j,i*k+(j+1)%k,(i+1)*k+(j+1)%k,(i+1)*k+j) for i in range(len(la)-1) for j in range(k)])
 for u0,v0,r in [(x+rng.uniform(.012,.02),rng.uniform(.26,.42),rng.uniform(.0012,.0017)) for x in bu[1:-1:2]]+[(x+.022,limit(x)-.10,.0011) for x in bu[2:-1:3]]+[(WU-.013,WV-.08,.0016),(WU+.020,WV-.02,.0014)]:
     c=on([u0],[v0],.0014)[0]; ax=on([u0],[v0+.03],.0009)[0]-c; ax/=np.linalg.norm(ax); ball(c,ax,normal(np.array([u0]),np.array([v0]))[0],r)
+for kind,places in(("wall",[(x,.84,.0016) for x in np.linspace(.07,.93,26)]),("root",[(TA+TB*x,.20,.0017) for x in np.linspace(.04,.92,9)])):
+    for u0,v0,r in places:
+        c=on([u0],[v0],.0022)[0]; ax=on([u0+.004],[v0],.0022)[0]-c; ax/=np.linalg.norm(ax); ball(c,ax,normal(np.array([u0]),np.array([v0]))[0],r,kind)
 for x in bu:
     s=np.clip((x-.10)/.86,0,1)*.9; t=np.linspace(0,1,pick(12,30)); v1=limit(x)-.24
     nerve.add(*tube(on(TA+TB*s+(x-TA-TB*s)*smooth01(t**.75)-.0075*smooth01(t*3)+.0012*np.sin(t*14),.20+(v1-.20)*t,.0014),.00042,pick(4,5)))
-node.make("fan-nodes"); nerve.make("fan-nerves")
+[nodes[k].make("fan-nodes-"+k) for k in nodes]; nerve.make("fan-nerves")
 
 # peeled flap and rolled cut edge
 th=np.linspace(0,2*np.pi,pick(64,160)); sgn=lambda x,p:np.sign(x)*np.abs(x)**p

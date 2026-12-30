@@ -37,8 +37,18 @@ const STRUCTURES: LessonStructure[] = [
   { id: "fan-arcades", label: "Arterial arcades", group: "Vessels in the mesentery", description: "Arches that join one intestinal branch to the next.", color: "#d8453d", piece: true },
   { id: "fan-straight", label: "Straight vessels", group: "Vessels in the mesentery", description: "They leave the last arcades and split into an anterior and a posterior branch on the loop.", color: "#e2665a", piece: true },
   { id: "fan-veins", label: "Mesenteric veins", group: "Vessels in the mesentery", description: "They follow the arteries to the superior mesenteric vein.", color: VEIN, piece: true },
-  { id: "fan-nodes", label: "Lymph nodes of the mesentery", group: "Vessels in the mesentery", description: "Placed along the vessels. Their exact positions are only indicative.", color: "#7f9f5f", piece: true },
+  { id: "fan-nodes-wall", label: "Juxta-intestinal nodes", group: "Lymph nodes of the mesentery", description: "The first group, close to the bowel.", color: "#8fbf3a", piece: true },
+  { id: "fan-nodes-mid", label: "Intermediate mesenteric nodes", group: "Lymph nodes of the mesentery", description: "The second group, along the arcades and the intestinal branches.", color: "#7fa552", piece: true },
+  { id: "fan-nodes-root", label: "Central mesenteric nodes", group: "Lymph nodes of the mesentery", description: "The third group, along the trunk of the superior mesenteric artery.", color: "#4f7f3c", piece: true },
   { id: "fan-nerves", label: "Nerves of the mesentery", group: "Vessels in the mesentery", description: "From the superior mesenteric plexus, along the vessels.", color: "#e3c93f", piece: true },
+  // Drawn by BAMS (tools/make_parts.py), or taken from the source files.
+  { id: "aortic-nodes", label: "Pre-aortic and lateral aortic nodes", group: "Lymph", description: "On the front and the side of the aorta.", color: "#6f9a55" },
+  { id: "cisterna-chyli", label: "Cisterna chyli", group: "Lymph", description: "The start of the thoracic duct, in front of the first lumbar vertebrae.", color: "#a5c26a", side: [-0.4, 0.1, -1] },
+  { id: "coeliac-plexus", label: "Coeliac plexus", group: "Nerves", description: "Around the coeliac trunk, with its two ganglia.", color: "#e8c83a" },
+  { id: "mesenteric-plexus", label: "Superior mesenteric plexus", group: "Nerves", description: "An extension of the coeliac plexus, around the superior mesenteric artery.", color: "#f0d85a" },
+  { id: "liver", label: "Liver", group: "Liver", description: "The portal vein brings it the blood of the intestine.", color: "#a5523f", onDemand: true },
+  { id: "splenic-vein", label: "Splenic vein", group: "Vascularisation", description: "Joins the superior mesenteric vein to form the portal vein.", color: "#4f86c6" },
+  { id: "coeliac-trunk", label: "Coeliac trunk", group: "Vascularisation", description: "Leaves the aorta just above the superior mesenteric artery.", color: "#c9342f" },
 ];
 
 /** What each topic points at in the 3D model, and what the model does not contain. */
@@ -48,7 +58,7 @@ const FOCUS: { ids: string[]; side?: [number, number, number]; missing?: string 
   { ids: ["mesentery", "mesentery-root", "duodenum", "pancreas", "ivc", "right-ureter", "right-gonadal-artery", "right-gonadal-vein"], side: [-0.35, 0.1, 1], missing: "The mesentery is drawn by BAMS and opened like a fan. Its root bends over the organs, so it measures a little more than 15 cm here, and it passes just under the uncinate process." },
   { ids: ["greater-omentum", "transverse-colon", "ascending-colon", "descending-colon", "sigmoid-colon", "aorta", "ivc", "right-ureter"] },
   { ids: ["fan-artery", "fan-arcades", "fan-straight", "fan-veins", "mesentery", "portal-vein"], side: [0.22, 0.05, 1], missing: "The number and size of the arcades are simplified." },
-  { ids: ["fan-nodes", "fan-nerves", "fan-artery", "mesentery"], side: [0.22, 0.05, 1], missing: "A few nodes and nerves, placed only as a guide. The three groups of nodes are not separated." },
+  { ids: ["fan-nodes-wall", "fan-nodes-mid", "fan-nodes-root", "aortic-nodes", "cisterna-chyli", "coeliac-plexus", "mesenteric-plexus", "fan-nerves", "mesentery"], side: [0.22, 0.05, 1], missing: "Drawn by BAMS and simplified: the nodes of the mesentery, the cisterna chyli, the plexuses and the nerves. Their exact places are only a guide." },
 ];
 
 export const smallIntestine: Lesson = {

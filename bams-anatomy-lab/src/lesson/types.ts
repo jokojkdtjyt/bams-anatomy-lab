@@ -17,6 +17,8 @@ export type LessonStructure = {
   piece?: boolean;
   /** The whole organ those pieces replace. */
   whole?: boolean;
+  /** A sheet or a layer that would hide the rest. Shown only while its own group is studied. */
+  onDemand?: boolean;
   /** Steps aside while pieces are studied, because the pieces show the same thing better. */
   swap?: boolean;
   /** Best side to look from: x to the patient's left, y up, z toward the viewer. */

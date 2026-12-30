@@ -29,8 +29,17 @@
     "fan-arcades": ["90:fan-arcades"],
     "fan-straight": ["90:fan-straight"],
     "fan-veins": ["90:fan-veins"],
-    "fan-nodes": ["90:fan-nodes"],
-    "fan-nerves": ["90:fan-nerves"]
+    "fan-nerves": ["90:fan-nerves"],
+    "aortic-nodes": ["06:Pre-aortic nodes", "06:Lateral aortic nodes"],
+    "cisterna-chyli": ["91:cisterna-chyli"],
+    "coeliac-plexus": ["91:coeliac-plexus"],
+    "mesenteric-plexus": ["91:mesenteric-plexus"],
+    "liver": ["08:Liver"],
+    "splenic-vein": ["05:Splenic vein"],
+    "coeliac-trunk": ["05:Coeliac trunk"],
+    "fan-nodes-wall": ["90:fan-nodes-wall"],
+    "fan-nodes-mid": ["90:fan-nodes-mid"],
+    "fan-nodes-root": ["90:fan-nodes-root"]
   },
   "liver": {
     "liver": ["08:Liver"],
@@ -62,7 +71,16 @@
     "common-hepatic-artery": ["05:Common hepatic artery"],
     "proper-hepatic-artery": ["05:Proper hepatic artery"],
     "gastroduodenal-artery": ["05:Gastroduodenal artery"],
-    "coeliac-nodes": ["06:Coeliac nodes"]
+    "coeliac-nodes": ["06:Coeliac nodes"],
+    "falciform": ["91:falciform"],
+    "round-ligament": ["91:round-ligament"],
+    "coronary": ["91:coronary"],
+    "triangular": ["91:triangular"],
+    "hepatic-ducts": ["91:hepatic-ducts"],
+    "common-hepatic-duct": ["91:common-hepatic-duct"],
+    "cystic-duct": ["91:cystic-duct"],
+    "splenomesenteric-trunk": ["91:splenomesenteric-trunk"],
+    "hepatic-branches": ["91:hepatic-branches"]
   },
   "oral-cavity": {
     "mandible": ["01:Mandible"],
@@ -72,7 +90,7 @@
     "incisors": ["01:Upper medial incisor.l", "01:Upper medial incisor.r", "01:Upper lateral incisor.l", "01:Upper lateral incisor.r", "01:Lower medial incisor.l", "01:Lower medial incisor.r", "01:Lower lateral incisor.l", "01:Lower lateral incisor.r"],
     "canines": ["01:Upper canine.l", "01:Upper canine.r", "01:Lower canine.l", "01:Lower canine.r"],
     "premolars": ["01:Upper first premolar.l", "01:Upper first premolar.r", "01:Upper second premolar.l", "01:Upper second premolar.r", "01:Lower first premolar.l", "01:Lower first premolar.r", "01:Lower second premolar.l", "01:Lower second premolar.r"],
-    "molars": ["01:Upper first molar tooth.l", "01:Upper first molar tooth.r", "01:Upper second molar tooth.l", "01:Upper second molar tooth.r", "01:Lower first molar tooth.l", "01:Lower first molar tooth.r", "01:Lower second molar tooth.l", "01:Lower second molar tooth.r"],
+    "molars": ["01:Upper first molar tooth.l", "01:Upper first molar tooth.r", "01:Upper second molar tooth.l", "01:Upper second molar tooth.r", "01:Lower first molar tooth.l", "01:Lower first molar tooth.r", "01:Lower second molar tooth.l", "01:Lower second molar tooth.r", "91:third-molars"],
     "gingiva": ["08:Gingiva"],
     "tongue": ["08:Tongue"],
     "soft-palate": ["08:Soft palate"],
@@ -95,7 +113,13 @@
     "hypoglossal": ["07:Hypoglossal nerve (XII).l", "07:Hypoglossal nerve (XII).r"],
     "glossopharyngeal": ["07:Glossopharyngeal nerve (IX).l", "07:Glossopharyngeal nerve (IX).r"],
     "external-carotid": ["05:External carotid artery.l", "05:External carotid artery.r"],
-    "lingual-vein": ["05:Lingual vein.l", "05:Lingual vein.r"]
+    "lingual-vein": ["05:Lingual vein.l", "05:Lingual vein.r"],
+    "palatoglossus": ["91:palatoglossus"],
+    "palatine-tonsils": ["91:palatine-tonsils"],
+    "styloglossus": ["91:styloglossus"],
+    "chondroglossus": ["91:chondroglossus"],
+    "tongue-intrinsic": ["91:tongue-intrinsic"],
+    "lingual-artery": ["91:lingual-artery"]
   },
   "gastric-physiology": {
     "stomach": ["08:Stomach"],
@@ -139,7 +163,14 @@
     "smv": ["05:Superior mesenteric vein"],
     "splenic-vein": ["05:Splenic vein"],
     "imv": ["05:Inferior mesenteric vein"],
-    "left-renal-vein": ["05:Left renal vein"]
+    "left-renal-vein": ["05:Left renal vein"],
+    "papilla-major": ["91:papilla-major"],
+    "papilla-minor": ["91:papilla-minor"],
+    "sphincter": ["91:sphincter"],
+    "mesocolon-root": ["91:mesocolon-root"],
+    "mesentery-root": ["90:mesentery-root"],
+    "kidneys": ["91:kidneys"],
+    "posterior-arcade": ["91:posterior-arcade"]
   },
   "stomach": {
     "stomach": ["08:Stomach"],
@@ -173,7 +204,20 @@
     "vagus": ["07:Vagus nerve (X).l", "07:Vagus nerve (X).r"],
     "coeliac-nodes": ["06:Coeliac nodes"],
     "splenic-nodes": ["06:Splenic nodes"],
-    "right-gastric-nodes": ["06:Right gastric nodes"]
+    "right-gastric-nodes": ["06:Right gastric nodes"],
+    "right-gastric-artery": ["91:right-gastric-artery"],
+    "left-go-artery": ["91:left-go-artery"],
+    "short-gastric-arteries": ["91:short-gastric-arteries"],
+    "kidneys": ["91:kidneys"],
+    "gastrophrenic": ["91:gastrophrenic"],
+    "gastrosplenic": ["91:gastrosplenic"],
+    "left-vagus-below": ["91:left-vagus-below"],
+    "wall-serosa": ["91:wall-serosa"],
+    "wall-longitudinal": ["91:wall-longitudinal"],
+    "wall-circular": ["91:wall-circular"],
+    "wall-oblique": ["91:wall-oblique"],
+    "wall-submucosa": ["91:wall-submucosa"],
+    "wall-mucosa": ["91:wall-mucosa"]
   },
   "abdominal-wall": {
     "external-oblique": ["04:External abdominal oblique muscle.l", "04:External abdominal oblique muscle.r"],
@@ -203,7 +247,16 @@
     "ductus": ["08:Ductus deferens.l", "08:Ductus deferens.r"],
     "intercostal-nerves": ["07:Intercostal nerves.l", "07:Intercostal nerves.r"],
     "ilioinguinal": ["07:Ilio-inguinal nerve.l", "07:Ilio-inguinal nerve.r"],
-    "genitofemoral": ["07:Genitofemoral nerve.l", "07:Genitofemoral nerve.r", "07:Genital branch of genitofemoral nerve.l", "07:Genital branch of genitofemoral nerve.r", "07:Femoral branch of genitofemoral nerve.l", "07:Femoral branch of genitofemoral nerve.r"]
+    "genitofemoral": ["07:Genitofemoral nerve.l", "07:Genitofemoral nerve.r", "07:Genital branch of genitofemoral nerve.l", "07:Genital branch of genitofemoral nerve.r", "07:Femoral branch of genitofemoral nerve.l", "07:Femoral branch of genitofemoral nerve.r"],
+    "skin": ["09:Epigastric region.l", "09:Epigastric region.r", "09:Hypochondriac region.l", "09:Hypochondriac region.r", "09:Umbilical region.l", "09:Umbilical region.r", "09:Umbilicus.l", "09:Umbilicus.r", "09:Lateral region of abdomen.l", "09:Lateral region of abdomen.r", "09:Inguinal region.l", "09:Inguinal region.r"],
+    "sheath-front": ["91:sheath-front"],
+    "sheath-back": ["91:sheath-back"],
+    "inguinal-canal": ["91:inguinal-canal"],
+    "deep-ring": ["91:deep-ring"],
+    "superficial-ring": ["91:superficial-ring"],
+    "transversalis-fascia": ["91:transversalis-fascia"],
+    "peritoneum": ["91:peritoneum"],
+    "superficial-circumflex": ["91:superficial-circumflex"]
   },
   "pharynx": {
     "nasopharynx": ["08:Nasopharynx"],
@@ -238,7 +291,16 @@
     "glossopharyngeal": ["07:Glossopharyngeal nerve (IX).l", "07:Glossopharyngeal nerve (IX).r"],
     "vagus": ["07:Vagus nerve (X).l | throat-level", "07:Vagus nerve (X).r | throat-level"],
     "sympathetic": ["07:Sympathetic trunk.l | throat-level", "07:Sympathetic trunk.r | throat-level"],
-    "retropharyngeal-nodes": ["06:Retropharyngeal nodes.l", "06:Retropharyngeal nodes.r"]
+    "retropharyngeal-nodes": ["06:Retropharyngeal nodes.l", "06:Retropharyngeal nodes.r"],
+    "choanae": ["91:choanae"],
+    "torus": ["91:torus"],
+    "pharyngeal-recess": ["91:pharyngeal-recess"],
+    "pharyngeal-tonsil": ["91:pharyngeal-tonsil"],
+    "palatine-tonsils": ["91:palatine-tonsils"],
+    "anterior-pillar": ["91:palatoglossus"],
+    "superior-thyroid-artery": ["91:superior-thyroid-artery"],
+    "ascending-palatine": ["91:ascending-palatine"],
+    "pterygopalatine": ["91:pterygopalatine"]
   },
   "oesophagus": {
     "oesophagus": ["08:Oesophagus"],
@@ -278,7 +340,12 @@
     "spine": ["01:Vertebra C6", "01:Vertebra C7", "01:Vertebra T1", "01:Vertebra T2", "01:Vertebra T3", "01:Vertebra T4", "01:Vertebra T5", "01:Vertebra T6", "01:Vertebra T7", "01:Vertebra T8", "01:Vertebra T9", "01:Vertebra T10", "01:Vertebra T11", "01:Vertebra T12"],
     "t4": ["01:Vertebra T4"],
     "tracheobronchial-nodes": ["06:Inferior tracheobronchial nodes", "06:Superior tracheobronchial nodes"],
-    "oesophageal-nodes": ["06:Juxta-oesophageal nodes"]
+    "oesophageal-nodes": ["06:Juxta-oesophageal nodes"],
+    "recurrent-nerves": ["91:recurrent-nerves"],
+    "thoracic-duct": ["91:thoracic-duct"],
+    "right-subclavian": ["05:Right subclavian artery"],
+    "bronchial-arteries": ["91:bronchial-arteries"],
+    "left-gastric-vein": ["91:left-gastric-vein"]
   },
   "bucco-oesophageal": {
     "maxilla": ["01:Maxilla.r | half", "01:Palatine bone.r | half", "08:Gingiva | half", "01:Upper medial incisor.r", "01:Upper lateral incisor.r", "01:Upper canine.r", "01:Upper first premolar.r", "01:Upper second premolar.r", "01:Upper first molar tooth.r", "01:Upper second molar tooth.r"],
