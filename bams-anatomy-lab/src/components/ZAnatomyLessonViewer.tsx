@@ -33,6 +33,10 @@ export type Life = {
   look: (id: string, scene: ViewerScene) => { color: string; opacity: number; glow: number };
   /** Returns true when something moved. */
   tick: (delta: number) => boolean;
+  /** Which parts fill the screen now, and from which side. The whole model when left out. */
+  view?: () => { ids: string[]; side: [number, number, number] };
+  /** Firm parts that hide what is behind them, instead of glass. */
+  solid?: boolean;
 };
 
 type Props = {
@@ -268,11 +272,12 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
   const frame = (ids: string[], options: { keepSide?: boolean; duration?: number } = {}) => {
     if (home.isEmpty()) return;
     // A living organ is always shown whole: what happens next door matters too.
-    if (life) ids = [];
+    const scene = life?.view?.();
+    if (life) ids = scene?.ids ?? [];
     framed = ids;
     touched = false;
-    const direction = options.keepSide ? pose().direction : naturalSide(ids);
-    fly(fit(ids, direction, ids.length ? 1.22 : 1.1), options.duration);
+    const direction = options.keepSide ? (tween?.to.direction.clone() ?? pose().direction) : scene ? new THREE.Vector3(...scene.side).normalize() : naturalSide(ids);
+    fly(fit(ids, direction, scene ? 0.94 : ids.length ? 1.22 : 1.1), options.duration);
   };
 
   const style = () => {
@@ -302,7 +307,7 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
       material.emissiveIntensity = part.glow;
       material.opacity = part.opacity;
       part.ghost.value = 1 - THREE.MathUtils.smoothstep(part.opacity, 0.35, 0.95);
-      material.depthWrite = !life && part.opacity > 0.6;
+      material.depthWrite = (!life || Boolean(life.solid)) && part.opacity > 0.6;
       part.meshes.forEach((mesh) => {
         mesh.visible = part.opacity > 0.012;
         mesh.renderOrder = part.opacity > 0.6 ? 0 : 1;
@@ -338,7 +343,7 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
   const loop = () => {
     raf = requestAnimationFrame(loop);
     const now = performance.now();
-    const delta = Math.min(0.05, (now - last) / 1000);
+    const delta = Math.min(life?.solid ? 0.25 : 0.05, (now - last) / 1000);
     last = now;
     if (paused) return;
     if (tween) {
@@ -441,7 +446,7 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
     touched = true;
     fly(to, 380);
   };
-  const reset = () => frame(current.focus);
+  const reset = () => { if (life?.view) style(); frame(current.focus); };
   const onKey = (event: KeyboardEvent) => {
     const act: Record<string, () => void> = {
       ArrowLeft: () => turnBy(-0.35, 0), ArrowRight: () => turnBy(0.35, 0),
@@ -485,7 +490,7 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
     if (!found.length) return;
     const material = new THREE.MeshPhysicalMaterial({
       color: look(id, current, book, lesson.veil ?? 1).color, roughness: 0.52, clearcoat: 0.35, clearcoatRoughness: 0.45,
-      transparent: true, opacity: 0, side: life ? THREE.FrontSide : THREE.DoubleSide, forceSinglePass: true,
+      transparent: true, opacity: 0, side: life && !life.solid ? THREE.FrontSide : THREE.DoubleSide, forceSinglePass: true,
     });
     // A part of a moving organ is a slice of one shared surface, cut exactly at its borders.
     const range = object.userData.range as [number, number] | undefined;

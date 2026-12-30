@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ANATOMY_SYSTEMS } from "@/lesson/content";
 import { LESSONS } from "@/lesson/lessons";
 import { PHYSIOLOGY } from "@/physiology/gastric";
+import { throat } from "@/throat/content";
 import { Row } from "./Shell";
 
 /** Units that already have a lesson are listed above as links. */
@@ -12,7 +13,7 @@ export default function Library({ onOpen }: { onOpen: (lesson: string) => void }
   return <main className="library">
     <p className="eye">Anatomy lab</p>
     <h1 className="hero">Explore the human body</h1>
-    <p className="lead">Turn the model, name what you see, then find it again on a real scan. Six digestive lessons are ready today, the rest is being built.</p>
+    <p className="lead">Turn the model, name what you see, then find it again on a real scan. {LESSONS.length} digestive lessons are ready today, the rest is being built.</p>
     <div className="cta"><button className="btn" onClick={() => onOpen("liver")}>Start with the liver</button></div>
     <h2 className="part">All systems</h2>
     <div className="rows wide">{ANATOMY_SYSTEMS.map((system) => <Row key={system.id} title={system.name} note={system.status === "available" ? LESSONS.length + " lessons ready" : "Being built"} open={open === system.id} onClick={() => setOpen(open === system.id ? "" : system.id)}>
@@ -20,7 +21,7 @@ export default function Library({ onOpen }: { onOpen: (lesson: string) => void }
       <ul className="units">{system.units.filter((unit) => system.status !== "available" || !READY.includes(unit)).map((unit) => <li key={unit}>{unit}</li>)}</ul>
     </Row>)}</div>
     <h2 className="part">Physiology</h2>
-    <div className="rows wide">{PHYSIOLOGY.map((lesson) => <Row key={lesson.id} title={lesson.title} note="Living stomach" open={false} onClick={() => onOpen(lesson.id)} />)}</div>
+    <div className="rows wide"><Row title={throat.title} note="Living throat" open={false} onClick={() => onOpen(throat.id)} />{PHYSIOLOGY.map((lesson) => <Row key={lesson.id} title={lesson.title} note="Living stomach" open={false} onClick={() => onOpen(lesson.id)} />)}</div>
     <footer className="foot"><span>BAMS is a study aid, not medical advice</span><a href="https://github.com/jokojkdtjyt/bams-anatomy-lab/blob/main/ATTRIBUTION.md" target="_blank" rel="noreferrer">Model credits and licences</a></footer>
   </main>;
 }

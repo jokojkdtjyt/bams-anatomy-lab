@@ -60,7 +60,8 @@ try {
 
   // The other lessons open from their own address and work the same way
   for (const [id, title, count, structure] of [["liver", "Liver and bile ducts", 28, "Segment VII"], ["oral-cavity", "The oral cavity", 28, "Hypoglossal nerve (XII)"],
-    ["duodenum-pancreas-spleen", "Duodenum, pancreas and spleen", 36, "Uncinate process"], ["stomach", "The stomach", 32, "Right gastro-omental artery"], ["abdominal-wall", "The abdominal wall", 28, "Pyramidalis"]]) {
+    ["duodenum-pancreas-spleen", "Duodenum, pancreas and spleen", 36, "Uncinate process"], ["stomach", "The stomach", 32, "Right gastro-omental artery"], ["abdominal-wall", "The abdominal wall", 28, "Pyramidalis"],
+    ["pharynx", "The pharynx", 33, "Middle constrictor"], ["oesophagus", "The oesophagus", 38, "Inter-azygo-aortic segment"]]) {
     await page.goto(address.replace(/[?].*$/, "") + "?lesson=" + id);
     await page.getByRole("heading", { name: title, exact: true }).waitFor();
     await page.waitForFunction(() => document.querySelector(".viewer canvas") && !document.querySelector(".stage .status"));
@@ -133,6 +134,49 @@ try {
   await button("Basics").click(); await button("Name it Type what lights up").click();
   await page.getByLabel("Your answer").fill("antrum"); await page.getByText("Correct.").waitFor(); await button("Leave").click();
   console.log("PASS gastric physiology:", bets, "bets, 5 missions, all rounds");
+
+  // Bucco-oesophageal phase: every bet, the missions and all rounds
+  await page.goto(address.replace(/[?].*$/, "") + "?lesson=bucco-oesophageal");
+  await page.getByRole("heading", { name: "Bucco-oesophageal phase", exact: true }).waitFor();
+  await page.waitForFunction(() => document.querySelector(".viewer canvas") && !document.querySelector(".stage .status"));
+  await button("Play").click();
+  const parts = await page.locator(".row-head").count();
+  let placed = 0;
+  for (let i = 0; i < parts; i++) {
+    await page.locator(".row-head").nth(i).click();
+    while (await page.locator(".bet .choice").count()) {
+      await page.locator(".bet .choice").first().click();
+      expect(await page.locator(".bet .choice.good").count() === 1, "A bet without one right answer: " + await page.locator(".bet .ask").innerText());
+      await page.locator(".bet .btn").click();
+      placed++;
+    }
+    await page.getByText("What to keep").waitFor();
+    await page.locator(".row-head").nth(i).click();
+  }
+  expect(parts === 6 && placed === 25, `Expected 6 chapters and 25 bets, played ${parts} and ${placed}`);
+  await button("Try it").click(); await button("True speed").click();
+  await page.locator(".goals .done", { hasText: "A clean swallow" }).waitFor();
+  for (const [name, mission] of [["Soft palate", "Milk through the nose"], ["Rise of the larynx", "The wrong way"], ["NANC fibres", "The last gate stays shut"]]) {
+    await button(name).click(); await page.locator(".goals .done", { hasText: mission }).waitFor();
+  }
+  await button("Inside a gland").click();
+  await button("Parasympathetic").click(); await button("Nausea").click();
+  await page.locator(".goals .done", { hasText: "The saltiest saliva" }).waitFor();
+  await button("Anticholinergic drug").click();
+  await page.locator(".goals .done", { hasText: "A dry mouth" }).waitFor();
+  await page.locator(".tabs").getByRole("button", { name: "Practise" }).click();
+  for (const level of ["Basics", "Detailed", "Advanced"]) for (const [mode, choices] of [["Predict More or less? Open or shut?", 2], ["Choose Pick from four answers", 4]]) {
+    await button(level).click(); await button(mode).click();
+    const questions = Number((await page.locator(".tally span").first().innerText()).split(" of ")[1]);
+    for (let i = 0; i < questions; i++) {
+      expect(await page.locator(".choice").count() === choices, "Throat: wrong number of choices in " + mode + ", " + level + " " + (i + 1));
+      while (!(await page.locator(".rate").count())) await page.locator(".choice:enabled").first().click();
+      expect(await page.locator(".choice.good").count() === 1, "Throat: no single right answer in " + mode + ", " + level + " " + (i + 1));
+      await button("Solid").click();
+    }
+    await button("Back to the lesson").click();
+  }
+  console.log("PASS bucco-oesophageal phase:", placed, "bets, 6 missions, all rounds");
 
   // From the liver in 3D to the liver on the CT
   await page.emulateMedia({ reducedMotion: "no-preference" });

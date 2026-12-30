@@ -1,7 +1,7 @@
 {
   "about": "Where one organ of the source model is cut into the parts the course names. Each part keeps what lies on the positive side of every plane: x*a + y*b + z*c >= d, in metres of the model (x to the patient's left, y up, z forward). 'close' lists shapes whose cut window is filled. 'lighter' joins points closer than this distance in very heavy shapes (a file number covers its whole file, in abdominal-wall only). The source shape called anterior inferior pancreaticoduodenal artery also runs along the greater curvature: that stretch is the right gastro-omental artery, so it is cut off as its own part.",
   "close": ["08:Stomach"],
-  "lighter": { "04:External abdominal oblique muscle.l": 0.0016, "04:External abdominal oblique muscle.r": 0.0016, "01": 0.0014 },
+  "lighter": {"04:External abdominal oblique muscle.l": 0.0016, "04:External abdominal oblique muscle.r": 0.0016, "01": 0.0014},
   "parts": {
     "D1": [[0.682, 0.731, 0, 0.7886], [0, 1, 0, 1.11]],
     "D2": [[-0.682, -0.731, 0, -0.7886], [-0.755, 0.656, 0, 0.732]],
@@ -17,6 +17,21 @@
     "antrum": [[-0.894, -0.447, 0, -0.5337], [1, 0, 0, -0.011]],
     "arcade-of-curvature": [[1, 0, 0, -0.024], [0, 1, 0, 1.109]],
     "arcade-of-pancreas": [[-1, 0, 0, 0.024]],
-    "pylorus": [[-1, 0, 0, 0.011]]
+    "pylorus": [[-1, 0, 0, 0.011]],
+    "throat-only": [[0, 0, -1, -0.031]],
+    "half": [[-1, 0, 0, 0]],
+    "above-arch": [[0, 1, 0, 1.36]],
+    "oe-cervical": [[0, 1, 0, 1.416]],
+    "oe-supra": [[0, -1, 0, -1.416], [0, 1, 0, 1.388]],
+    "oe-inter": [[0, -1, 0, -1.388], [0, 1, 0, 1.355]],
+    "oe-infra": [[0, -1, 0, -1.355], [0, 1, 0, 1.226]],
+    "oe-hiatus": [[0, -1, 0, -1.226], [0, 1, 0, 1.212]],
+    "oe-abdominal": [[0, -1, 0, -1.212]],
+    "uos": [[0, -1, 0, -1.476]],
+    "not-uos": [[0, 1, 0, 1.476], [-1, 0, 0, 0]],
+    "oe-upper": [[0, 1, 0, 1.382]],
+    "oe-lower": [[0, -1, 0, -1.382], [0, 1, 0, 1.222]],
+    "oe-los": [[0, -1, 0, -1.222]],
+    "throat-level": [[0, 1, 0, 1.425]]
   }
 }

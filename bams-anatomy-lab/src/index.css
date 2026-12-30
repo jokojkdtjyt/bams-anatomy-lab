@@ -391,3 +391,9 @@ textarea { width: 100%; padding: 14px 18px; margin: 4px 0 12px; border: 1px soli
 }
 
 @media (prefers-reduced-motion: reduce) { *, *:before, *:after { animation: none !important; transition: none !important; } }
+
+/* Physiology: the living throat */
+.tracing svg text.faint { opacity: .75; font-size: 13px; }
+.tracing svg text { font-size: 14px; }
+.duct text { font-size: 18px; fill: var(--soft); }
+.duct .place { font-size: 20px; }

@@ -8,6 +8,7 @@ import StudyTools from "@/components/StudyTools";
 import Library from "@/components/Library";
 import { respond } from "@/lib/feel";
 import { PHYSIOLOGY } from "@/physiology/gastric";
+import { throat } from "@/throat/content";
 
 const Scans = lazy(() => import("@/components/CTExplorer"));
 
@@ -97,7 +98,7 @@ export default function Lesson7Experience() {
   const exit = () => { setSession(null); setFocus([]); };
   const openLesson = (id: string) => {
     // A physiology lesson has its own page.
-    if (PHYSIOLOGY.some((item) => item.id === id)) { window.location.search = "?lesson=" + id; return; }
+    if (id === throat.id || PHYSIOLOGY.some((item) => item.id === id)) { window.location.search = "?lesson=" + id; return; }
     const next = lessonById(id);
     setTab("3d"); setLibrary(false); setSession(null);
     if (next === lesson) return;
