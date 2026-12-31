@@ -13,6 +13,8 @@ export type ViewerHandle = {
   view: (name: ViewName) => void;
   zoom: (factor: number) => void;
   reset: () => void;
+  /** Lights up what the text is talking about, without choosing it. */
+  peek: (ids: string[] | null) => void;
 };
 
 export type ViewerScene = {
@@ -23,6 +25,8 @@ export type ViewerScene = {
   wrongId: string | null;
   hidden: string[];
   names: boolean;
+  /** Parts pulled away from each other, each with its name. */
+  apart?: string[];
 };
 
 export type LoadState = { phase: "loading" | "ready" | "error"; percent: number; ids: string[]; message?: string };
@@ -61,6 +65,16 @@ type Part = {
   box: THREE.Box3;
   anchor: THREE.Vector3;
   tag: HTMLDivElement;
+  object: THREE.Object3D;
+  /** Where the part stands when nothing is detached. */
+  seat: THREE.Vector3;
+  /** How far it is pulled away now, and how far it should go. */
+  away: THREE.Vector3;
+  /** 1, or more while a small part is detached. */
+  size: number;
+  goal: THREE.Vector3;
+  /** Place of the name while the part is detached. */
+  under: THREE.Vector3;
   opacity: number;
   glow: number;
   want: { color: THREE.Color; opacity: number; glow: number };
@@ -84,7 +98,7 @@ function around(from: THREE.Vector3, to: THREE.Vector3, k: number) {
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 /** Colour and transparency of one structure for the current moment of the lesson. */
-function look(id: string, scene: ViewerScene, book: Book, veil: number) {
+function look(id: string, scene: ViewerScene, book: Book, veil: number): { color: string; opacity: number; glow: number } {
   const item = book.get(id);
   const natural = item?.color ?? "#d9a08f";
   const rest = item?.rest ?? 1;
@@ -94,6 +108,12 @@ function look(id: string, scene: ViewerScene, book: Book, veil: number) {
   const pieces = scene.focus.some((other) => book.get(other)?.piece);
 
   if (scene.hidden.includes(id)) return { color: natural, opacity: 0, glow: 0 };
+  if (item?.word && !focused) return { color: natural, opacity: 0, glow: 0 };
+  if (scene.apart) {
+    if (!scene.apart.includes(id)) return { color: natural, opacity: 0, glow: 0 };
+    const one = scene.focus.length === 1 && scene.apart.includes(scene.focus[0]);
+    return { color: natural, opacity: one && !focused ? 0.3 : 1, glow: one && focused ? 0.16 : 0.05 };
+  }
   if (item?.onDemand && !focused && !scene.focus.some((other) => book.get(other)?.onDemand && book.get(other)?.group === item.group)) return { color: natural, opacity: 0, glow: 0 };
   // Either the whole organ or its pieces, never both in the same place.
   if (item?.piece && !pieces) return { color: natural, opacity: 0, glow: 0 };
@@ -145,6 +165,7 @@ export function ZAnatomyLessonViewer({ life, lesson, scene, inset, move, paused,
     view: (name) => engine.current?.view(name),
     zoom: (factor) => engine.current?.zoom(factor),
     reset: () => engine.current?.reset(),
+    peek: (ids) => engine.current?.peek(ids),
   }), []);
 
   return <div ref={hostRef} className="viewer" tabIndex={0} role="application"
@@ -202,6 +223,10 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
   /** A structure touched in the model is approached from where the student is already looking. */
   let keepSide = false;
   let framed: string[] = [];
+  /** What the text points at, and where the camera was before it went to look. */
+  let peeked: string[] = [];
+  let before: Pose | null = null;
+  let waiting = 0;
   let touched = false;
   let dirty = true;
   let paused = false;
@@ -283,7 +308,8 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
 
   const style = () => {
     parts.forEach((part) => {
-      const next = life?.look(part.id, current) ?? look(part.id, current, book, lesson.veil ?? 1);
+      let next = life?.look(part.id, current) ?? look(part.id, current, book, lesson.veil ?? 1);
+      if (peeked.length && !life) next = peeked.includes(part.id) ? { color: ASKED, opacity: 1, glow: 0.3 } : { ...next, opacity: Math.min(next.opacity, current.apart ? 0.3 : 0.13) };
       part.want.color.set(next.color);
       part.want.opacity = next.opacity;
       part.want.glow = next.glow + (hoverId === part.id && next.opacity > 0.5 ? 0.12 : 0);
@@ -317,26 +343,171 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
     return moving;
   };
 
+  /** Pulls the parts out, or lets them back in. Returns false once they stand still. */
+  const slide = (delta: number) => {
+    const step = reducedMotion() ? 1 : 1 - Math.exp(-delta * 5);
+    let moving = false;
+    parts.forEach((part) => {
+      const gap = part.away.distanceTo(part.goal) + Math.abs(part.object.scale.x - part.size) * size() * 0.1;
+      if (!gap) return;
+      moving = true;
+      if (gap < size() * 0.0005) { part.away.copy(part.goal); part.object.scale.setScalar(part.size); }
+      else { part.away.lerp(part.goal, step); part.object.scale.setScalar(THREE.MathUtils.lerp(part.object.scale.x, part.size, step)); }
+      part.object.position.copy(part.seat).add(part.away);
+      part.object.updateMatrixWorld(true);
+    });
+    return moving;
+  };
+
+  /** Spreads the parts over the screen, as seen from here, until no part and no name covers another. */
+  const spread = (ids: string[]) => {
+    const list = ids.map((id) => parts.get(id)).filter((part): part is Part => Boolean(part));
+    if (!list.length) return;
+    tags.classList.add("apart");
+    const natural = ids.length === lesson.home.length && ids.every((id) => lesson.home.includes(id)) ? naturalSide([]) : pose().direction;
+    const direction = natural.clone();
+    const right = new THREE.Vector3(0, 1, 0).cross(direction).normalize();
+    const up = direction.clone().cross(right).normalize();
+    const reach = (box: THREE.Vector3, axis: THREE.Vector3) => Math.abs(axis.x) * box.x + Math.abs(axis.y) * box.y + Math.abs(axis.z) * box.z;
+    const freeW = Math.max(200, host.clientWidth - inset.left - 40);
+    const freeH = Math.max(140, host.clientHeight - inset.top - inset.bottom - 20);
+    const seats = list.map((part) => {
+      const half = part.box.getSize(new THREE.Vector3()).multiplyScalar(0.5);
+      const middle = part.box.getCenter(new THREE.Vector3());
+      return { part, middle, w: reach(half, right), h: reach(half, up), x: middle.dot(right), y: middle.dot(up), grow: 1 };
+    });
+    // A node or a ganglion would be a dot next to a liver: small parts are enlarged.
+    const long = seats.map((seat) => Math.max(seat.w, seat.h)).sort((a, b) => a - b);
+    const usual = long[Math.floor(long.length / 2)];
+    seats.forEach((seat) => {
+      seat.grow = THREE.MathUtils.clamp(0.75 * usual / Math.max(seat.w, seat.h), 1, 4);
+      seat.w *= seat.grow;
+      seat.h *= seat.grow;
+    });
+    const names = seats.map((seat) => ({ w: seat.part.tag.offsetWidth || 110, h: (seat.part.tag.offsetHeight || 26) + 4 }));
+    const air = freeW < 500 ? 7 : 14;
+    type Spot = { x: number; y: number; w: number; h: number };
+    /** Rows, like specimens on a tray. In each row the parts keep their order from left to right. */
+    const tray = (order: number[], scale: number) => {
+      const cell = (index: number) => ({ w: Math.max(seats[index].w * 2, names[index].w * scale) + air * scale, h: seats[index].h * 2 + names[index].h * scale + air * scale });
+      const rows: number[][] = [[]];
+      let used = 0;
+      for (const index of order) {
+        const { w } = cell(index);
+        if (used && used + w > freeW * scale) { rows.push([]); used = 0; }
+        rows[rows.length - 1].push(index);
+        used += w;
+      }
+      const spots: Spot[] = [];
+      let top = 0;
+      for (const row of rows) {
+        const tall = Math.max(...row.map((index) => cell(index).h));
+        const wide = row.reduce((sum, index) => sum + cell(index).w, 0);
+        const gap = Math.max(0, Math.min((freeW * scale - wide) / (row.length + 1), 60 * scale));
+        let x = -(wide + gap * (row.length - 1)) / 2;
+        for (const index of [...row].sort((a, b) => seats[a].x - seats[b].x)) {
+          const { w, h } = cell(index);
+          spots[index] = { x: x + w / 2, y: top - tall / 2, w: w / 2, h: h / 2 };
+          x += w + gap;
+        }
+        top -= tall;
+      }
+      return { spots, fits: -top <= freeH * scale && order.every((index) => cell(index).w <= freeW * scale) };
+    };
+    /** The closest view in which everything fits. */
+    const closest = (order: number[]) => {
+      // On a phone a long list of names may need less room than it asks for.
+      while (!tray(order, 1).fits && names[0].h > 12) names.forEach((name) => { name.w *= 0.9; name.h *= 0.9; });
+      let low = 1e-5, high = 1;
+      for (let i = 0; i < 26; i++) { const middle = Math.sqrt(low * high); if (tray(order, middle).fits) high = middle; else low = middle; }
+      return { scale: high, spots: tray(order, high).spots };
+    };
+    const byPlace = closest(seats.map((_, index) => index).sort((a, b) => seats[b].y - seats[a].y));
+    const bySize = closest(seats.map((_, index) => index).sort((a, b) => seats[b].h - seats[a].h));
+    // The order of the body is kept, unless it wastes too much room.
+    const { scale, spots } = byPlace.scale < bySize.scale * 1.25 ? byPlace : bySize;
+    const x0 = (Math.max(...spots.map((s) => s.x + s.w)) + Math.min(...spots.map((s) => s.x - s.w))) / 2;
+    const y0 = (Math.max(...spots.map((s) => s.y + s.h)) + Math.min(...spots.map((s) => s.y - s.h))) / 2;
+    // All of them come to the same depth, so nothing looks larger or smaller than it is.
+    seats.forEach((seat, index) => {
+      const spot = spots[index];
+      const label = names[index].h * scale;
+      const x = spot.x - x0, y = spot.y + label / 2 - y0;
+      const place = new THREE.Vector3().addScaledVector(right, x).addScaledVector(up, y);
+      // The part grows around its own origin, so its middle has to be brought back to its place.
+      const origin = seat.part.object.parent!.localToWorld(seat.part.seat.clone());
+      seat.part.goal.copy(place).sub(origin).addScaledVector(seat.middle.clone().sub(origin), -seat.grow);
+      seat.part.size = seat.grow;
+      seat.part.under.copy(place).addScaledVector(up, -seat.h - label / 2);
+    });
+    const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    touched = false;
+    controls.maxDistance = Math.max(size() * 5.5, (scale * host.clientHeight) / (2 * tan) * 1.3);
+    fly({ target: new THREE.Vector3(), direction, distance: (scale * host.clientHeight) / (2 * tan) }, 1100);
+  };
+
+  /** Only goes closer when the part is too small to see from here, or out of the picture. */
+  const approach = () => {
+    const box = boxOf(peeked);
+    const shown = box.getSize(new THREE.Vector3()).length();
+    const now = tween?.to ?? pose();
+    const tall = 2 * now.distance * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const spot = box.getCenter(new THREE.Vector3()).project(camera);
+    const x = (spot.x * 0.5 + 0.5) * host.clientWidth;
+    const y = (-spot.y * 0.5 + 0.5) * host.clientHeight;
+    const inside = x > inset.left + 30 && x < host.clientWidth - 30 && y > inset.top + 20 && y < host.clientHeight - inset.bottom - 20;
+    // Something at the back is also looked at from its own side.
+    const side = peeked.length === 1 && book.get(peeked[0])?.side ? new THREE.Vector3(...book.get(peeked[0])!.side!).normalize() : null;
+    const behind = side && side.dot(now.direction) < -0.15;
+    if (inside && shown > tall * 0.16 && !behind) return;
+    before ??= now;
+    fly(fit(peeked, behind ? side : now.direction, 2), 900);
+  };
+  const peek = (ids: string[] | null) => {
+    const next = (ids ?? []).filter((id) => parts.has(id));
+    if (life || next.join() === peeked.join()) return;
+    window.clearTimeout(waiting);
+    peeked = next;
+    style();
+    if (current.apart) return;
+    if (next.length) waiting = window.setTimeout(approach, 420);
+    else if (before) waiting = window.setTimeout(() => { if (before && !touched) fly(before, 800); before = null; }, 500);
+  };
+
   const point = new THREE.Vector3();
   const drawTags = () => {
     const width = host.clientWidth;
     const height = host.clientHeight;
     const taken: { x: number; y: number; w: number }[] = [];
     const single = current.focus.length === 1 ? current.focus[0] : null;
-    const rank = (part: Part) => (part.id === hoverId || part.id === single ? 0 : current.focus.includes(part.id) ? 1 : 2);
+    const rank = (part: Part) => (part.id === hoverId || part.id === single || peeked.includes(part.id) ? 0 : current.focus.includes(part.id) ? 1 : 2);
     [...parts.values()].sort((a, b) => rank(a) - rank(b)).forEach((part) => {
       const exploring = current.mode === "explore";
       const asked = current.answered && current.focus.includes(part.id);
-      const wanted = part.want.opacity > 0.28 && (asked || (exploring && (current.names || part.id === hoverId)));
-      point.copy(part.anchor).project(camera);
-      const x = (point.x * 0.5 + 0.5) * width;
-      const y = (-point.y * 0.5 + 0.5) * height;
+      const apart = current.apart?.includes(part.id);
+      const wanted = part.want.opacity > 0.28 && (peeked.length ? peeked.includes(part.id) || apart : asked || apart || (exploring && (current.names || part.id === hoverId)));
+      point.copy(apart ? part.under : part.anchor);
+      point.project(camera);
+      let x = (point.x * 0.5 + 0.5) * width;
+      let y = (-point.y * 0.5 + 0.5) * height;
       const w = part.tag.offsetWidth || 120;
-      const free = !taken.some((box) => Math.abs(box.y - y) < 30 && Math.abs(box.x - x) < (box.w + w) / 2 + 6);
+      if (peeked.includes(part.id) && !current.apart) {
+        // A small part must not hide under its own name.
+        const reach = part.box.getSize(new THREE.Vector3()).length() / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / camera.position.distanceTo(part.anchor) * height / 2;
+        if (reach < 120) y -= Math.min(reach * 0.8, 56) + 24;
+        // A long nerve may have its middle outside the picture. Its name stays inside.
+        x = THREE.MathUtils.clamp(x, inset.left + w / 2 + 4, width - w / 2 - 4);
+        y = THREE.MathUtils.clamp(y, inset.top + 16, height - inset.bottom - 16);
+      }
+      // The names the text points at step aside for each other, so that all of them can be read.
+      let drop = 0;
+      const clear = () => !taken.some((box) => Math.abs(box.y - y - drop) < 30 && Math.abs(box.x - x) < (box.w + w) / 2 + 6);
+      if (wanted && peeked.includes(part.id) && !apart) for (const step of [0, 32, -32, 64, -64, 96, -96, 128, -128]) { drop = step; if (clear()) break; }
+      const free = apart || clear();
       const inside = point.z < 1 && x > inset.left - 20 && x < width && y > 0 && y < height;
       const show = wanted && free && inside;
-      if (show) taken.push({ x, y, w });
-      part.tag.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -50%)`;
+      if (show) taken.push({ x, y: y + drop, w });
+      part.tag.style.transform = `translate(${Math.round(x)}px, ${Math.round(y + drop)}px) translate(-50%, -50%)`;
       part.tag.classList.toggle("on", show);
     });
   };
@@ -360,6 +531,7 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
     }
     if (controls.update()) dirty = true;
     if (blend(delta)) dirty = true;
+    if (slide(delta)) dirty = true;
     if (life && !home.isEmpty() && life.tick(delta)) dirty = true;
     if (!dirty) return;
     dirty = false;
@@ -377,7 +549,7 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
   const resize = () => {
     renderer.setSize(Math.max(1, host.clientWidth), Math.max(1, host.clientHeight), false);
     applyInset();
-    if (!touched && !home.isEmpty()) frame(framed, { keepSide: true, duration: 0 });
+    if (!touched && !home.isEmpty()) { if (current.apart) spread(current.apart); else frame(framed, { keepSide: true, duration: 0 }); }
     dirty = true;
   };
   const observer = new ResizeObserver(resize);
@@ -447,7 +619,7 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
     touched = true;
     fly(to, 380);
   };
-  const reset = () => { if (life?.view) style(); frame(current.focus); };
+  const reset = () => { if (life?.view) style(); if (current.apart) spread(current.apart); else frame(current.focus); };
   const onKey = (event: KeyboardEvent) => {
     const act: Record<string, () => void> = {
       ArrowLeft: () => turnBy(-0.35, 0), ArrowRight: () => turnBy(0.35, 0),
@@ -542,7 +714,7 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
     tag.className = "viewer-tag";
     tag.textContent = book.get(id)?.label ?? id;
     tags.appendChild(tag);
-    parts.set(id, { id, meshes: found, material, ghost, box, anchor, tag, opacity: 0, glow: 0, want: { color: new THREE.Color(), opacity: 0, glow: 0 } });
+    parts.set(id, { id, meshes: found, material, ghost, box, anchor, tag, object, seat: object.position.clone(), away: new THREE.Vector3(), size: 1, goal: new THREE.Vector3(), under: anchor.clone(), opacity: 0, glow: 0, want: { color: new THREE.Color(), opacity: 0, glow: 0 } });
   };
 
   const settle = () => {
@@ -588,10 +760,12 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
     view: (name: ViewName) => {
       if (home.isEmpty()) return;
       touched = false;
+      if (current.apart) { const to = tween?.to ?? pose(); fly({ ...to, target: new THREE.Vector3(), direction: new THREE.Vector3(...VIEWS[name]).normalize() }, 1000); return; }
       fly(fit(framed, new THREE.Vector3(...VIEWS[name]).normalize(), framed.length ? 1.22 : 1.1), 1000);
     },
     zoom,
     reset,
+    peek,
     setMove: (on: boolean) => {
       controls.mouseButtons.LEFT = on ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
       controls.mouseButtons.RIGHT = on ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
@@ -601,24 +775,32 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
     setInset: (value: typeof inset) => {
       inset = value;
       applyInset();
-      if (!touched && !home.isEmpty()) frame(framed, { keepSide: true, duration: 0 });
+      if (!touched && !home.isEmpty()) { if (current.apart) spread(current.apart); else frame(framed, { keepSide: true, duration: 0 }); }
       dirty = true;
     },
     setScene: (next: ViewerScene) => {
-      const before = current;
+      const old = current;
       current = next;
+      window.clearTimeout(waiting);
+      peeked = [];
+      before = null;
       hoverId = null;
       canvas.style.cursor = "";
-      const changed = next.focus.join() !== before.focus.join() || next.mode !== before.mode;
-      if (next.mode === "find") {
+      const changed = next.focus.join() !== old.focus.join() || next.mode !== old.mode;
+      if (next.apart?.join() !== old.apart?.join()) {
+        parts.forEach((part) => { part.goal.set(0, 0, 0); part.size = 1; });
+        if (next.apart) spread(next.apart);
+        else { tags.classList.remove("apart"); controls.maxDistance = size() * 5.5; frame(next.focus, { keepSide: next.focus.join() === old.focus.join() }); }
+      } else if (next.apart) { /* A detached part is looked at where it stands. */ } else if (next.mode === "find") {
         // Never fly to the answer: come back to the whole model, then go in once it is found.
-        if (next.answered && !before.answered) frame(next.focus, { keepSide });
-        else if (changed || (!next.answered && before.answered)) frame([]);
+        if (next.answered && !old.answered) frame(next.focus, { keepSide });
+        else if (changed || (!next.answered && old.answered)) frame([]);
       } else if (changed) frame(next.focus, { keepSide });
       style();
     },
     dispose: () => {
       abort.abort();
+      window.clearTimeout(waiting);
       cancelAnimationFrame(raf);
       observer.disconnect();
       controls.dispose();

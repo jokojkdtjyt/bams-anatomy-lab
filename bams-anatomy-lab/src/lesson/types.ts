@@ -21,6 +21,8 @@ export type LessonStructure = {
   onDemand?: boolean;
   /** Steps aside while pieces are studied, because the pieces show the same thing better. */
   swap?: boolean;
+  /** Only named in the texts: a border, a space, a neighbour. Out of sight until its name is pointed at. */
+  word?: boolean;
   /** Best side to look from: x to the patient's left, y up, z toward the viewer. */
   side?: [number, number, number];
   /** Number of the same organ on the CT. */

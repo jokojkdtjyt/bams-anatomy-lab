@@ -11,7 +11,9 @@ import { rectumAnalCanal } from "./rectum-anal-canal";
 import { salivaryGlands } from "./salivary-glands";
 import { smallIntestine } from "./small-intestine";
 import { stomach } from "./stomach";
+import { marksOf } from "./words";
 
 /** To add a lesson: its 3D pieces in ../models.json, its content in a file like liver.ts, then a line here. */
-export const LESSONS: Lesson[] = [oralCavity, salivaryGlands, pharynx, oesophagus, abdominalWall, peritoneum, stomach, duodenumPancreasSpleen, liver, smallIntestine, colon, rectumAnalCanal];
-export const lessonById = (id: string | null) => LESSONS.find((lesson) => lesson.id === id) ?? smallIntestine;
+const WRITTEN: Lesson[] = [oralCavity, salivaryGlands, pharynx, oesophagus, abdominalWall, peritoneum, stomach, duodenumPancreasSpleen, liver, smallIntestine, colon, rectumAnalCanal];
+export const LESSONS = WRITTEN.map((lesson) => ({ ...lesson, structures: [...lesson.structures, ...marksOf(lesson.id)] }));
+export const lessonById = (id: string | null) => LESSONS.find((lesson) => lesson.id === id) ?? LESSONS.find((lesson) => lesson.id === smallIntestine.id)!;

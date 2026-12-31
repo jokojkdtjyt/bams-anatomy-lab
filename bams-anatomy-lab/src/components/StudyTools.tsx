@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Lesson } from "@/lesson/types";
 import { respond } from "@/lib/feel";
+import Say from "./Say";
 import { Row } from "./Shell";
 
 type Tool = "relations" | "pathways" | "teachback" | "revision";
@@ -38,13 +39,13 @@ export default function StudyTools({ lesson, onFocus }: { lesson: Lesson; onFocu
       <div className="choices">{challenge.options.map((option, index) => <button key={option} disabled={choice !== null}
         className={"choice" + (choice !== null && index === challenge.answer ? " good" : choice === index ? " bad" : "")}
         onClick={() => { setChoice(index); respond(index === challenge.answer ? "right" : "wrong"); }}><span>{index + 1}</span>{option}</button>)}</div>
-      {choice !== null && <><p className="say-in"><b>{choice === challenge.answer ? "Correct." : "Not quite."}</b> {challenge.why}</p>
+      {choice !== null && <><p className="say-in"><b>{choice === challenge.answer ? "Correct." : "Not quite."}</b> <Say>{challenge.why}</Say></p>
         <button className="btn small" onClick={() => { setRelation((value) => (value + 1) % lesson.relations.length); setChoice(null); }}>Next relation</button></>}
     </Row>
     <Row title="Pathways" note="Follow it step by step" open={tool === "pathways"} onClick={() => toggle("pathways")}>
       <div className="links">{lesson.pathways.map((item, index) => <button key={item.id} className="link" aria-pressed={path === index} onClick={() => { setPath(index); setStep(null); onFocus([]); }}>{item.title.split(" ")[0]}</button>)}</div>
       <ol className="path">{pathway.steps.map((item, index) => <li key={item.label}><button className={step === index ? "on" : ""} onClick={() => openStep(index)}><span>{item.label}</span>{item.structureId && <em>Show in 3D</em>}</button></li>)}</ol>
-      <p className="small">{pathway.note}</p>
+      <p className="small"><Say>{pathway.note}</Say></p>
     </Row>
     <Row title="Teach it back" note="Explain it from memory" open={tool === "teachback"} onClick={() => toggle("teachback")}>
       <p>{lesson.teach.prompt}</p>

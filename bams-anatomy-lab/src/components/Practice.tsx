@@ -3,6 +3,7 @@ import type { Level, Question } from "@/lesson/content";
 import type { Lesson } from "@/lesson/types";
 import { formatTime, isNearMiss, isRight, isTypeable, letterPattern, rightOption, shuffled } from "@/lesson/answers";
 import { respond } from "@/lib/feel";
+import Say from "./Say";
 import type { ViewerScene } from "./ZAnatomyLessonViewer";
 import { TypedTitle } from "./Shell";
 
@@ -14,7 +15,7 @@ type Rating = "again" | "hard" | "solid";
 const optionsFor = (question: Question, lesson: Lesson) => {
   if (question.options) return shuffled(question.options);
   const target = lesson.structures.find((item) => item.id === question.targetId);
-  const others = shuffled(lesson.structures.filter((item) => item.id !== question.targetId && !isRight(question, item.label) && Boolean(item.piece) === Boolean(target?.piece)));
+  const others = shuffled(lesson.structures.filter((item) => item.id !== question.targetId && !item.word && !isRight(question, item.label) && Boolean(item.piece) === Boolean(target?.piece)));
   const near = others.filter((item) => item.group === target?.group);
   return shuffled([question.answer, ...[...near, ...others.filter((item) => !near.includes(item))].slice(0, 3).map((item) => item.label.replace(/ \(.*\)$/, ""))]);
 };
@@ -177,7 +178,7 @@ export default function Practice({ questions, onQuestion, lesson, mode, level, p
       {state === "asking" && mode === "find" && !hint && <p>Click it in the model. Turn and zoom to look behind.</p>}
       {state === "near" && <p><b>Almost.</b> Check the spelling.</p>}
       {state === "wrong" && <p className="bad"><b>Not quite.</b> {mode === "find" && tried[0] ? `That is: ${(lesson.structures.find((item) => item.id === tried[0])?.label ?? "wrong structure")}. Try again.` : "Try again."}</p>}
-      {answered && <p className={state === "right" ? "good" : ""}><b>{state === "right" ? "Correct." : question.answer + "."}</b> {question.explanation}</p>}
+      {answered && <p className={state === "right" ? "good" : ""}><b>{state === "right" ? "Correct." : question.answer + "."}</b> <Say>{question.explanation}</Say></p>}
       {hint === 1 && <p>{question.hint}</p>}
       {hint > 1 && <p className="letters" aria-label="Letter clue">{letterPattern(question.answer, hint - 1)}</p>}
     </div>

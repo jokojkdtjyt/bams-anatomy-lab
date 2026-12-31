@@ -123,6 +123,9 @@ bump=1+pick(0,.035)*np.sin(2*np.pi*pos/.0085)[:,None]+.02*np.sin(2*np.pi*pos[:,N
 cut=int(np.searchsorted(gs,.4))
 obj("fan-jejunum",*tube(G[:cut+1],rg[:cut+1],k,True,bump[:cut+1]))
 obj("fan-ileum",*tube(G[cut:],rg[cut:],k,True,bump[cut:]))
+# Meckel's diverticulum: on the free border of the ileum, about 80 cm before its end
+im=int(np.searchsorted(gs,.86)); out=G[im]-G.mean(0); out/=np.linalg.norm(out); lm=np.linspace(0,.024,14)
+obj("meckel",*tube(G[im]+out*(rg[im]*.6+lm)[:,None]+np.array([0,-.006,.002])*(lm/.024)[:,None]**2,np.interp(lm,[0,.018,.024],[.0052,.0046,.0022]),12,True,np.ones((14,12))))
 UJ=float(ug[cut])
 
 # ---------- vessels, drawn on the sheet in (u, v)

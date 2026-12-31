@@ -1,7 +1,7 @@
 """BAMS's own parts: small structures that Z-Anatomy does not have, each one fixed on the organs it touches.
 
 Writes parts/91 BAMS parts.glb, which is kept in the repository and used by make_lesson_models.py like any source file.
-Needs numpy, scipy, networkx, rtree and trimesh. Run only after changing a part:
+Needs numpy, scipy, networkx, rtree, shapely and trimesh. Run only after changing a part:
   python make_parts.py <folder of the unzipped models>
 Space: metres, x to the patient's left, y up, z to the front. Shapes and exact paths are simplified.
 """
@@ -531,6 +531,103 @@ def face(s):
     tube("sublingual-fold", np.array([(.0140, 1.5212, .0520), (.0118, 1.5218, .0575), (.0090, 1.5216, .0625), (.0060, 1.5195, .0655)])*s, [.0008, .0015, .0016, .0010], 24, 8)
 both("", face)
 
+# ================================================================ what the texts name: landmarks, spaces and borders to light up from a word
+from scipy.spatial import ConvexHull
+def hull(mesh, off):
+    h = mesh.convex_hull.subdivide().subdivide(); c = h.vertices.mean(0); d = h.vertices - c; return h.vertices + d/np.linalg.norm(d, axis=1)[:, None]*off, h.faces
+def sheet_on(name, mesh, C, u, v, look_, off, back=.12, s=1.6):
+    """A patch laid on a surface. C: centre, u and v: half sides (or a list of outline points), look_: from where it is seen."""
+    n, m = 25, 25; A, B = np.meshgrid(np.linspace(-1, 1, n), np.linspace(-1, 1, m), indexing="ij"); r = np.sqrt(np.maximum(A**2, 0)*(1 - B**2/2)); X = A*np.sqrt(1 - B**2/2); Y = B*np.sqrt(1 - A**2/2)
+    look_ = np.array(look_, float); look_ /= np.linalg.norm(look_); P = np.array(C) + X[..., None]*np.array(u) + Y[..., None]*np.array(v); H = shoot(mesh, (P + look_*back).reshape(-1, 3), np.tile(-look_, (n*m, 1))).reshape(n, m, 3); d = fill(np.repeat(((H - P) @ look_)[..., None], 3, -1), s)[..., 0]; grid(name, P + (d + off)[..., None]*look_)
+def triangle_on(name, mesh, A, B, C, look_, off, back=.12):
+    look_ = np.array(look_, float); look_ /= np.linalg.norm(look_); s, t = np.meshgrid(np.linspace(0, 1, 22), np.linspace(0, 1, 22), indexing="ij"); P = np.array(A)*(1 - s)[..., None] + (np.array(B)*(1 - t)[..., None] + np.array(C)*t[..., None])*s[..., None]
+    H = shoot(mesh, (P + look_*back).reshape(-1, 3), np.tile(-look_, (P.shape[0]*P.shape[1], 1))).reshape(*P.shape); d = fill(np.repeat(((H - P) @ look_)[..., None], 3, -1), 1.6)[..., 0]; grid(name, P + (d + off)[..., None]*look_)
+
+# mouth
+top_ = lambda x, z, off=0.: shoot(tongue, [x, 1.6, z], [0, -1, 0])[0] + [0, off, 0]
+V_ = [top_(x, .0335 + .55*abs(x), .0004) for x in np.linspace(-.0135, .0135, 15)]; V_ = [p for p in V_ if not np.isnan(p[0])]
+tube("lingual-v", V_, .0009, 40, 7); blob("foramen-cecum", top_(0, .0312, .0002), (.0015, .0010, .0015))
+r = np.random.default_rng(11)
+for _ in range(34):
+    x, z = r.uniform(-.0115, .0115), r.uniform(.0225, .0300); p = top_(x, z, .0002)
+    if not np.isnan(p[0]): blob("lingual-tonsil", p, (.0016, .0010, .0016), None, .1, 9, 7)
+G = np.stack([np.stack([[0, y, z] for y in np.linspace(a, b, 8)]) for z, a, b in zip(np.linspace(.0580, .0700, 14), np.linspace(1.5060, 1.5120, 14), np.linspace(1.5110, 1.5225, 14))]); grid("frenulum", G); grid("frenulum", G + [.0009, 0, 0], True)
+G = np.stack([np.stack([[0, y, z] for y in np.linspace(a, b, 12)]) for z, a, b in zip(np.linspace(.0330, .0660, 22), np.interp(np.linspace(0, 1, 22), [0, .3, 1], [1.5085, 1.5120, 1.5230]), np.interp(np.linspace(0, 1, 22), [0, .5, 1], [1.5250, 1.5330, 1.5310]))]); grid("lingual-septum", G)
+G = np.stack([np.stack([[x, y, .0300 + .0030*(y - 1.5075)/.016] for y in np.linspace(1.5075, 1.5235 - 14*x*x, 8)]) for x in np.linspace(-.0105, .0105, 15)]); grid("hyoglossal-membrane", G)
+tube("isthmus", [(0, 1.5455, .0260), (.0085, 1.5475, .0290), (.0160, 1.5450, .0320), (.0182, 1.5370, .0350), (.0168, 1.5270, .0380), (.0100, 1.5320, .0365), (0, 1.5375, .0350), (-.0100, 1.5320, .0365), (-.0168, 1.5270, .0380), (-.0182, 1.5370, .0350), (-.0160, 1.5450, .0320), (-.0085, 1.5475, .0290), (0, 1.5455, .0260)], .0010, 110, 7)
+arch_ = [(.0350, .0420), (.0345, .0560), (.0310, .0720), (.0215, .0855), (.0100, .0925), (0, .0940)]; arch_ = arch_ + [(-x, z) for x, z in arch_[-2::-1]]; C = line([(x, 1.5330, z) for x, z in arch_], 60); T = np.gradient(C, axis=0); N_ = np.cross(T, [0, 1., 0]); N_ /= np.linalg.norm(N_, axis=1)[:, None]; q = np.linspace(0, 2*np.pi, 13)
+grid("mouth-vestibule", C[:, None] + .0012*np.cos(q)[None, :, None]*N_[:, None] + .0125*np.sin(q)[None, :, None]*np.array([0, 1., 0]))
+A_, B_ = np.meshgrid(np.linspace(-1, 1, 17), np.linspace(.040, .074, 21), indexing="ij"); W_ = np.interp(B_, [.040, .060, .074], [.0165, .0150, .0095]); X_ = A_*W_; low_ = shoot(tongue, np.stack([X_, X_*0 + 1.6, B_], -1).reshape(-1, 3), np.tile([0, -1., 0], (X_.size, 1))).reshape(*X_.shape, 3); low_ = fill(low_, 1.4); low_[..., 0], low_[..., 2] = X_, B_; low_[..., 1] += .0010; hi_ = low_.copy(); hi_[..., 1] = low_[..., 1] + np.maximum(.0015, 1.5458 - 14*X_**2 - low_[..., 1])*(1 - A_**6)*(1 - np.abs((B_ - .057)/.017)**6); grid("mouth-space", hi_); grid("mouth-space", low_, True)
+def mouth(s):
+    blob("maxillary-sinus", np.array([.0270, 1.5735, .0600])*s, (.0085, .0110, .0120), ((1, .25*s[0], 0), (-.25*s[0], 1, 0), (0, 0, 1)), .03); blob("retromolar", np.array([.0275, 1.5370, .0340])*s, (.0022, .0085, .0026))
+    # throat
+    blob("piriform-recess", np.array([.0145, 1.4760, .0085])*s, (.0030, .0145, .0062), ((1, .12*s[0], 0), (-.12*s[0], 1, .18), (0, -.18, 1)), 0, 18, 15)
+both("", mouth)
+constr = join("04:Superior pharyngeal constrictor.l", "04:Superior pharyngeal constrictor.r", "04:Middle pharyngeal constrictor.l", "04:Middle pharyngeal constrictor.r", "04:Inferior pharyngeal constrictor.l", "04:Inferior pharyngeal constrictor.r")
+ys = np.linspace(1.4640, 1.5710, 40); bk = np.array([constr.vertices[(abs(constr.vertices[:, 1] - y) < .005) & (abs(constr.vertices[:, 0]) < .012)][:, 2].min(initial=9) for y in ys]); bk = np.where(bk > 5, np.nan, bk); bk = gaussian_filter(np.interp(ys, ys[~np.isnan(bk)], bk[~np.isnan(bk)]), 2.5); print("back of the pharynx", bk[::8].round(4))
+tube("median-raphe", np.stack([ys*0, ys, bk - .0006], 1), .0009, 50, 7)
+G = np.stack([np.stack([[x, y, z - .0032 + 9*x*x] for x in np.linspace(-.0170, .0170, 13)]) for y, z in zip(ys, bk)]); grid("retropharyngeal-space", G); grid("retropharyngeal-space", G - [0, 0, .0022], True)
+sc = join("04:Superior pharyngeal constrictor.l", "04:Superior pharyngeal constrictor.r"); a = np.radians(np.linspace(-120, 120, 33)); G = []
+for h in np.linspace(0, 1, 7): G.append(np.stack([.0165*np.sin(a), 1.5700 + .0150*h - .004*np.cos(a)*(1-h)*0, .0230 - (.0230 - bk[-1] - .0002)*np.cos(a)], 1))
+grid("pharyngobasilar", np.stack(G))
+gullet = source("08:Oesophagus"); gv, _ = trimesh.remesh.subdivide_to_size(gullet.vertices, gullet.faces, .0035); gc = lambda y: gv[abs(gv[:, 1] - y) < .006].mean(0)
+def around_gullet(name, y, off, w):
+    p, d = gc(y), gc(y + .007) - gc(y - .007); q = gv[abs(gv[:, 1] - y) < .006] - p; d /= np.linalg.norm(d); rr = np.percentile(np.linalg.norm(q - (q @ d)[:, None]*d, axis=1), 85); ring(name, p, d, rr + off, w, 1., (0, 0, 1))
+around_gullet("killian", 1.4640, .0012, .0014); around_gullet("hiatus", 1.2190, .0022, .0018)
+
+# chest
+gl = gv[np.argsort(gv[:, 1])[:24]].mean(0); st0 = onto(stomach, [gl])[0]; print("cardia", gl.round(4), st0.round(4)); d = gc(1.206) - gl; ring("cardia", gl + [.0012, .0012, 0], d, .0100, .0014, 1., (0, 0, 1))
+heart = join("05:Left atrium", "05:Right atrium", "05:Left ventricle", "05:Right ventricle"); V, F = hull(heart, .0035); add("pericardium", V, F)
+ys = np.linspace(1.3950, 1.4620, 22); th_ = np.linspace(0, 2*np.pi, 37); grid("visceral-sheath", np.stack([np.stack([.0290*np.cos(th_), th_*0 + y, .0105 + .0245*np.sin(th_) + (y - 1.43)*.35], 1) for y in ys]))
+G = []
+for y in np.linspace(1.3950, 1.4680, 18):
+    z = gv[abs(gv[:, 1] - y) < .006][:, 2].min() - .0016; G.append(np.stack([[x, y, z + 8*x*x] for x in np.linspace(-.0130, .0130, 11)]))
+G = np.stack(G); grid("retrovisceral-space", G); grid("retrovisceral-space", G - [0, 0, .0020], True)
+
+# stomach: the two curvatures follow its own outline seen from the front
+from shapely.geometry import Polygon
+out_ = max(trimesh.path.polygons.projected(stomach, normal=[0, 0, 1.]).geoms, key=lambda g: g.area) if hasattr(trimesh.path.polygons.projected(stomach, normal=[0, 0, 1.]), "geoms") else trimesh.path.polygons.projected(stomach, normal=[0, 0, 1.])
+E = np.array(out_.exterior.coords)[:-1]; E = E if (E[:, 0].min() < -.02) else E*[-1, 1]; print("outline", E.min(0).round(3), E.max(0).round(3))
+i0 = np.argmin(np.linalg.norm(E - (st0[:2]), axis=1)); i1 = np.argmin(E[:, 0]); arcs = [np.take(E, range(min(i0, i1), max(i0, i1) + 1), 0), np.roll(E, -max(i0, i1), 0)[:len(E) - abs(i1 - i0) + 1]]; arcs = [a if np.linalg.norm(a[0] - st0[:2]) < np.linalg.norm(a[-1] - st0[:2]) else a[::-1] for a in arcs]; arcs.sort(key=lambda a: np.linalg.norm(np.diff(a, axis=0), axis=1).sum())
+def edge(a, trim, name, w):
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(a, axis=0), axis=1))]; t = np.linspace(trim*s[-1], s[-1]*.985, 60); a = np.stack([np.interp(t, s, a[:, k]) for k in range(2)], 1); a = gaussian_filter(a, (2, 0), mode="nearest"); sv = stomach.vertices; Q = []
+    for p in a: k = np.argsort(np.linalg.norm(sv[:, :2] - p, axis=1))[:14]; Q.append(sv[k].mean(0))
+    Q = gaussian_filter(np.array(Q), (2, 0), mode="nearest"); Q[:, :2] = a; tube(name, Q, w, 90, 8); return Q
+les = edge(arcs[0], .06, "lesser-curvature", .0021); gre = edge(arcs[1], .04, "greater-curvature", .0021); print("curves", len(les), np.linalg.norm(np.diff(les, axis=0), axis=1).sum().round(3), np.linalg.norm(np.diff(gre, axis=0), axis=1).sum().round(3))
+blob("cardiac-notch", gre[1], (.0050, .0050, .0060)); u = np.gradient(les, axis=0); u /= np.linalg.norm(u, axis=1)[:, None]; k = 12 + np.argmin([u[i-6] @ u[i+6] for i in range(12, 48)]); print("angular fold at", les[k].round(4)); blob("angular-fold", les[k], (.0052, .0052, .0070))
+cage = join(*[f"01:{n} rib.l" for n in ("Sixth", "Seventh", "Eighth", "Ninth", "Tenth")], *[f"01:Costal cartilage of {n} rib.l" for n in ("sixth", "seventh", "eighth", "ninth")]).convex_hull
+sheet_on("traube", cage, (.0850, 1.1720, .0700), np.array([.62, .0, -.78])*.040, np.array([0, .036, 0]), (.70, .0, .71), .0030)
+nl, nr = (source(f"01:Costal cartilage of ninth rib.{k}").vertices for k in "lr"); nl, nr = nl[np.argmin(abs(nl[:, 0]))], nr[np.argmin(abs(nr[:, 0]))]; print("ninth cartilages", nl.round(3), nr.round(3)); tube("ninth-line", [nl, (nl + nr)/2 + [0, -.002, .018], nr], .0011, 30, 7)
+triangle_on("labbe", rectus, (.0230, 1.1650, .1), nl*[.88, 1, 1], (-.0300, nr[1], .1), (0, 0, 1), -.0090)
+
+# spleen, pancreas, liver
+hp = np.array([(.0935, 1.1560, -.0050), (.0950, 1.1620, -.0050), (.0930, 1.1690, -.0040), (.0900, 1.1750, -.0040)]); hp = onto(spleen, hp, .0006); tube("splenic-hilum", hp, [.0018, .0036, .0036, .0018], 26, 10, flat=.6)
+a = onto(spleen, [(.0900, 1.1880, -.0280), (.0940, 1.1930, -.0240), (.0980, 1.1960, -.0180)], .0002); ribbon("phrenosplenic", a, onto(diaphragm, a + [-.004, .010, -.006], -.0004), 16, 6)
+lc = join("08:Descending colon", "08:Transverse colon"); sv = spleen.vertices; k = sv[np.argsort(sv[:, 1])[:30]]; k = k.mean(0); a = onto(spleen, [k + [-.010, .004, 0], k, k + [.010, .004, 0]], .0002); ribbon("splenocolic", a, onto(lc, a - [0, .012, 0], .0002), 16, 6)
+tube("dorsal-pancreatic", onto(pancreas, [(.0180, 1.1500, .0180), (.0190, 1.1420, .0160), (.0170, 1.1330, .0180)], .0010), .0010, 18, 6, r2=.0006)
+dv = duodenum.vertices; dj = dv[(dv[:, 0] > .012)]; dj = dj[np.argsort(-dj[:, 1])[:12]].mean(0); print("duodenojejunal", dj.round(4)); blob("duodenojejunal-angle", dj, (.0135, .0120, .0125), None, 0, 22, 15)
+tube("liver-hilum", [(-.0440, 1.1900, .0410), (-.0300, 1.1860, .0410), (-.0140, 1.1830, .0410), (.0000, 1.1870, .0450), (.0120, 1.1910, .0510)], [.0035, .0062, .0070, .0062, .0035], 34, 12, flat=.75)
+a = onto(liver, [(.0100, 1.1930, .0480), (.0060, 1.2050, .0320), (.0010, 1.2200, .0180), (-.0040, 1.2330, .0120)], .0004); tube("arantius", a, .0018, 30)
+t = np.linspace(0, 1, 26); xs = np.linspace(-.020, -.086, 26); G = []
+for k in np.linspace(.06, .94, 12):
+    e = np.radians((12 + 26*t**1.5)*(1 - k) + (72 - 34*t**1.6)*k); H = shoot(liver, np.stack([xs, xs*0 + 1.207, xs*0 + .018], 1), np.stack([e*0, np.sin(e), -np.cos(e)], 1), True); G.append(H)
+G = fill(np.stack(G, 1), 1.3); d = G - [0, 1.207, .018]; d[..., 0] = 0; grid("bare-area", G + d/np.linalg.norm(d, axis=-1)[..., None]*.0008)
+
+# abdominal wall
+hipv = source("01:Hip bone.l").vertices; io = join("04:Internal abdominal oblique muscle.l", "04:Transversus abdominis muscle.l")
+fr = hipv[(hipv[:, 2] > .02) & (hipv[:, 1] > .92)]; sp = fr[np.argmax(fr[:, 2])]; pb = hipv[(hipv[:, 0] < .036) & (hipv[:, 0] > .018) & (hipv[:, 1] > .83)]; pb = pb[np.argmax(pb[:, 1] + pb[:, 2])]; print("iliac spine", sp.round(4), "pubic tubercle", pb.round(4))
+def lower_wall(s):
+    blob("iliac-spines", sp*s, (.0065, .0070, .0065)); blob("pubic-tubercle", pb*s, (.0042, .0042, .0042))
+    A = np.array([(.0480, .8960, .0540), (.0380, .8860, .0560), (.0280, .8780, .0560), (.0180, .8740, .0560)])*s; B = np.array([(.0330, .8620, .0510), (.0280, .8580, .0520), (.0220, .8560, .0530), (.0150, .8560, .0540)])*s; ribbon("conjoint-tendon", A, B, 18, 9, (0, 0, .0010))
+    b = np.array([.0300, .8570, .0580]); ribbon("ring-pillars", np.array([b + [-.0080, .0030, .0020], b + [-.0040, .0100, .0020], b + [.0060, .0180, .0010]])*s, np.array([b + [-.0130, .0010, .0020], b + [-.0080, .0110, .0020], b + [.0030, .0210, .0010]])*s, 14, 4); ribbon("ring-pillars", np.array([b + [-.0040, -.0070, .0020], b + [.0060, -.0050, .0020], b + [.0170, .0050, .0010]])*s, np.array([b + [-.0040, -.0110, .0020], b + [.0070, -.0095, .0020], b + [.0200, .0010, .0010]])*s, 14, 4)
+    tube("femoral-canal", np.array([(.0390, .8530, .0400), (.0385, .8430, .0430), (.0390, .8310, .0470)])*s, [.0048, .0044, .0030], 18, 10)
+both("", lower_wall)
+xs = np.linspace(-.052, .052, 41); H = shoot(rectus, np.stack([xs, xs*0 + .966, xs*0 - .1], 1), np.tile([0, 0, 1.], (41, 1))); zz = gaussian_filter(np.interp(xs, xs[~np.isnan(H[:, 0])], H[~np.isnan(H[:, 0]), 2]), 3); tube("arcuate-line", np.stack([xs, ARCUATE + .016*(1 - (xs/.052)**2), zz - .0024], 1), .0014, 50, 7)
+eo = join("04:External abdominal oblique muscle.l", "04:Latissimus dorsi muscle.l", "04:Internal abdominal oblique muscle.l", "01:Hip bone.l"); eo2 = join("04:External abdominal oblique muscle.r", "04:Latissimus dorsi muscle.r", "04:Internal abdominal oblique muscle.r", "01:Hip bone.r")
+hc = hipv[(hipv[:, 2] < -.01) & (hipv[:, 0] > .09)]; hc = hc[np.argmax(hc[:, 1])]; print("top of the crest", hc.round(4))
+for s, m_ in ((1, eo), (-1, eo2)):
+    k = np.array([s, 1, 1.]); triangle_on("lumbar-triangle", m_, (hc + [-.004, .038, -.010])*k, (hc + [-.016, -.001, -.018])*k, (hc + [.004, -.003, .012])*k, (.75*s, 0, -.66), .0030)
+i_ = np.linspace(66, 92, 14); tube("perineal-curve", spot(i_, np.full(14, np.radians(-90.)), rad(i_) + .0030), .0020, 30, 8)
 
 def write(path):
     doc = {"asset": {"version": "2.0", "copyright": "BAMS, CC BY-SA 4.0. Third molars from Z-Anatomy, CC BY-SA 4.0."}, "scene": 0, "scenes": [{"nodes": []}], "nodes": [], "meshes": [], "accessors": [], "bufferViews": []}; out = bytearray()

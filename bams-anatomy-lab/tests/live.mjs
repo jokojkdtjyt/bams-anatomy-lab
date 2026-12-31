@@ -22,7 +22,7 @@ try {
   await page.getByLabel("Find a structure").focus();
   const structures = await page.locator(".found button").allInnerTexts();
   expect(structures.length >= 39, "Only " + structures.length + " structures were found in the 3D model");
-  await button("Superior mesenteric vein").click();
+  await page.locator(".found button", { hasText: /^Superior mesenteric vein$/ }).click();
   await page.locator(".caption h2", { hasText: "Superior mesenteric vein" }).waitFor();
   // The opened mesentery takes the place of the loops
   await page.getByLabel("Find a structure").fill("Root of the mesentery");
@@ -73,9 +73,20 @@ try {
     await page.getByLabel("Find a structure").focus();
     const found = await page.locator(".found button").count();
     expect(found >= count, title + ": only " + found + " structures");
-    await button(structure).click();
+    await page.locator(".found button").filter({ hasText: new RegExp("^" + structure + "$") }).click();
     await page.locator(".caption h2", { hasText: structure }).waitFor();
     for (let i = 0; i < await page.locator(".row-head").count(); i++) await page.locator(".row-head").nth(i).click();
+    // The names in the text light up on the model, and the parts come apart and go back
+    const words = page.locator(".row.on .word");
+    expect(await words.count() >= 4, title + ": only " + await words.count() + " names can be pointed at");
+    await page.mouse.move(900, 20);
+    await words.first().scrollIntoViewIfNeeded();
+    await words.first().hover();
+    await page.waitForFunction(() => document.querySelector(".viewer-tag.on"));
+    await page.mouse.move(900, 20);
+    await button("Detach").click();
+    await page.waitForFunction(() => document.querySelectorAll(".viewer-tag.on").length > 1);
+    await button("Put back").click();
     await page.locator(".tabs").getByRole("button", { name: "Practise" }).click();
     // One full round per lesson. The other levels are checked before publishing, without a browser.
     for (const level of ["Advanced"]) {
