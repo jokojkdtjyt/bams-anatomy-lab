@@ -7,15 +7,16 @@ import { reducedMotion, respond, shake, soundOn } from "@/lib/feel";
 import { shuffled } from "@/lesson/answers";
 import ChestView from "./ChestView";
 import Trace from "./Trace";
+import Learn from "./Learn";
 import { FILM, type Film, type Seg } from "./chest";
 import { CLINIC, START, type ClinicLesson, type Stage } from "./content";
 import * as sound from "./sounds";
-import { FLAWS, HEART_CASES, HEART_ORDER, HEART_SPOTS, LUNG_CASES, LUNG_ORDER, LUNG_SPOTS, loudness, lungFinding, NAMES, POSES, SPOT_NOTE, valves, ZONES, ZONE_ORDER, type Flaw, type LungCase, type Pose, type Tool } from "./patients";
+import { FLAWS, HEART_CASES, LUNG_SOUND, HEART_ORDER, HEART_SPOTS, LUNG_CASES, LUNG_ORDER, LUNG_SPOTS, loudness, lungFinding, NAMES, POSES, SPOT_NOTE, valves, ZONES, ZONE_ORDER, type Flaw, type LungCase, type Pose, type Tool } from "./patients";
 
-type Panel = "discover" | "desk" | "game" | "questions";
+type Panel = "learn" | "discover" | "desk" | "game" | "questions";
 const TOOLS: [Tool, string][] = [["look", "Look"], ["feel", "Feel \"33\""], ["tap", "Tap"], ["listen", "Listen"]];
 const SIDE = Math.PI / 2;
-type Saved = { bets: Record<string, boolean>; goals: string[] };
+type Saved = { bets: Record<string, boolean>; goals: string[]; pages: string[] };
 const nothing = () => undefined;
 /** What a wide shadow hides: the small things are named first. */
 const FIRST = ["clavicle", "humerus", "stomach-air", "air-out", "sternum", "spine", "ribs", "aorta", "heart", "scapula", "liver", "lung", "body"];
@@ -23,12 +24,12 @@ const FIRST = ["clavicle", "humerus", "stomach-air", "air-out", "sternum", "spin
 export default function ClinicExperience({ lesson }: { lesson: ClinicLesson }) {
   const { kind } = lesson, radio = kind === "xray" || kind === "silhouette", key = "bams-" + lesson.id + "-v1";
   const [library, setLibrary] = useState(false);
-  const [panel, setPanel] = useState<Panel>("discover");
+  const [panel, setPanel] = useState<Panel>(kind === "lungs" ? "learn" : "discover");
   const [stage, setStage] = useState<Stage>(START);
   const [turn, setTurn] = useState(0);
   const [beat, setBeat] = useState(0);
   const [load, setLoad] = useState<{ phase: string; percent: number }>({ phase: "loading", percent: 0 });
-  const [saved, setSaved] = useState<Saved>(() => { try { return { bets: {}, goals: [], ...JSON.parse(window.localStorage.getItem(key) || "{}") }; } catch { return { bets: {}, goals: [] }; } });
+  const [saved, setSaved] = useState<Saved>(() => { try { return { bets: {}, goals: [], pages: [], ...JSON.parse(window.localStorage.getItem(key) || "{}") }; } catch { return { bets: {}, goals: [], pages: [] }; } });
   const [chapter, setChapter] = useState<string | null>(null);
   const [at, setAt] = useState(0);
   const [answer, setAnswer] = useState<string | null>(null);
@@ -42,7 +43,7 @@ export default function ClinicExperience({ lesson }: { lesson: ClinicLesson }) {
 
   /* The picture */
   const show = useCallback((next: Partial<Stage> | undefined) => { setStage({ ...START, ...next }); setTurn(0); setBeat((n) => n + 1); setQuiet(false); setRay(null); }, []);
-  const change = useCallback((more: Partial<Stage>) => { setStage((old) => ({ ...old, ...more })); setBeat((n) => n + 1); setQuiet(false); }, []);
+  const change = useCallback((more: Partial<Stage>) => { setStage((old) => ({ ...old, only: undefined, ...more })); setBeat((n) => n + 1); setQuiet(false); }, []);
   const paint = (more: Partial<Film>) => { setStage((old) => ({ ...old, film: { ...old.film, ...more } })); if (more.yaw !== undefined) setTurn(0); respond("tap"); };
   const spots = kind === "lungs" ? LUNG_SPOTS : kind === "heart" ? HEART_SPOTS : [];
   const spot = spots.find((item) => item.id === stage.spot);
@@ -56,7 +57,7 @@ export default function ClinicExperience({ lesson }: { lesson: ClinicLesson }) {
   const dark = film.mix > .5;
 
   /* What the student hears and feels */
-  const finding = kind === "lungs" && spot && stage.tool !== "look" ? lungFinding(stage.who as LungCase, spot.id) : null;
+  const finding = kind === "lungs" && spot && stage.tool !== "look" ? (() => { const found = lungFinding(stage.who as LungCase, spot.id); return stage.only ? { ...found, sound: stage.only, says: { ...found.says, listen: LUNG_SOUND[stage.only] } } : found; })() : null;
   const near = kind === "heart" && spot ? loudness(stage.who as sound.HeartSound, spot.id, stage.pose) : 0;
   const wave = useMemo(() => finding && stage.tool === "listen" ? sound.lungs(finding.sound) : kind === "heart" && spot ? sound.heart(stage.who as sound.HeartSound, near, ...valves(spot.id)) : null, [finding?.sound, stage.tool, kind, spot?.id, stage.who, near]);
   const on = !library && !asking && !dark;
@@ -122,17 +123,18 @@ export default function ClinicExperience({ lesson }: { lesson: ClinicLesson }) {
   };
   useEffect(() => { if (game?.guess) endRef.current?.scrollIntoView({ block: "nearest", behavior: reducedMotion() ? "auto" : "smooth" }); }, [game?.guess]);
 
+  const read = useCallback((id: string) => setSaved((old) => old.pages.includes(id) ? old : { ...old, pages: [...old.pages, id] }), []);
   const go = (next: Panel) => { setPanel(next); setChapter(null); setAnswer(null); setAsking(0); setGame(null); if (next === "game") deal(null); else { show(next === "desk" && kind === "heart" ? { spot: "mitral" } : next === "desk" && kind === "lungs" ? { tool: "tap", spot: "f-r-mid" } : undefined); respond("tap"); } };
   if (library) return <div className="lab scroll"><header className="nav"><button className="logo" onClick={() => setLibrary(false)}>BAMS</button><span /><div className="nav-side"><FeelMenu /></div></header><Library onOpen={(id) => { window.location.search = "?lesson=" + id; }} /></div>;
 
   const done = Object.keys(saved.bets).length, all = lesson.chapters.reduce((sum, item) => sum + item.bets.length, 0), hiding = panel === "game" && !game?.guess;
-  const free = (panel === "desk" || (panel === "discover" && (!bet || answer !== null)) || panel === "game");
+  const free = (panel === "desk" || panel === "learn" || (panel === "discover" && (!bet || answer !== null)) || panel === "game");
   /* The words under the picture */
   const caption = (): [string, string] | null => {
     if (kind === "lungs") {
       const who = LUNG_CASES[stage.who as LungCase]; if (dark) return hiding ? null : [who.label, who.seen];
       if (panel === "discover" && bet && !answer) return spot ? [spot.label, ""] : null;
-      return finding && spot ? [spot.label, finding.says[stage.tool as "tap"]] : stage.tool === "look" && (panel !== "discover" || stage.who !== "normal" || answer) ? ["Look", who.look] : null;
+      return finding && spot ? [spot.label, finding.says[stage.tool as "tap"]] : stage.tool === "look" && !(panel === "learn" && (film.glass || !beat)) && (panel !== "discover" || stage.who !== "normal" || answer) ? ["Look", who.look] : null;
     }
     if (kind === "heart") {
       if (!spot) return null; const who = HEART_CASES[stage.who as sound.HeartSound]; if (panel === "discover" && bet && !answer) return [spot.label, ""];
@@ -170,8 +172,9 @@ export default function ClinicExperience({ lesson }: { lesson: ClinicLesson }) {
       <div className="swap">
         <p className="eye"><button onClick={() => setLibrary(true)}>{lesson.module}</button> <span>{lesson.eyebrow}</span></p>
         <h1 className="title">{lesson.title}</h1>
-        <div className="links tabs">{([["discover", "Discover"], ["desk", lesson.desk], ["game", lesson.game.tab], ["questions", "Questions"]] as [Panel, string][]).map(([id, label]) => <button key={id} className="link" aria-pressed={panel === id} onClick={() => go(id)}>{label}</button>)}</div>
+        <div className="links tabs">{([...(kind === "lungs" ? [["learn", "Learn"]] : []), ["discover", kind === "lungs" ? "Bets" : "Discover"], ["desk", lesson.desk], ["game", lesson.game.tab], ["questions", "Questions"]] as [Panel, string][]).map(([id, label]) => <button key={id} className="link" aria-pressed={panel === id} onClick={() => go(id)}>{label}</button>)}</div>
         <div className="swap" key={panel}>
+          {panel === "learn" && <Learn seen={saved.pages} onSeen={read} show={show} onDone={() => go("discover")} first={START_AT} />}
           {panel === "discover" && <>
             <p className="lead">{done ? `${done} of ${all} bets placed.` : lesson.lead}</p>
             <div className="rows">{lesson.chapters.map((item, index) => {
@@ -233,6 +236,8 @@ export default function ClinicExperience({ lesson }: { lesson: ClinicLesson }) {
   </div>;
 }
 
+/** A link from the written lesson opens the right step. */
+const START_AT = new URLSearchParams(window.location.search).get("step");
 const BLANK = { id: "clinic", title: "", structures: [], sets: { Basics: [], Detailed: [], Advanced: [] } } as unknown as Lesson;
 function Chips({ title, children }: { title: string; children: React.ReactNode }) { return <div className="chips" role="group" aria-label={title}><p>{title}</p><div>{children}</div></div>; }
 function Chip({ on, onClick, children }: { on?: boolean; onClick: () => void; children: React.ReactNode }) { return <button className="chip" aria-pressed={Boolean(on)} onClick={onClick}>{children}</button>; }

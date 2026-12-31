@@ -393,13 +393,24 @@ try {
 
   // Third year prototypes: every bet, the missions, three unknown patients and the questions
   await page.emulateMedia({ reducedMotion: "reduce" });
-  for (const [id, title, bets, desk, game] of [["lung-exam", "Examining the lungs", 13, "Examine", "Unknown"], ["heart-exam", "Listening to the heart", 9, "Listen", "Unknown"], ["chest-xray", "Reading a chest X-ray", 10, "Take one", "Good film?"], ["silhouette-sign", "The silhouette sign", 8, "Fill a lobe", "Where is it?"]]) {
+  for (const [id, title, bets, desk, game] of [["lung-exam", "Respiratory physical signs", 13, "Examine", "Unknown"], ["heart-exam", "Listening to the heart", 9, "Listen", "Unknown"], ["chest-xray", "Reading a chest X-ray", 10, "Take one", "Good film?"], ["silhouette-sign", "The silhouette sign", 8, "Fill a lobe", "Where is it?"]]) {
     await page.goto(address.replace(/[?].*$/, "") + "?lesson=" + id);
     await page.getByRole("heading", { name: title, exact: true }).waitFor();
     await page.waitForFunction(() => document.querySelector(".chest canvas") && !document.querySelector(".stage .status"));
     const tab = (name) => page.locator(".tabs").getByRole("button", { name, exact: true }).click();
     const chip = (name) => page.locator(".chip").getByText(name, { exact: true }).click();
     const spot = async (name) => { await page.waitForFunction((label) => { const dot = [...document.querySelectorAll(".place-dot")].find((one) => one.getAttribute("aria-label") === label); return dot && !dot.classList.contains("away"); }, name); await page.getByRole("button", { name, exact: true }).dispatchEvent("click"); };
+    if (id === "lung-exam") {
+      await button("Start the lesson").click(); let pages = 0;
+      while (!(await page.locator(".side").count())) {
+        const views = await page.locator(".views .chip").count(); expect(views > 1, "A page of the lesson with nothing to compare");
+        for (let k = 0; k < views; k++) await page.locator(".views .chip").nth(k).click();
+        await page.locator(".learn .btn").click(); pages++;
+      }
+      expect(pages === 28, "Expected 28 pages, read " + pages);
+      for (let k = 0; k < 15; k++) await page.locator(".side button").nth(k).click();
+      await page.getByText("28 of 28 pages read.").waitFor(); await button("Now test yourself").click(); console.log("PASS the taught lesson:", pages, "pages and the table");
+    }
     let placed = 0; const chapters = await page.locator(".row-head").count();
     for (let i = 0; i < chapters; i++) {
       await page.locator(".row-head").nth(i).click();

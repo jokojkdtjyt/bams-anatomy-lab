@@ -196,13 +196,14 @@ export class Chest {
         if (n === "body") { on = true; alpha = 1 - soft * .8; }
         else if (soft > .03) {
           if (part.kind === "bone") on = !/humer/.test(n); else if (n === "heart" || n === "aorta" || n === "air-out") on = true;
-          else if (n === "liver") on = true;
+          else if (n === "liver") on = true; else if (n === "stomach-air") on = this.film.mark.includes(n);
           else if (n === "lung-left") { on = true; alpha = .62; } else if (n === "lung-right") { on = now.pneumo < .5; alpha = .62; } else if (n === "stump-right") on = now.pneumo >= .5;
           else if (n.startsWith("seg-")) { const wet = now.fill[n.slice(4) as Seg]; on = wet > .03; alpha = wet; }
           else if (n.startsWith("water")) { const k = n === "water-left-small" ? now.small : n === "water-left" ? now.left : now.right; on = k > .03; alpha = k * .85; } else if (n === "level-right") { on = now.level > .03; alpha = .85; }
         }
         part.mesh.visible = on; m.opacity = alpha; m.depthWrite = alpha > .9;
-        const lit = this.film.mark.includes(n); m.emissive.setHex(lit ? 0x17a673 : 0); m.emissiveIntensity = lit ? .55 : 0; if (n.startsWith("seg-")) m.color.setHex(0xf0e4c0);
+        const lit = this.film.mark.includes(n); m.emissive.setHex(lit ? 0x0d5c40 : 0); m.emissiveIntensity = lit ? .5 : 0; m.color.setHex(lit ? 0x35b583 : n.startsWith("seg-") ? 0xf0e4c0 : COLORS[part.kind] ?? 0xcccccc);
+        if (n === "stomach-air") { m.depthTest = false; part.mesh.renderOrder = 2; }
       }
       r.render(this.scene, this.camera);
     }

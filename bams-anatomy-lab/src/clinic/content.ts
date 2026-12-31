@@ -2,13 +2,14 @@ import type { Question } from "@/lesson/content";
 import { pick } from "@/lesson/lessons/make";
 import type { Film } from "./chest";
 import type { Pose, Tool } from "./patients";
+import type { LungSound } from "./sounds";
 
 // Prototype for third year. Written from the semiology and radiology courses of the Algiers faculty (units 1), in our own words.
 // The exam questions themselves stay in BAMS.
 
 export type Kind = "lungs" | "heart" | "xray" | "silhouette";
 /** What the picture shows: which patient, where the hand is, and which film. */
-export type Stage = { who: string; spot: string | null; tool: Tool; pose: Pose; film: Partial<Film> };
+export type Stage = { who: string; spot: string | null; tool: Tool; pose: Pose; film: Partial<Film>; /** Plays one sign alone, on a healthy chest, to learn it. */ only?: LungSound };
 export const START: Stage = { who: "normal", spot: null, tool: "look", pose: "back", film: {} };
 export type Bet = { id: string; ask: string; options: string[]; why: string; before?: Partial<Stage>; after: Partial<Stage> };
 export type Chapter = { id: string; title: string; bets: Bet[]; keep: string[]; exam?: string };
@@ -18,7 +19,7 @@ export type ClinicLesson = { id: string; kind: Kind; module: string; eyebrow: st
 const SIDE = Math.PI / 2;
 
 export const LUNG_EXAM: ClinicLesson = {
-  id: "lung-exam", kind: "lungs", module: "Semiology", eyebrow: "3rd year, unit 1", title: "Examining the lungs", desk: "Examine",
+  id: "lung-exam", kind: "lungs", module: "Semiology", eyebrow: "3rd year, unit 1", title: "Respiratory physical signs", desk: "Examine",
   lead: "Place a bet first. Then the patient answers.",
   game: { tab: "Unknown", title: "Who is he?", lead: "Look, feel, tap and listen where you want. Then name the disease. His X-ray comes after your answer." },
   note: "One chest, four gestures. The sounds are made by calculation, they are not recordings. Use headphones.",

@@ -23,6 +23,7 @@ export const NOTE: Record<Note, string> = { resonant: "Resonant (sonorité norma
 export const LUNG_SOUND: Record<LungSound, string> = {
   vesicular: "Normal breath sound (murmure vésiculaire). Soft, on the way in and at the start of the way out.", faint: "The breath sound is much weaker.", silent: "Silence. The breath sound is gone.",
   crackles: "Fine crackles (râles crépitants). Dry, equal, at the end of the breath in.", tubal: "Tubal breath sound (souffle tubaire). Loud and high, like a U.", wheeze: "Wheezes (râles sibilants). High whistles on a long breath out.",
+  wet: "Coarse crackles (râles sous-crépitants). Wet bubbles, unequal, in and out. A cough changes them.",
   rhonchi: "Rhonchi (râles ronflants). Low, like snoring.", rub: "Pleural rub (frottement pleural). It creaks in and out, and stops when the breath is held.", amphoric: "Amphoric breath sound (souffle amphorique). Faint, with a metal ring.", pleuritic: "Pleuritic breath sound (souffle pleurétique). Soft and far away, on the way out.",
 };
 

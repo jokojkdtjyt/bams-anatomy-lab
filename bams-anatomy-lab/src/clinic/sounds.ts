@@ -2,7 +2,7 @@
  *  Every sound is written into a plain list of numbers, so the same list is heard and drawn. */
 
 export const RATE = 22050;
-export type LungSound = "vesicular" | "faint" | "silent" | "crackles" | "tubal" | "wheeze" | "rhonchi" | "rub" | "amphoric" | "pleuritic";
+export type LungSound = "vesicular" | "faint" | "silent" | "crackles" | "tubal" | "wheeze" | "rhonchi" | "rub" | "amphoric" | "pleuritic" | "wet";
 export type Note = "resonant" | "dull" | "wood" | "tympanic" | "skodic";
 export type HeartSound = "normal" | "as" | "mr" | "ms" | "ar" | "gallop" | "rub" | "asd";
 export const BREATH = 4, IN = 1.5, OUT = 1.8; // Seconds: one breath, breathing in, breathing out.
@@ -48,6 +48,7 @@ export function lungs(kind: LungSound): Float32Array {
   }
   if (kind === "rhonchi") { soft(.3); let turn = 0; for (let i = 0; i < n; i++) { const t = i / RATE; turn += 2 * Math.PI * (118 + 9 * Math.sin(2 * Math.PI * 2.1 * t)) / RATE; let v = 0; for (let h = 1; h < 7; h++) v += Math.sin(h * turn) / h; out[i] += v * .2 * (.55 * hill(t, .2, IN, .25) + hill(t, IN + .1, IN + 1.7, .2)) * (.7 + .3 * Math.sin(2 * Math.PI * 17 * t)); } }
   if (kind === "rub") { soft(.4); const creak = hiss(n, 180, 620, 12); let grip = 0, next = 0; for (let i = 0; i < n; i++) { const t = i / RATE, on = hill(t, .25, IN - .05, .2) + hill(t, IN + .2, IN + 1.3, .2); if (i >= next) { grip = 1; next = i + RATE * (.028 + roll() * .03); } grip *= .9985; out[i] += creak[i] * on * grip * 1.15; } }
+  if (kind === "wet") { soft(.35); for (let k = 0; k < 30; k++) { const late = k > 18, at = late ? IN + .15 + roll() * 1.2 : .15 + roll() * (IN - .25), hz = 190 + roll() * 240; knock(out, at, [[hz, 1], [hz * 1.9, .35]], .006 + roll() * .007, (late ? .22 : .42) * (.6 + roll() * .6), .0015); } }
   return out;
 }
 

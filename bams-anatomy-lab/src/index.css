@@ -465,3 +465,23 @@ textarea { width: 100%; padding: 14px 18px; margin: 4px 0 12px; border: 1px soli
 .clinic .tabs { gap: 6px 22px; }
 @media (max-width: 860px) { .clinic .shade { height: 170px; } }
 @media (max-width: 860px) { .clinic .tabs { gap: 0 16px; } .clinic .tabs .link { font-size: 15.5px; } .clinic .tools { min-height: 0; } .clinic .caption p { line-height: 1.35; } }
+
+/* The taught part: one page at a time */
+.learn { scroll-margin: 110px 0 90px; }
+.learn h3 { margin: 0 0 6px; font-size: clamp(22px, 1.8vw, 27px); line-height: 1.2; font-weight: 600; letter-spacing: -.015em; color: var(--ink); }
+.learn p { margin: 0 0 13px; }
+.learn .small { margin-bottom: 8px; font-size: 16px; }
+.learn .names { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-bottom: 14px; }
+.learn .names b { font-weight: 600; color: var(--accent); }
+.learn .names span { color: var(--soft); font-style: italic; }
+.learn .views { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; }
+.learn .exam { margin: 0 0 16px; }
+.side { width: 100%; margin: 0 0 18px; border-collapse: collapse; font-size: 16px; }
+.side th { padding: 10px 8px 10px 0; text-align: left; font-weight: 600; color: var(--ink); vertical-align: middle; }
+.side thead th { font-weight: 400; color: var(--soft); }
+.side tr + tr, .side tbody tr:first-child { border-top: 1px solid var(--line); }
+.side td { padding: 4px 2px; }
+.side button { width: 100%; min-height: 44px; padding: 6px 8px; border-radius: 12px; text-align: left; line-height: 1.25; color: var(--ink); transition: background-color .3s; }
+.side button:hover, .side button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.clinic .row-head > :last-child { white-space: nowrap; }
+.clinic .panel .lead + .cta { margin-bottom: 26px; }
