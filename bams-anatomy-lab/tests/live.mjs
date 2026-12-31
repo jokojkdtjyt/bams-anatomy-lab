@@ -278,6 +278,48 @@ try {
   }
   console.log("PASS intestinal absorption:", gut, "bets, 7 missions, all rounds");
 
+  // Intestinal phase: every bet, the missions and all rounds
+  await page.goto(address.replace(/[?].*$/, "") + "?lesson=intestinal-phase");
+  await page.getByRole("heading", { name: "Intestinal phase - small intestine and colon", exact: true }).waitFor();
+  await page.waitForFunction(() => document.querySelector(".viewer canvas") && !document.querySelector(".stage .status"));
+  await button("Play").click();
+  let phase = 0;
+  for (let i = 0; i < 7; i++) {
+    await page.locator(".row-head").nth(i).click();
+    while (await page.locator(".bet .choice").count()) {
+      await page.locator(".bet .choice").first().click();
+      expect(await page.locator(".bet .choice.good").count() === 1, "A bet without one right answer: " + await page.locator(".bet .ask").innerText());
+      await page.locator(".bet .btn").click();
+      phase++;
+    }
+    await page.getByText("What to keep").waitFor();
+    await page.locator(".row-head").nth(i).click();
+  }
+  expect(await page.locator(".row-head").count() === 7 && phase === 34, `Expected 7 chapters and 34 bets, played ${phase}`);
+  const goal = (text) => page.locator(".goals .done", { hasText: text }).waitFor({ timeout: 120000 });
+  const picture6 = (text) => page.locator(".nav-links").getByRole("button", { name: text, exact: true }).click();
+  await button("Try it").click(); await picture6("Gut");
+  await button("Migrating complex").click(); await goal("Sweep the house");
+  await button("Caecum full").click(); await goal("Shut the door");
+  await button("Mass movement").click(); await goal("Send a mass movement");
+  await picture6("Waves"); await button("Phase I").click(); await goal("Rhythm without contraction");
+  await picture6("Crypt"); await button("Villi").click(); await goal("Flood the intestine");
+  await picture6("GLP-1"); await button("Food in the intestine").click(); await page.locator(".chip", { hasText: "DPP-IV" }).click(); await goal("Save GLP-1");
+  await picture6("Rectum"); await button("The rectum fills").click(); await page.locator(".chip", { hasText: "Not now" }).click(); await goal("Not now");
+  await page.locator(".tabs").getByRole("button", { name: "Practise" }).click();
+  for (const level of ["Basics", "Detailed", "Advanced"]) for (const [mode, choices] of [["Predict Up or down?", 2], ["Choose Pick from four answers", 4]]) {
+    await button(level).click(); await button(mode).click();
+    const questions = Number((await page.locator(".tally span").first().innerText()).split(" of ")[1]);
+    for (let i = 0; i < questions; i++) {
+      expect(await page.locator(".choice").count() === choices, "Phase: wrong number of choices in " + mode + ", " + level + " " + (i + 1));
+      while (!(await page.locator(".rate").count())) await page.locator(".choice:enabled").first().click();
+      expect(await page.locator(".choice.good").count() === 1, "Phase: no single right answer in " + mode + ", " + level + " " + (i + 1));
+      await button("Solid").click();
+    }
+    await button("Back to the lesson").click();
+  }
+  console.log("PASS intestinal phase:", phase, "bets, 7 missions, all rounds");
+
   // From the liver in 3D to the liver on the CT
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto(address.replace(/[?].*$/, "") + "?lesson=liver");

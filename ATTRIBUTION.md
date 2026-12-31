@@ -58,6 +58,8 @@ React, Three.js, Vite and other dependencies retain their respective upstream li
   - Rachel Bajema, *2D Acinus FTU for Pancreas, v1.0*, https://doi.org/10.48539/HBM627.NNCW.688
   - Rachel Bajema, *2D Intestinal Villus FTU for Small Intestine, v1.0*, https://doi.org/10.48539/HBM974.XQDB.889
   - Rachel Bajema, *2D Submandibular Gland Ducto-Acinar for Mouth, v1.1*, https://doi.org/10.48539/HBM658.LDKL.689 (bucco-oesophageal phase: labels and connective tissue removed, mirrored, separated by kind of cell)
+  - Rachel Bajema, *2D Crypt of Lieberkuhn FTU for Large Intestine, v1.3*, https://doi.org/10.48539/HBM344.NWFX.797 (intestinal phase: labels removed, turned, cropped; the original shows the large intestine, and the cells it names neuroendocrine at the bottom of the crypt stand here for the Paneth cells of the small intestine)
+  - Rachel Bajema, *2D Islets of Langerhans FTU for Pancreas, v1.4*, https://doi.org/10.48539/HBM354.HHRL.928 (intestinal phase: labels removed)
 
 In "Intestinal digestion and absorption", the wall of the villus and the capillary come from the same drawings; the large enterocyte is drawn by BAMS.
 
