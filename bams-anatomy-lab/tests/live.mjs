@@ -225,6 +225,48 @@ try {
   }
   console.log("PASS bilio-pancreatic secretion:", bile, "bets, 7 missions, all rounds");
 
+  // Intestinal digestion and absorption: every bet, the missions and all rounds
+  await page.goto(address.replace(/[?].*$/, "") + "?lesson=intestinal-absorption");
+  await page.getByRole("heading", { name: "Intestinal digestion and absorption", exact: true }).waitFor();
+  await page.waitForFunction(() => document.querySelector(".viewer canvas") && !document.querySelector(".stage .status"));
+  await button("Play").click();
+  let gut = 0;
+  for (let i = 0; i < 7; i++) {
+    await page.locator(".row-head").nth(i).click();
+    while (await page.locator(".bet .choice").count()) {
+      await page.locator(".bet .choice").first().click();
+      expect(await page.locator(".bet .choice.good").count() === 1, "A bet without one right answer: " + await page.locator(".bet .ask").innerText());
+      await page.locator(".bet .btn").click();
+      gut++;
+    }
+    await page.getByText("What to keep").waitFor();
+    await page.locator(".row-head").nth(i).click();
+  }
+  expect(await page.locator(".row-head").count() === 7 && gut === 32, `Expected 7 chapters and 32 bets, played ${gut}`);
+  const goal = (text) => page.locator(".goals .done", { hasText: text }).waitFor({ timeout: 120000 });
+  const picture5 = (text) => page.locator(".nav-links").getByRole("button", { name: text, exact: true }).click();
+  await button("Try it").click(); await picture5("Intestine");
+  await button("Vitamin B12").click(); await goal("Bring B12 home");
+  await button("Fats").click(); await goal("The other road");
+  await picture5("Sugars"); await button("Milk sugar").click(); await goal("Digest a glass of milk");
+  await page.locator(".chip", { hasText: "Lactase" }).click(); await goal("Milk that stays");
+  await picture5("Enterocyte"); await button("Glucose").click(); await page.locator(".chip", { hasText: "Sodium pump" }).click(); await goal("Glucose at a locked door");
+  await picture5("Fat"); await goal("Post a parcel of fat");
+  await button("Apoprotein B48").click(); await goal("A cell full of fat");
+  await page.locator(".tabs").getByRole("button", { name: "Practise" }).click();
+  for (const level of ["Basics", "Detailed", "Advanced"]) for (const [mode, choices] of [["Predict Rises or falls?", 2], ["Choose Pick from four answers", 4]]) {
+    await button(level).click(); await button(mode).click();
+    const questions = Number((await page.locator(".tally span").first().innerText()).split(" of ")[1]);
+    for (let i = 0; i < questions; i++) {
+      expect(await page.locator(".choice").count() === choices, "Gut: wrong number of choices in " + mode + ", " + level + " " + (i + 1));
+      while (!(await page.locator(".rate").count())) await page.locator(".choice:enabled").first().click();
+      expect(await page.locator(".choice.good").count() === 1, "Gut: no single right answer in " + mode + ", " + level + " " + (i + 1));
+      await button("Solid").click();
+    }
+    await button("Back to the lesson").click();
+  }
+  console.log("PASS intestinal absorption:", gut, "bets, 7 missions, all rounds");
+
   // From the liver in 3D to the liver on the CT
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto(address.replace(/[?].*$/, "") + "?lesson=liver");

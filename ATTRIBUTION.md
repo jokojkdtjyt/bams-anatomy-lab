@@ -59,6 +59,8 @@ React, Three.js, Vite and other dependencies retain their respective upstream li
   - Rachel Bajema, *2D Intestinal Villus FTU for Small Intestine, v1.0*, https://doi.org/10.48539/HBM974.XQDB.889
   - Rachel Bajema, *2D Submandibular Gland Ducto-Acinar for Mouth, v1.1*, https://doi.org/10.48539/HBM658.LDKL.689 (bucco-oesophageal phase: labels and connective tissue removed, mirrored, separated by kind of cell)
 
+In "Intestinal digestion and absorption", the wall of the villus and the capillary come from the same drawings; the large enterocyte is drawn by BAMS.
+
 The gastric cells (parietal, chief, mucous, G, D, ECL) are drawn by BAMS.
 
 Changes made by BAMS: labels removed, the acinus turned and separated from its granules, a part of the wall of the villus cut out, S and I cells coloured on it, moving grains added. HuBMAP does not endorse BAMS.
