@@ -203,7 +203,7 @@ try {
   expect(await page.locator(".row-head").count() === 7 && bile === 32, `Expected 7 chapters and 32 bets, played ${bile}`);
   const mission = (text) => page.locator(".goals .done", { hasText: text }).waitFor({ timeout: 120000 });
   const picture4 = (text) => page.locator(".nav-links").getByRole("button", { name: text, exact: true }).click();
-  await button("Try it").click();
+  await button("Try it").click(); await picture4("Ducts");
   await button("Fats").click(); await mission("Empty the gallbladder");
   await button("VIP").click(); await mission("A meal with a closed gate");
   await button("End of the ileum").click(); await mission("Break the cycle");

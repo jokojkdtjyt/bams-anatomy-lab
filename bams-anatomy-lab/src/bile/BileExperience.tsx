@@ -115,7 +115,7 @@ export default function BileExperience({ lesson }: { lesson: BileLesson }) {
 
   const changePanel = (next: Panel) => {
     setPanel(next); setChapter(null); setAnswer(null); setSay("");
-    show(undefined);
+    show(next === "try" ? { view } : undefined);
     respond("tap");
   };
 
