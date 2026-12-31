@@ -19,6 +19,8 @@ export function useFeel() {
   return [state, update] as const;
 }
 
+export const soundOn = () => feel.sound;
+export const shake = (pattern: number | number[]) => { if (feel.vibration && "vibrate" in navigator) try { navigator.vibrate(pattern); } catch { /* Optional. */ } };
 export const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const PATTERNS = { tap: 8, right: [16, 50, 28], wrong: [36, 40, 36], done: [20, 60, 20, 60, 50] };

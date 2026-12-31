@@ -68,3 +68,7 @@ The gastric cells (parietal, chief, mucous, G, D, ECL) are drawn by BAMS.
 Changes made by BAMS: labels removed, the acinus turned and separated from its granules, a part of the wall of the villus cut out, S and I cells coloured on it, moving grains added. HuBMAP does not endorse BAMS.
 
 Z-Anatomy names two groups of lymph nodes the other way round: the nodes it calls submandibular lie in the midline under the chin, and the ones it calls submental lie along the mandible. BAMS shows them under the right names.
+
+## Third year prototypes (chest)
+
+`public/clinic/chest.glb` is made with `tools/make_chest.py` from Z-Anatomy (skin, lungs, heart, vessels, bones, liver, stomach), CC BY-SA 4.0. Changes made by BAMS: every organ closed and simplified, the arms removed, the upper lobes cut into segments, small lung vessels added, pleural fluid, a collapsed lung and stomach gas drawn. The X-rays are worked out in the browser from this body. They are not images of patients. The heart, breath and percussion sounds are made by calculation in `src/clinic/sounds.ts`. They are not recordings.

@@ -391,6 +391,42 @@ try {
     console.log("PASS names in", id + ":", names);
   }
 
+  // Third year prototypes: every bet, the missions, three unknown patients and the questions
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const [id, title, bets, desk, game] of [["lung-exam", "Examining the lungs", 13, "Examine", "Unknown"], ["heart-exam", "Listening to the heart", 9, "Listen", "Unknown"], ["chest-xray", "Reading a chest X-ray", 10, "Take one", "Good film?"], ["silhouette-sign", "The silhouette sign", 8, "Fill a lobe", "Where is it?"]]) {
+    await page.goto(address.replace(/[?].*$/, "") + "?lesson=" + id);
+    await page.getByRole("heading", { name: title, exact: true }).waitFor();
+    await page.waitForFunction(() => document.querySelector(".chest canvas") && !document.querySelector(".stage .status"));
+    const tab = (name) => page.locator(".tabs").getByRole("button", { name, exact: true }).click();
+    const chip = (name) => page.locator(".chip").getByText(name, { exact: true }).click();
+    const spot = async (name) => { await page.waitForFunction((label) => { const dot = [...document.querySelectorAll(".place-dot")].find((one) => one.getAttribute("aria-label") === label); return dot && !dot.classList.contains("away"); }, name); await page.getByRole("button", { name, exact: true }).dispatchEvent("click"); };
+    let placed = 0; const chapters = await page.locator(".row-head").count();
+    for (let i = 0; i < chapters; i++) {
+      await page.locator(".row-head").nth(i).click();
+      while (await page.locator(".bet .choice").count()) { await page.locator(".bet .choice").first().click(); expect(await page.locator(".bet .choice.good").count() === 1, title + ": a bet without one right answer"); await page.locator(".why .btn").click(); placed++; }
+      await page.getByText("What to keep").waitFor(); await page.locator(".row-head").nth(i).click();
+    }
+    expect(placed === bets, `${title}: expected ${bets} bets, played ${placed}`);
+    await tab(desk);
+    if (id === "lung-exam") {
+      await chip("Tap"); await spot("Under the right clavicle"); await spot("Under the left clavicle"); await spot("In front of the heart"); await spot("Right front, below the 5th space");
+      await chip("Pleural effusion"); await spot("Under the left clavicle"); await button("Back").click(); await spot("Left base"); await chip("Pneumothorax"); await chip("Listen"); await spot("Right back, in the middle");
+    }
+    if (id === "heart-exam") { await chip("Mitral stenosis"); await chip("Lying on the left side"); for (const name of ["Aortic area", "Pulmonary area", "Erb's point", "Tricuspid area", "Mitral area"]) await spot(name); await chip("Aortic regurgitation"); await chip("Sitting, leaning forward"); await spot("Erb's point"); }
+    if (id === "chest-xray") {
+      await chip("Lateral"); await chip("Too many"); await chip("Lying in bed"); await chip("Frontal"); await chip("Right"); const box = await page.locator(".chest").boundingBox();
+      for (let k = 0; k < 40 && await page.locator(".goals .done").count() < 4; k++) { await page.mouse.move(box.x + box.width * (.53 + (k % 8) * .012), box.y + box.height * (.38 + Math.floor(k / 8) * .025)); await page.waitForTimeout(150); }
+    }
+    if (id === "silhouette-sign") { await chip("Middle lobe"); await chip("Right lower lobe"); await chip("Left apicoposterior segment"); await chip("From the side"); }
+    await page.waitForFunction(() => document.querySelectorAll(".goals .done").length === 4, null, { timeout: 20000 });
+    await tab(game);
+    for (let k = 0; k < 3; k++) { await page.locator(".bet .choice").nth(k).click(); expect(await page.locator(".bet .choice.good").count() === 1, title + ": the unknown patient has no answer"); await page.locator(".why .btn").click(); }
+    await tab("Questions"); await button("Start").click();
+    for (let k = 0; k < 8; k++) { expect(await page.locator(".choice").count() === 4, title + ": wrong number of choices"); while (!(await page.locator(".rate").count())) await page.locator(".choice:enabled").first().click(); expect(await page.locator(".choice.good").count() === 1, title + ": no single right answer"); await button("Solid").click(); }
+    await button("Back to the lesson").click();
+    console.log("PASS " + title.toLowerCase() + ":", placed, "bets, 4 missions, 8 questions");
+  }
+
   // From the liver in 3D to the liver on the CT
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto(address.replace(/[?].*$/, "") + "?lesson=liver");
