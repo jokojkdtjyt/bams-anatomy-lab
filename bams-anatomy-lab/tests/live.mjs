@@ -296,7 +296,6 @@ try {
     await page.locator(".row-head").nth(i).click();
   }
   expect(await page.locator(".row-head").count() === 7 && phase === 34, `Expected 7 chapters and 34 bets, played ${phase}`);
-  const goal = (text) => page.locator(".goals .done", { hasText: text }).waitFor({ timeout: 120000 });
   const picture6 = (text) => page.locator(".nav-links").getByRole("button", { name: text, exact: true }).click();
   await button("Try it").click(); await picture6("Gut");
   await button("Migrating complex").click(); await goal("Sweep the house");
