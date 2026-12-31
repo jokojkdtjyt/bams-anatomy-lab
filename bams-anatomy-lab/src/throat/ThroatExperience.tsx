@@ -5,6 +5,8 @@ import { FeelMenu, Row } from "@/components/Shell";
 import Practice, { type Mode } from "@/components/Practice";
 import StudyTools from "@/components/StudyTools";
 import Library from "@/components/Library";
+import Say, { TalkContext } from "@/components/Say";
+import { Spotlight, useNames } from "@/components/Living";
 import { reducedMotion, respond } from "@/lib/feel";
 import { shuffled } from "@/lesson/answers";
 import { makeThroat } from "./life";
@@ -42,6 +44,12 @@ function predictions(level: Level): Question[] {
   return shuffled(level === "Basics" ? [...saliva.slice(0, 6), rest[3]] : level === "Detailed" ? [...saliva.slice(3), ...rest] : [...saliva, ...rest]);
 }
 
+/** What Detach lays out in each stage: chewing, swallowing, the oesophagus. */
+const TRAYS: Record<string, string[]> = {
+  jaw: ["maxilla", "mandible", "tongue", "lips", "masseter", "temporalis", "medial-pterygoid", "lateral-pterygoid", "depressors", "parotid", "submandibular", "sublingual", "trigeminal"],
+  throat: ["tongue", "soft-palate", "epiglottis", "hyoid", "larynx", "trachea", "pharynx", "uos", "pons", "medulla"],
+  tube: ["uos", "upper-oesophagus", "lower-oesophagus", "los", "stomach", "diaphragm", "trachea", "vagus"],
+};
 export default function ThroatExperience({ lesson }: { lesson: ThroatLesson }) {
   const [library, setLibrary] = useState(false);
   const [panel, setPanel] = useState<Panel>("discover");
@@ -194,7 +202,8 @@ export default function ThroatExperience({ lesson }: { lesson: ThroatLesson }) {
   };
   const current = session ? scene : { ...NO_SCENE, focus };
   const selected = !session && focus.length === 1 ? lesson.structures.find((item) => item.id === focus[0]) : undefined;
-  const viewerScene = useMemo<ViewerScene>(() => ({ ...(session ? scene : { ...NO_SCENE, focus }), hidden: [], names: names && !session }), [session, scene, focus, names]);
+  const word = useNames({ lesson, view, solid: "throat", load, viewer, tray: TRAYS[drive.stage], moment: `${chapter} ${at} ${answer} ${panel} ${session?.key} ${scene.focus.join()} ${JSON.stringify(drive)}` });
+  const viewerScene = useMemo<ViewerScene>(() => ({ ...(session ? scene : { ...NO_SCENE, focus }), hidden: [], names: names && !session, apart: word.apart }), [session, scene, focus, names, word.apart]);
 
   if (library) return <div className="lab scroll"><header className="nav"><button className="logo" onClick={() => setLibrary(false)}>BAMS</button><span /><div className="nav-side"><FeelMenu /></div></header>
     <Library onOpen={(id) => { if (id === lesson.id) setLibrary(false); else window.location.search = "?lesson=" + id; }} /></div>;
@@ -202,7 +211,7 @@ export default function ThroatExperience({ lesson }: { lesson: ThroatLesson }) {
   const count = Object.keys(saved.bets).length;
   const all = lesson.chapters.reduce((sum, item) => sum + item.bets.length, 0);
 
-  return <div className={session ? "lab living asking" : "lab living"}>
+  return <TalkContext.Provider value={word.talk}><div className={session ? "lab living asking" : "lab living"}>
     <header className="nav">
       <button className="logo" onClick={session ? exit : () => setLibrary(true)} aria-label={session ? "BAMS, leave" : "BAMS, all lessons"}>BAMS</button>
       {session ? <p className="nav-links nav-now">{PLAYS.find((item) => item.id === session.play)?.title}, {session.level.toLowerCase()}</p>
@@ -216,26 +225,30 @@ export default function ThroatExperience({ lesson }: { lesson: ThroatLesson }) {
     </header>
 
     <section className="stage">
-      <div className={view === "throat" ? "face on" : "face"} inert={view !== "throat"}>
-        <ZAnatomyLessonViewer lesson={lesson} life={life.current} ref={viewer} scene={viewerScene} inset={inset} move={false} paused={view !== "throat"} onPick={pick} onLoad={setLoad} />
+      <div className={word.at === "throat" ? "face on" : "face"} inert={word.at !== "throat"}>
+        <ZAnatomyLessonViewer lesson={lesson} life={life.current} ref={viewer} scene={viewerScene} inset={inset} move={false} paused={word.at !== "throat"} onPick={pick} onLoad={setLoad} />
       </div>
-      <div className={view === "duct" ? "face on" : "face"} inert={view !== "duct"}>
+      <div className={word.at === "duct" ? "face own on" : "face own"} inert={word.at !== "duct"}>
         <div className="wall-box" style={{ left: inset.left ? inset.left + 40 : 14, bottom: inset.bottom + 34 }}>
-          <DuctView structures={lesson.structures} duct={{ flow, mucous: signals.includes("sympathetic") }} scene={current} running={view === "duct" && !still} onPick={pick} />
+          <DuctView structures={lesson.structures} duct={{ flow, mucous: signals.includes("sympathetic") }} scene={word.lit ? { ...NO_SCENE, focus: word.lit } : current} running={word.at === "duct" && !still} onPick={pick} />
         </div>
+        {word.lit && <Spotlight lesson={lesson} ids={word.lit} />}
       </div>
       <div className="fade" />
-      {view === "throat" && load.phase !== "ready" && <p className="status" role="status">{load.phase === "error" ? (load.message === "no-3d" ? "This browser cannot show 3D graphics. The questions, the tracing and the salivary gland still work." : "The 3D model did not load. Check your connection and reload the page.") : `Loading the throat, ${load.percent}%`}</p>}
+      {word.at === "throat" && load.phase !== "ready" && <p className="status" role="status">{load.phase === "error" ? (load.message === "no-3d" ? "This browser cannot show 3D graphics. The questions, the tracing and the salivary gland still work." : "The 3D model did not load. Check your connection and reload the page.") : `Loading the throat, ${load.percent}%`}</p>}
       <div className="corner" ref={cornerRef}>
-        {selected && !open && drive.act !== "swallow" && <div className="caption swap" key={selected.id}><h2>{selected.label}</h2><p>{selected.description}</p></div>}
+        {word.apart && !selected && <p className="small apart-note">Small parts are enlarged. Click a part to read about it.</p>}
+        {selected && !open && drive.act !== "swallow" && <div className="caption swap" key={selected.id}><h2>{selected.label}</h2><p><Say>{selected.description}</Say></p></div>}
         {view === "throat" && drive.act === "swallow" && (tracing || drive.stage === "tube" || trying || !open) && <Tracing body={body} drive={drive} brief={drive.stage !== "tube"} />}
         <div className="links tools" role="toolbar" aria-label="Picture controls">
+          {word.held && <button className="link" onClick={word.free}>Back</button>}
           <button className="link" onClick={() => { setStill((value) => !value); respond("tap"); }}>{still ? "Play" : "Pause"}</button>
           {view === "throat" && <>
             <button className="link" aria-label="Zoom out" onClick={() => viewer.current?.zoom(1 / 1.4)}>−</button>
             <button className="link" aria-label="Zoom in" onClick={() => viewer.current?.zoom(1.4)}>+</button>
             <button className="link" onClick={() => viewer.current?.reset()}>Reset</button>
-            {!session && <button className="link" aria-pressed={names} onClick={() => setNames((value) => !value)}>Names</button>}
+            {!session && !word.apart && <button className="link" aria-pressed={names} onClick={() => setNames((value) => !value)}>Names</button>}
+            {!session && load.phase === "ready" && <button className="link" aria-pressed={Boolean(word.apart)} onClick={() => { setFocus([]); word.detach(); }}>{word.apart ? "Put back" : "Detach"}</button>}
           </>}
           {!session && focus.length > 0 && !open && <button className="link" onClick={() => setFocus([])}>Show all</button>}
         </div>
@@ -251,23 +264,24 @@ export default function ThroatExperience({ lesson }: { lesson: ThroatLesson }) {
           <div className="swap" key={panel}>
             {panel === "discover" && <>
               <p className="lead">{count ? `${count} of ${all} bets placed.` : "Place a bet first. Then watch the throat and see if you were right."}</p>
+              <p className="hint small"><span className="with-mouse">Point at an underlined name to see it in the picture.</span><span className="with-finger">Tap an underlined name to see it in the picture.</span></p>
               <div className="rows">{lesson.chapters.map((item) => {
                 const done = item.bets.filter((one) => one.id in saved.bets).length;
                 return <Row key={item.id} title={item.title} note={done === item.bets.length ? "Done" : done ? `${done} of ${item.bets.length}` : `${item.bets.length} bets`} open={chapter === item.id} onClick={() => toggleChapter(item.id)}>
                   {chapter === item.id && <div ref={betRef} className="swap bet" key={item.id + at}>
                     {bet ? <>
-                      <p className="ask">{bet.ask}</p>
+                      <p className="ask"><Say>{bet.ask}</Say></p>
                       <div className="choices">{options.map((option, index) => <button key={option} disabled={answer !== null} onClick={() => place(option)}
                         className={"choice" + (answer && option === bet.options[0] ? " good" : answer === option ? " bad" : "")}><span>{index + 1}</span>{option}</button>)}</div>
                       <div aria-live="polite">{answer && <div className="swap why" ref={whyRef}>
-                        <p><b className={answer === bet.options[0] ? "yes" : "no"}>{answer === bet.options[0] ? "You called it." : "Not this time."}</b> {bet.why}</p>
+                        <p><b className={answer === bet.options[0] ? "yes" : "no"}>{answer === bet.options[0] ? "You called it." : "Not this time."}</b> <Say>{bet.why}</Say></p>
                         <button className="btn small" onClick={() => goTo(item.id, at + 1)}>{at + 1 < item.bets.length ? "Next bet" : "What to keep"}</button>
                       </div>}</div>
                     </> : <>
                       <p className="strong">What to keep</p>
-                      <ul className="keep">{item.keep.map((line) => <li key={line}>{line}</li>)}</ul>
-                      {item.exam && <p className="exam"><b>Asked in the exam.</b> {item.exam}</p>}
-                      {item.note && <p className="small">{item.note}</p>}
+                      <ul className="keep">{item.keep.map((line) => <li key={line}><Say>{line}</Say></li>)}</ul>
+                      {item.exam && <p className="exam"><b>Asked in the exam.</b> <Say>{item.exam}</Say></p>}
+                      {item.note && <p className="small"><Say>{item.note}</Say></p>}
                       <div className="cta">{lesson.chapters.indexOf(item) + 1 < lesson.chapters.length
                         ? <button className="btn small" onClick={() => goTo(lesson.chapters[lesson.chapters.indexOf(item) + 1].id)}>Next chapter</button>
                         : <button className="btn small" onClick={() => changePanel("practise")}>Practise it</button>}
@@ -283,7 +297,7 @@ export default function ThroatExperience({ lesson }: { lesson: ThroatLesson }) {
               <Chips title="Speed"><Chip on={drive.pace === .2} onClick={() => change({ pace: .2 })}>Slow motion</Chip><Chip on={drive.pace === .5} onClick={() => change({ pace: .5 })}>Half</Chip><Chip on={drive.pace === 1} onClick={() => change({ pace: 1 })}>True speed</Chip></Chips>
               <Chips title="Take away">{(Object.keys(FAULTS) as Fault[]).map((id) => <Chip key={id} on={drive.faults[0] === id} onClick={() => breakIt(id)}>{FAULTS[id].label}</Chip>)}</Chips>
             </> : <Chips title="Send">{(Object.keys(SIGNALS) as Signal[]).map((id) => <Chip key={id} on={signals.includes(id)} onClick={() => toggleSignal(id)}>{SIGNALS[id].label}</Chip>)}</Chips>)}
-            {panel === "try" && <><div className="say" aria-live="polite">{say && <p key={say}>{say}</p>}</div>
+            {panel === "try" && <><div className="say" aria-live="polite">{say && <p key={say}><Say>{say}</Say></p>}</div>
               <h2 className="part">Missions</h2><ul className="goals">{lesson.goals.map((goal) => {
                 const done = saved.goals.includes(goal.id);
                 return <li key={goal.id} className={done ? "done" : ""}><button onClick={() => { setView(goal.view); setSay(""); respond("tap"); }}><b>{goal.title}</b><span>{done ? goal.done : goal.hint}</span></button><em>{done ? "Done" : ""}</em></li>;
@@ -298,7 +312,7 @@ export default function ThroatExperience({ lesson }: { lesson: ThroatLesson }) {
           <p className="credits">A simplified model for learning. Salivary gland adapted from the Human Reference Atlas (HuBMAP), Rachel Bajema, CC BY 4.0. Swallowing runs at true speed unless you slow it down. <a href="https://github.com/jokojkdtjyt/bams-anatomy-lab/blob/main/ATTRIBUTION.md" target="_blank" rel="noreferrer">Model credits and licences</a></p>
         </div>}
     </div>
-  </div>;
+  </div></TalkContext.Provider>;
 }
 
 function Chips({ title, children }: { title: string; children: React.ReactNode }) {

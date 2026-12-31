@@ -66,7 +66,7 @@ export default function WallView({ structures, wall, scene, running, onPick, onA
   const dim = (id: string) => picked.length > 0 && !(scene.mode === "find" && asking) && !picked.includes(id);
   const named = !asking;
   const touch = (id: string) => ({
-    role: "button", tabIndex: 0, "aria-label": named ? labelOf(id) : "Cell",
+    "data-part": id, role: "button", tabIndex: 0, "aria-label": named ? labelOf(id) : "Cell",
     onClick: () => onPick(id), onKeyDown: (event: React.KeyboardEvent) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onPick(id); } },
   });
   const work: Record<string, number> = { "parietal-cell": now.push, "g-cell": now.gastrin, "d-cell": now.brake, "ecl-cell": now.histamine, "chief-cell": now.nerve, "mucous-cell": 0 };

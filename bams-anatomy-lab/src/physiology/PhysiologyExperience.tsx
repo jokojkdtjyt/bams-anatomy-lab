@@ -5,6 +5,8 @@ import { FeelMenu, Row } from "@/components/Shell";
 import Practice, { type Mode } from "@/components/Practice";
 import StudyTools from "@/components/StudyTools";
 import Library from "@/components/Library";
+import Say, { TalkContext } from "@/components/Say";
+import { Spotlight, useNames } from "@/components/Living";
 import { reducedMotion, respond } from "@/lib/feel";
 import { shuffled } from "@/lesson/answers";
 import { makeLife } from "./life";
@@ -190,7 +192,8 @@ export default function PhysiologyExperience({ lesson }: { lesson: PhysiologyLes
   };
   const current = session ? scene : { ...NO_SCENE, focus };
   const selected = !session && focus.length === 1 ? lesson.structures.find((item) => item.id === focus[0]) : undefined;
-  const viewerScene = useMemo<ViewerScene>(() => ({ ...(session ? scene : { ...NO_SCENE, focus }), hidden: [], names: names && !session }), [session, scene, focus, names]);
+  const word = useNames({ lesson, view, solid: "stomach", load, viewer, moment: `${chapter} ${at} ${answer} ${panel} ${session?.key} ${scene.focus.join()} ${JSON.stringify(drive)}` });
+  const viewerScene = useMemo<ViewerScene>(() => ({ ...(session ? scene : { ...NO_SCENE, focus }), hidden: [], names: names && !session, apart: word.apart }), [session, scene, focus, names, word.apart]);
   const gauges = view === "stomach" && (trying || drive.signals.length > 0) && !(open && !answer);
 
   if (library) return <div className="lab scroll"><header className="nav"><button className="logo" onClick={() => setLibrary(false)}>BAMS</button><span /><div className="nav-side"><FeelMenu /></div></header>
@@ -199,7 +202,7 @@ export default function PhysiologyExperience({ lesson }: { lesson: PhysiologyLes
   const count = Object.keys(saved.bets).length;
   const all = lesson.chapters.reduce((sum, item) => sum + item.bets.length, 0);
 
-  return <div className={session ? "lab living asking" : "lab living"}>
+  return <TalkContext.Provider value={word.talk}><div className={session ? "lab living asking" : "lab living"}>
     <header className="nav">
       <button className="logo" onClick={session ? exit : () => setLibrary(true)} aria-label={session ? "BAMS, leave" : "BAMS, all lessons"}>BAMS</button>
       {session ? <p className="nav-links nav-now">{PLAYS.find((item) => item.id === session.play)?.title}, {session.level.toLowerCase()}</p>
@@ -213,19 +216,21 @@ export default function PhysiologyExperience({ lesson }: { lesson: PhysiologyLes
     </header>
 
     <section className="stage">
-      <div className={view === "stomach" ? "face on" : "face"} inert={view !== "stomach"}>
-        <ZAnatomyLessonViewer lesson={lesson} life={life.current} ref={viewer} scene={viewerScene} inset={inset} move={false} paused={view !== "stomach"} onPick={pick} onLoad={setLoad} />
+      <div className={word.at === "stomach" ? "face on" : "face"} inert={word.at !== "stomach"}>
+        <ZAnatomyLessonViewer lesson={lesson} life={life.current} ref={viewer} scene={viewerScene} inset={inset} move={false} paused={word.at !== "stomach"} onPick={pick} onLoad={setLoad} />
       </div>
-      <div className={view === "wall" ? "face on" : "face"} inert={view !== "wall"}>
+      <div className={word.at === "wall" ? "face own on" : "face own"} inert={word.at !== "wall"}>
         <div className="wall-box" style={{ left: inset.left ? inset.left + 76 : 14, bottom: inset.bottom + 6 }}>
-          <WallView structures={lesson.structures} wall={wall} scene={current} running={view === "wall" && !still} onPick={pick} onAcid={setAcid} />
+          <WallView structures={lesson.structures} wall={wall} scene={word.lit ? { ...NO_SCENE, focus: word.lit } : current} running={word.at === "wall" && !still} onPick={pick} onAcid={setAcid} />
         </div>
+        {word.lit && <Spotlight lesson={lesson} ids={word.lit} />}
       </div>
       <div className="fade" />
-      {view === "stomach" && load.phase !== "ready" && <p className="status" role="status">{load.phase === "error" ? (load.message === "no-3d" ? "This browser cannot show 3D graphics. The questions, the tracings and the wall of the stomach still work." : "The 3D model did not load. Check your connection and reload the page.") : `Loading the stomach, ${load.percent}%`}</p>}
+      {word.at === "stomach" && load.phase !== "ready" && <p className="status" role="status">{load.phase === "error" ? (load.message === "no-3d" ? "This browser cannot show 3D graphics. The questions, the tracings and the wall of the stomach still work." : "The 3D model did not load. Check your connection and reload the page.") : `Loading the stomach, ${load.percent}%`}</p>}
       <div className="corner" ref={cornerRef}>
-        {selected && !open && !overlay && !gauges && <div className="caption swap" key={selected.id}><h2>{selected.label}</h2><p>{selected.description}</p></div>}
-        {gauges && <dl className="gauges">{(Object.keys(VARIABLES) as Variable[]).map((id) => {
+        {word.apart && !selected && <p className="small apart-note">Small parts are enlarged. Click a part to read about it.</p>}
+        {selected && !open && !overlay && !gauges && <div className="caption swap" key={selected.id}><h2>{selected.label}</h2><p><Say>{selected.description}</Say></p></div>}
+        {gauges && !word.apart && <dl className="gauges">{(Object.keys(VARIABLES) as Variable[]).map((id) => {
           const way = total(drive.signals, id);
           return <div key={id} className={way ? "on" : ""}><dt>{VARIABLES[id]}</dt><dd><i style={{ transform: `scaleX(${way > 0 ? .92 : way < 0 ? .2 : .55})` }} /></dd><dd>{way > 0 ? "Higher" : way < 0 ? "Lower" : "Usual"}</dd></div>;
         })}</dl>}
@@ -233,12 +238,14 @@ export default function PhysiologyExperience({ lesson }: { lesson: PhysiologyLes
         {view === "stomach" && overlay === "places" && <Places />}
         {view === "stomach" && overlay === "race" && <Race body={body} meal={drive.meal} />}
         <div className="links tools" role="toolbar" aria-label="Picture controls">
+          {word.held && <button className="link" onClick={word.free}>Back</button>}
           <button className="link" onClick={() => { setStill((value) => !value); respond("tap"); }}>{still ? "Play" : "Pause"}</button>
           {view === "stomach" && <>
             <button className="link" aria-label="Zoom out" onClick={() => viewer.current?.zoom(1 / 1.4)}>−</button>
             <button className="link" aria-label="Zoom in" onClick={() => viewer.current?.zoom(1.4)}>+</button>
             <button className="link" onClick={() => viewer.current?.reset()}>Reset</button>
-            {!session && <button className="link" aria-pressed={names} onClick={() => setNames((value) => !value)}>Names</button>}
+            {!session && !word.apart && <button className="link" aria-pressed={names} onClick={() => setNames((value) => !value)}>Names</button>}
+            {!session && load.phase === "ready" && <button className="link" aria-pressed={Boolean(word.apart)} onClick={() => { setFocus([]); word.detach(); }}>{word.apart ? "Put back" : "Detach"}</button>}
           </>}
           {!session && focus.length > 0 && !open && <button className="link" onClick={() => setFocus([])}>{view === "wall" ? "Whole wall" : "Whole stomach"}</button>}
         </div>
@@ -254,23 +261,24 @@ export default function PhysiologyExperience({ lesson }: { lesson: PhysiologyLes
           <div className="swap" key={panel}>
             {panel === "discover" && <>
               <p className="lead">{count ? `${count} of ${all} bets placed.` : "Place a bet first. Then watch the stomach and see if you were right."}</p>
+              <p className="hint small"><span className="with-mouse">Point at an underlined name to see it in the picture.</span><span className="with-finger">Tap an underlined name to see it in the picture.</span></p>
               <div className="rows">{lesson.chapters.map((item) => {
                 const done = item.bets.filter((one) => one.id in saved.bets).length;
                 return <Row key={item.id} title={item.title} note={done === item.bets.length ? "Done" : done ? `${done} of ${item.bets.length}` : `${item.bets.length} bets`} open={chapter === item.id} onClick={() => toggleChapter(item.id)}>
                   {chapter === item.id && <div ref={betRef} className="swap bet" key={item.id + at}>
                     {bet ? <>
-                      <p className="ask">{bet.ask}</p>
+                      <p className="ask"><Say>{bet.ask}</Say></p>
                       <div className="choices">{options.map((option, index) => <button key={option} disabled={answer !== null} onClick={() => place(option)}
                         className={"choice" + (answer && option === bet.options[0] ? " good" : answer === option ? " bad" : "")}><span>{index + 1}</span>{option}</button>)}</div>
                       <div aria-live="polite">{answer && <div className="swap why" ref={whyRef}>
-                        <p><b className={answer === bet.options[0] ? "yes" : "no"}>{answer === bet.options[0] ? "You called it." : "Not this time."}</b> {bet.why}</p>
+                        <p><b className={answer === bet.options[0] ? "yes" : "no"}>{answer === bet.options[0] ? "You called it." : "Not this time."}</b> <Say>{bet.why}</Say></p>
                         <button className="btn small" onClick={() => goTo(item.id, at + 1)}>{at + 1 < item.bets.length ? "Next bet" : "What to keep"}</button>
                       </div>}</div>
                     </> : <>
                       <p className="strong">What to keep</p>
-                      <ul className="keep">{item.keep.map((line) => <li key={line}>{line}</li>)}</ul>
-                      {item.exam && <p className="exam"><b>Asked in the exam.</b> {item.exam}</p>}
-                      {item.note && <p className="small">{item.note}</p>}
+                      <ul className="keep">{item.keep.map((line) => <li key={line}><Say>{line}</Say></li>)}</ul>
+                      {item.exam && <p className="exam"><b>Asked in the exam.</b> <Say>{item.exam}</Say></p>}
+                      {item.note && <p className="small"><Say>{item.note}</Say></p>}
                       <div className="cta">{lesson.chapters.indexOf(item) + 1 < lesson.chapters.length
                         ? <button className="btn small" onClick={() => goTo(lesson.chapters[lesson.chapters.indexOf(item) + 1].id)}>Next chapter</button>
                         : <button className="btn small" onClick={() => changePanel("practise")}>Practise it</button>}
@@ -284,7 +292,7 @@ export default function PhysiologyExperience({ lesson }: { lesson: PhysiologyLes
               <Chips title="Serve"><Chip on={!drive.meal} onClick={() => giveMeal(null)}>Nothing</Chip>{(Object.keys(MEALS) as Meal[]).map((meal) => <Chip key={meal} on={drive.meal === meal} onClick={() => giveMeal(meal)}>{MEALS[meal]}</Chip>)}</Chips>
               {!drive.meal && <Chips title="Cleaning cycle">{(["I", "II", "III"] as Phase[]).map((phase) => <Chip key={phase} on={drive.phase === phase} onClick={() => { setDrive((value) => ({ ...value, on: true, phase })); respond("tap"); }}>Phase {phase}</Chip>)}</Chips>}
               {(["Nerves", "Hormones"] as const).map((group) => <Chips key={group} title={group}>{SIGNALS.filter((id) => EFFECTS[id].group === group).map((id) => <Chip key={id} on={drive.signals.includes(id)} onClick={() => toggleSignal(id)}>{EFFECTS[id].label}</Chip>)}</Chips>)}
-              <div className="say" aria-live="polite">{signal && <p key={signal}>{EFFECTS[signal].why}</p>}</div>
+              <div className="say" aria-live="polite">{signal && <p key={signal}><Say>{EFFECTS[signal].why}</Say></p>}</div>
             </> : <>
               <Chips title="Send"><Chip on={wall.smell} onClick={() => flip("smell")}>Smell of food</Chip><Chip on={wall.food} onClick={() => flip("food")}>Food in the stomach</Chip><Chip on={wall.duodenum} onClick={() => flip("duodenum")}>Acid in the duodenum</Chip></Chips>
               <Chips title="Take away"><Chip on={wall.cut} onClick={() => flip("cut")}>Vagus</Chip><Chip on={wall.noHistamine} onClick={() => flip("noHistamine")}>ECL cell</Chip><Chip on={wall.noBrake} onClick={() => flip("noBrake")}>D cell</Chip></Chips>
@@ -304,7 +312,7 @@ export default function PhysiologyExperience({ lesson }: { lesson: PhysiologyLes
           <p className="credits">A simplified model for learning. Movements are faster than in the body. <a href="https://github.com/jokojkdtjyt/bams-anatomy-lab/blob/main/ATTRIBUTION.md" target="_blank" rel="noreferrer">Model credits and licences</a></p>
         </div>}
     </div>
-  </div>;
+  </div></TalkContext.Provider>;
 }
 
 function Chips({ title, children }: { title: string; children: React.ReactNode }) {

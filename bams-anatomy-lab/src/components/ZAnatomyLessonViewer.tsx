@@ -308,8 +308,9 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
 
   const style = () => {
     parts.forEach((part) => {
-      let next = life?.look(part.id, current) ?? look(part.id, current, book, lesson.veil ?? 1);
-      if (peeked.length && !life) next = peeked.includes(part.id) ? { color: ASKED, opacity: 1, glow: 0.3 } : { ...next, opacity: Math.min(next.opacity, current.apart ? 0.3 : 0.13) };
+      const plain = !life || current.apart || book.get(part.id)?.word;
+      let next = plain ? look(part.id, current, book, lesson.veil ?? 1) : life.look(part.id, current);
+      if (peeked.length) next = peeked.includes(part.id) ? { color: ASKED, opacity: 1, glow: 0.3 } : { ...next, opacity: Math.min(next.opacity, current.apart ? 0.3 : 0.13) };
       part.want.color.set(next.color);
       part.want.opacity = next.opacity;
       part.want.glow = next.glow + (hoverId === part.id && next.opacity > 0.5 ? 0.12 : 0);
@@ -343,8 +344,29 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
     return moving;
   };
 
+  /** A living organ holds still while its parts are pulled out. Remembers how it stood. */
+  let lifted: (() => void) | null = null;
+  const lift = () => {
+    if (!life || lifted) return;
+    const back: (() => void)[] = [];
+    root.traverse((child) => {
+      const mesh = child as THREE.Mesh;
+      // Food, drops and signals belong to the movement: they wait out of sight.
+      if (mesh.isMesh && !mesh.userData.part && mesh.visible) { mesh.visible = false; back.push(() => { mesh.visible = true; }); }
+    });
+    parts.forEach(({ object, seat }) => {
+      const { matrixAutoUpdate: auto } = object, matrix = object.matrix.clone(), position = object.position.clone(), scale = object.scale.clone();
+      object.matrixAutoUpdate = true;
+      object.position.copy(seat); object.scale.setScalar(1); object.updateMatrixWorld(true);
+      back.push(() => { object.position.copy(position); object.scale.copy(scale); object.matrixAutoUpdate = auto; if (!auto) object.matrix.copy(matrix); object.matrixWorldNeedsUpdate = true; });
+    });
+    lifted = () => { back.forEach((one) => one()); lifted = null; dirty = true; };
+  };
+
   /** Pulls the parts out, or lets them back in. Returns false once they stand still. */
   const slide = (delta: number) => {
+    // A living organ moves its own parts.
+    if (life && !lifted) return false;
     const step = reducedMotion() ? 1 : 1 - Math.exp(-delta * 5);
     let moving = false;
     parts.forEach((part) => {
@@ -455,17 +477,22 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
     const spot = box.getCenter(new THREE.Vector3()).project(camera);
     const x = (spot.x * 0.5 + 0.5) * host.clientWidth;
     const y = (-spot.y * 0.5 + 0.5) * host.clientHeight;
-    const inside = x > inset.left + 30 && x < host.clientWidth - 30 && y > inset.top + 20 && y < host.clientHeight - inset.bottom - 20;
+    // In a living lesson the picture is close: something cut by its edge also comes to the middle.
+    const air = life ? THREE.MathUtils.clamp(shown / tall * host.clientHeight * 0.3, 20, host.clientHeight * 0.16) : 20;
+    const inside = x > inset.left + air + 10 && x < host.clientWidth - air - 10 && y > inset.top + air && y < host.clientHeight - inset.bottom - air;
     // Something at the back is also looked at from its own side.
     const side = peeked.length === 1 && book.get(peeked[0])?.side ? new THREE.Vector3(...book.get(peeked[0])!.side!).normalize() : null;
     const behind = side && side.dot(now.direction) < -0.15;
     if (inside && shown > tall * 0.16 && !behind) return;
     before ??= now;
-    fly(fit(peeked, behind ? side : now.direction, 2), 900);
+    const to = fit(peeked, behind ? side : now.direction, 2);
+    // Never steps back for something small: it comes to the middle, at the same size or larger.
+    if (shown < tall * 0.45) to.distance = Math.min(to.distance, now.distance);
+    fly(to, 900);
   };
   const peek = (ids: string[] | null) => {
     const next = (ids ?? []).filter((id) => parts.has(id));
-    if (life || next.join() === peeked.join()) return;
+    if (next.join() === peeked.join()) return;
     window.clearTimeout(waiting);
     peeked = next;
     style();
@@ -532,7 +559,8 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
     if (controls.update()) dirty = true;
     if (blend(delta)) dirty = true;
     if (slide(delta)) dirty = true;
-    if (life && !home.isEmpty() && life.tick(delta)) dirty = true;
+    else if (lifted && !current.apart) lifted();
+    if (life && !lifted && !home.isEmpty() && life.tick(delta)) dirty = true;
     if (!dirty) return;
     dirty = false;
     renderer.render(world, camera);
@@ -741,8 +769,15 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
       if (abort.signal.aborted) return;
       root.add(model);
       root.updateMatrixWorld(true);
-      const objects = life ? life.build(model) : [...model.children];
+      // Parts that are only named in the texts do not take part in the movement.
+      const quiet = life ? model.children.filter((child) => book.get(child.name)?.word) : [];
+      if (life) model.remove(...quiet);
+      // Where each part really lies, before the living organ first opens or closes it.
+      const rest = new Map(model.children.map((child) => [child.name, child.position.clone()]));
+      const objects = life ? [...life.build(model), ...quiet] : [...model.children];
+      if (quiet.length) { model.add(...quiet); root.updateMatrixWorld(true); }
       objects.forEach((object) => { if (book.has(object.name)) addPart(object.name, object); else object.visible = false; });
+      if (life) parts.forEach((part) => { const place = rest.get(part.id); if (place) part.seat.copy(place); });
       settle();
       events.onLoad({ phase: "ready", percent: 100, ids: [...parts.keys()] });
     } catch (error) {
@@ -789,7 +824,7 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
       const changed = next.focus.join() !== old.focus.join() || next.mode !== old.mode;
       if (next.apart?.join() !== old.apart?.join()) {
         parts.forEach((part) => { part.goal.set(0, 0, 0); part.size = 1; });
-        if (next.apart) spread(next.apart);
+        if (next.apart) { lift(); spread(next.apart); }
         else { tags.classList.remove("apart"); controls.maxDistance = size() * 5.5; frame(next.focus, { keepSide: next.focus.join() === old.focus.join() }); }
       } else if (next.apart) { /* A detached part is looked at where it stands. */ } else if (next.mode === "find") {
         // Never fly to the answer: come back to the whole model, then go in once it is found.

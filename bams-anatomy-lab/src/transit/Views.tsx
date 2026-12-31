@@ -10,7 +10,8 @@ const wave = (i: number, k: number) => { const x = Math.sin(i * 127.1 + k * 311.
 const LINE = "#24423f", SALT = "#5fae5a", WATER = "#7fc4e8", base = import.meta.env.BASE_URL + "cells/";
 
 function useRule<T>(first: () => T, rule: (now: T, drive: Drive, dt: number) => T, drive: Drive, running: boolean, onChange?: (now: T) => void) {
-  const [now, setNow] = useState(first);
+  // A picture that opens for a moment, because its name was pointed at, is already at work.
+  const [now, setNow] = useState(() => { let state = first(); if (drive.warm) for (let i = 0; i < 160; i++) state = rule(state, drive, .05); return state; });
   const live = useRef({ now, drive, onChange });
   live.current.drive = drive; live.current.onChange = onChange;
   useEffect(() => {
@@ -32,7 +33,7 @@ function useTouch(structures: LessonStructure[], scene: Scene, onPick: (id: stri
   const colorOf = (id: string) => mark(id) ?? book.get(id)?.color ?? "#ccc";
   const dim = (id: string) => scene.focus.length > 0 && !(scene.mode === "find" && asking) && !scene.focus.includes(id);
   const touch = (id: string) => ({
-    className: "cell" + (dim(id) ? " dim" : ""), role: "button", tabIndex: asking ? -1 : 0, "aria-label": asking ? "A part of the picture" : book.get(id)?.label, onClick: () => onPick(id),
+    "data-part": id, className: "cell" + (dim(id) ? " dim" : ""), role: "button", tabIndex: asking ? -1 : 0, "aria-label": asking ? "A part of the picture" : book.get(id)?.label, onClick: () => onPick(id),
     onKeyDown: (event: React.KeyboardEvent) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onPick(id); } },
   });
   return { asking, colorOf, mark, dim, touch };
@@ -141,7 +142,7 @@ export function CryptView({ structures, drive, scene, running, onPick, onState }
     <path d={`M${at(150, 30)[0]} ${at(150, 30)[1]} L160 293 M${at(162, 30)[0]} ${at(162, 30)[1]} L470 293`} stroke="var(--edge)" strokeWidth="1.6" strokeDasharray="5 5" opacity=".7" />
     {!asking && <><text x="28" y="164" className="tag">Crypt lumen</text><text x="222" y="214" className="tag" opacity={dim("cftr") ? .4 : 1}>CFTR</text><text x="516" y="164" textAnchor="end" className="tag">Blood</text></>}
     <image href={base + "crypt.webp"} x={OX} y={OY} width={355 * K} height={135 * K} clipPath="url(#tr-low)" />
-    {cells("stem", STEM)}{cells("paneth", PANETH)}{cells("goblet", GOBLET)}
+    <g clipPath="url(#tr-low)">{cells("stem", STEM)}{cells("paneth", PANETH)}{cells("goblet", GOBLET)}</g>
     {flow("mu", 9, now.mucus * .8, lane, "#f3ead2", 4, .07, 5)}
     {flow("cw", 34, now.water, [...lane, [560, 462]], WATER, 3.6, .11, 10)}
     <rect x="528" y="140" width="112" height="402" fill={WATER} opacity={.12 + .5 * now.fluid} />

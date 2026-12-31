@@ -361,6 +361,36 @@ try {
   }
   console.log("PASS general principles:", body, "bets, 7 missions, all rounds");
 
+  // The living lessons: the names of the first chapter light up, in 3D or in a flat picture, and the parts come apart
+  for (const id of ["digestive-principles", "gastric-physiology", "bucco-oesophageal", "bilio-pancreatic", "intestinal-absorption", "intestinal-phase"]) {
+    await page.goto(address.replace(/[?].*$/, "") + "?lesson=" + id);
+    await page.waitForFunction(() => document.querySelector(".viewer canvas") && !document.querySelector(".stage .status"));
+    let names = 0;
+    for (const chapter of [0, 1]) {
+      await page.locator(".row-head").nth(chapter).click();
+      while (!(await page.locator(".bet .keep").count())) {
+        await page.locator(".bet .choice:enabled").first().click();
+        await page.locator(".bet .btn.small").click();
+      }
+      const words = page.locator(".bet .word");
+      for (let i = 0; i < await words.count(); i++) {
+        await page.mouse.move(900, 20);
+        await words.nth(i).scrollIntoViewIfNeeded();
+        await words.nth(i).hover();
+        await page.waitForFunction(() => document.querySelector(".face.on .viewer-tag.on"));
+        names++;
+      }
+      await page.mouse.move(900, 20);
+      await page.locator(".row-head").nth(chapter).click();
+    }
+    expect(names >= 3, id + ": only " + names + " names can be pointed at");
+    await button("Detach").click();
+    await page.waitForFunction(() => document.querySelectorAll(".viewer-tag.on").length > 5);
+    await button("Put back").click();
+    await page.waitForFunction(() => document.querySelectorAll(".viewer-tag.on").length === 0);
+    console.log("PASS names in", id + ":", names);
+  }
+
   // From the liver in 3D to the liver on the CT
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto(address.replace(/[?].*$/, "") + "?lesson=liver");

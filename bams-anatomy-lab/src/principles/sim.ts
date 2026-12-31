@@ -7,6 +7,8 @@ export type Nerve = "vagus" | "sympathetic" | "stretch";
 export type Way = "endocrine" | "paracrine" | "neurocrine";
 export type Mail = "gastrin" | "cck" | "secretin" | "gip" | "motilin" | "somatostatin" | "histamine" | "vip" | "substance" | "neurotensin";
 export type Drive = {
+  /** Opened for a moment by a name in the text. */
+  warm?: boolean;
   /** The body. */ act: Act;
   /** Extrinsic nerves cut: body, wall and rhythm. */ cut: boolean;
   /** The wall. */ food: boolean; long: boolean;

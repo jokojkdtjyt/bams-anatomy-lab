@@ -10,7 +10,8 @@ const LINE = "#24423f", GLU = "#2f74c0", GAL = "#f0c419", FRU = "#3aa05a", NA = 
 const file = import.meta.env.BASE_URL + "cells/villus.webp";
 
 function useRule<T>(first: () => T, rule: (now: T, drive: Drive, dt: number) => T, drive: Drive, running: boolean, onChange?: (now: T) => void) {
-  const [now, setNow] = useState(first);
+  // A picture that opens for a moment, because its name was pointed at, is already at work.
+  const [now, setNow] = useState(() => { let state = first(); if (drive.warm) for (let i = 0; i < 160; i++) state = rule(state, drive, .05); return state; });
   const live = useRef({ now, drive, onChange });
   live.current.drive = drive; live.current.onChange = onChange;
   useEffect(() => {
@@ -32,7 +33,7 @@ function useTouch(structures: LessonStructure[], scene: Scene, onPick: (id: stri
   const colorOf = (id: string) => mark(id) ?? book.get(id)?.color ?? "#ccc";
   const dim = (id: string) => scene.focus.length > 0 && !(scene.mode === "find" && asking) && !scene.focus.includes(id);
   const touch = (id: string) => ({
-    className: "cell" + (dim(id) ? " dim" : ""), role: "button", tabIndex: asking ? -1 : 0, "aria-label": asking ? "A part of the picture" : book.get(id)?.label, onClick: () => onPick(id),
+    "data-part": id, className: "cell" + (dim(id) ? " dim" : ""), role: "button", tabIndex: asking ? -1 : 0, "aria-label": asking ? "A part of the picture" : book.get(id)?.label, onClick: () => onPick(id),
     onKeyDown: (event: React.KeyboardEvent) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onPick(id); } },
   });
   return { asking, colorOf, mark, dim, touch };

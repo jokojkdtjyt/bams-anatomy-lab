@@ -94,7 +94,7 @@ export function DuctView({ structures, duct, scene, running, onPick }: DuctProps
     <g opacity={faded ? .28 : 1} style={{ transition: "opacity .45s" }}>{picture("salivary")}</g>
     {AREAS.map(([id, name, wide, d]) => <g key={id} {...touch(id)} className="cell">
       {faded && scene.focus.includes(id) && picture("salivary-" + name)}
-      <path d={d} fill="none" stroke={mark(id) ?? "transparent"} strokeOpacity={mark(id) ? .5 : 0} strokeWidth={wide * .72} strokeLinecap="round" strokeLinejoin="round" pointerEvents="stroke" /></g>)}
+      <path data-part={id} d={d} fill="none" stroke={mark(id) ?? "transparent"} strokeOpacity={mark(id) ? .5 : 0} strokeWidth={wide * .72} strokeLinecap="round" strokeLinejoin="round" pointerEvents="stroke" /></g>)}
     {Array.from({ length: 56 }, (_, i) => <circle key={i} data-ion="na" r="4.8" fill={NA} stroke="#fff" strokeWidth="1" opacity="0" pointerEvents="none" />)}
     {Array.from({ length: 28 }, (_, i) => <circle key={"k" + i} data-ion="k" r="4.8" fill={i % 3 ? K : HCO} stroke="#fff" strokeWidth="1" opacity="0" pointerEvents="none" />)}
     <g className="legend"><circle cx="500" cy="614" r="7" fill={NA} /><text x="516" y="620">Na⁺, Cl⁻ go out, no water</text><circle cx="500" cy="646" r="7" fill={K} /><circle cx="518" cy="646" r="7" fill={HCO} /><text x="534" y="652">K⁺, HCO₃⁻ come in</text></g>

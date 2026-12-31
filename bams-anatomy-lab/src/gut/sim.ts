@@ -5,6 +5,8 @@ export type Cargo = "sugar" | "amino" | "fat" | "calcium" | "iron" | "b12" | "sa
 export type Load = "glucose" | "fructose" | "amino" | "peptides" | "calcium" | "iron" | "b12";
 export type Sweet = "starch" | "sucrose" | "lactose" | "fibre";
 export type Drive = {
+  /** Opened for a moment by a name in the text. */
+  warm?: boolean;
   /** Map of the intestine. */
   cargo: Cargo[]; factor: boolean; bile: boolean;
   /** One enterocyte. */

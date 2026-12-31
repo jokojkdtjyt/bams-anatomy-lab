@@ -35,7 +35,7 @@ function useTouch(structures: LessonStructure[], scene: Scene, onPick: (id: stri
   const mark = (id: string) => scene.wrongId === id ? "#d92d20" : scene.mode === "ask" && asking && scene.focus.includes(id) ? "#1d9a6c" : undefined;
   const dim = (id: string) => scene.focus.length > 0 && !(scene.mode === "find" && asking) && !scene.focus.includes(id);
   const touch = (id: string) => ({
-    className: "cell" + (dim(id) ? " dim" : ""), role: "button", tabIndex: asking ? -1 : 0, "aria-label": asking ? word : book.get(id)?.label, onClick: () => onPick(id),
+    "data-part": id, className: "cell" + (dim(id) ? " dim" : ""), role: "button", tabIndex: asking ? -1 : 0, "aria-label": asking ? word : book.get(id)?.label, onClick: () => onPick(id),
     onKeyDown: (event: React.KeyboardEvent) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onPick(id); } },
   });
   return { asking, colorOf, touch, mark, dim };

@@ -5,6 +5,8 @@ import { FeelMenu, Row } from "@/components/Shell";
 import Practice, { type Mode } from "@/components/Practice";
 import StudyTools from "@/components/StudyTools";
 import Library from "@/components/Library";
+import Say, { TalkContext } from "@/components/Say";
+import { Spotlight, useNames } from "@/components/Living";
 import { reducedMotion, respond } from "@/lib/feel";
 import { shuffled } from "@/lesson/answers";
 import { makeBile } from "./life";
@@ -157,11 +159,9 @@ export default function BileExperience({ lesson }: { lesson: BileLesson }) {
     respond("tap");
   };
   const exit = () => { setSession(null); show(undefined); };
-  const goSee = useCallback((id: string) => {
-    const to = lesson.viewFor[id] ?? "ducts";
-    setView(to);
-    setDrive({ ...REST, stage: ["portal-vein", "terminal-ileum", "small-intestine", "liver"].includes(id) ? "cycle" : "meet", foods: to === "gland" ? ["acid", "fat"] : [] });
-  }, [lesson]);
+  /** The state in which a part is best seen. */
+  const driveOf = useCallback((id: string): Drive => { const to = lesson.viewFor[id] ?? "ducts"; void to; return { ...REST, stage: ["portal-vein", "terminal-ileum", "small-intestine", "liver"].includes(id) ? "cycle" : "meet", foods: to === "gland" ? ["acid", "fat"] : [] }; }, [lesson]);
+  const goSee = useCallback((id: string) => { setView(lesson.viewFor[id] ?? "ducts"); setDrive(driveOf(id)); }, [lesson, driveOf]);
   const onScene = useCallback((next: Omit<ViewerScene, "hidden" | "names">) => { setScene(next); if (next.focus.length) goSee(next.focus[0]); }, [goSee]);
   const onQuestion = useCallback((id: string | null, answered: boolean) => {
     const item = ARROWS.find((one) => one.id === id);
@@ -174,7 +174,8 @@ export default function BileExperience({ lesson }: { lesson: BileLesson }) {
   };
   const current = session ? scene : { ...NO_SCENE, focus };
   const selected = !session && focus.length === 1 ? lesson.structures.find((item) => item.id === focus[0]) : undefined;
-  const viewerScene = useMemo<ViewerScene>(() => ({ ...(session ? scene : { ...NO_SCENE, focus }), hidden: [], names: names && !session }), [session, scene, focus, names]);
+  const word = useNames({ lesson, view, solid: "ducts", load, viewer, moment: `${chapter} ${at} ${answer} ${panel} ${session?.key} ${scene.focus.join()} ${JSON.stringify(drive)}` });
+  const viewerScene = useMemo<ViewerScene>(() => ({ ...(session ? scene : { ...NO_SCENE, focus }), hidden: [], names: names && !session, apart: word.apart }), [session, scene, focus, names, word.apart]);
 
   if (library) return <div className="lab scroll"><header className="nav"><button className="logo" onClick={() => setLibrary(false)}>BAMS</button><span /><div className="nav-side"><FeelMenu /></div></header>
     <Library onOpen={(id) => { if (id === lesson.id) setLibrary(false); else window.location.search = "?lesson=" + id; }} /></div>;
@@ -182,7 +183,7 @@ export default function BileExperience({ lesson }: { lesson: BileLesson }) {
   const count = Object.keys(saved.bets).length;
   const all = lesson.chapters.reduce((sum, item) => sum + item.bets.length, 0);
 
-  return <div className={session ? "lab living asking" : "lab living"}>
+  return <TalkContext.Provider value={word.talk}><div className={session ? "lab living asking" : "lab living"}>
     <header className="nav">
       <button className="logo" onClick={session ? exit : () => setLibrary(true)} aria-label={session ? "BAMS, leave" : "BAMS, all lessons"}>BAMS</button>
       {session ? <p className="nav-links nav-now">{PLAYS.find((item) => item.id === session.play)?.title}, {session.level.toLowerCase()}</p>
@@ -193,26 +194,29 @@ export default function BileExperience({ lesson }: { lesson: BileLesson }) {
     </header>
 
     <section className="stage">
-      <div className={view === "ducts" ? "face on" : "face"} inert={view !== "ducts"}>
-        <ZAnatomyLessonViewer lesson={lesson} life={life.current} ref={viewer} scene={viewerScene} inset={inset} move={false} paused={view !== "ducts"} onPick={pick} onLoad={setLoad} />
+      <div className={word.at === "ducts" ? "face on" : "face"} inert={word.at !== "ducts"}>
+        <ZAnatomyLessonViewer lesson={lesson} life={life.current} ref={viewer} scene={viewerScene} inset={inset} move={false} paused={word.at !== "ducts"} onPick={pick} onLoad={setLoad} />
       </div>
-      {view !== "ducts" && <div className="face on"><div className="wall-box" style={{ left: inset.left ? inset.left + 40 : 14, bottom: inset.bottom + 24 }}>
-        {view === "gland" && <GlandView structures={lesson.structures} drive={shown} scene={current} running={!still} onPick={pick} body={body} />}
-        {view === "fat" && <FatView structures={lesson.structures} drive={shown} scene={current} running={!still} onPick={pick} onDone={onDrop} />}
-        {view === "cascade" && <CascadeView structures={lesson.structures} drive={shown} scene={current} running={!still} onPick={pick} onState={onCascade} />}
-      </div></div>}
+      {word.flats.map(({ flat, own, front }) => { const lit = front ? word.lit : null, to: Drive = own ? shown : { ...driveOf(lit?.[0] ?? ""), paused: still, warm: true }, now = lit ? { ...NO_SCENE, focus: lit } : current; return <div key={flat + own} className={"face" + (front ? " on" : "") + (own ? " own" : "")} inert={!front}><div className="wall-box" style={{ left: inset.left ? inset.left + 40 : 14, bottom: inset.bottom + 24 }}>
+        {flat === "gland" && <GlandView structures={lesson.structures} drive={to} scene={now} running={!still && front} onPick={pick} body={body} />}
+        {flat === "fat" && <FatView structures={lesson.structures} drive={to} scene={now} running={!still && front} onPick={pick} onDone={onDrop} />}
+        {flat === "cascade" && <CascadeView structures={lesson.structures} drive={to} scene={now} running={!still && front} onPick={pick} onState={onCascade} />}
+      </div>{lit && <Spotlight lesson={lesson} ids={lit} />}</div>; })}
       <div className="fade" />
-      {view === "ducts" && load.phase !== "ready" && <p className="status" role="status">{load.phase === "error" ? (load.message === "no-3d" ? "This browser cannot show 3D graphics. The questions and the three other pictures still work." : "The 3D model did not load. Check your connection and reload the page.") : `Loading the organs, ${load.percent}%`}</p>}
+      {word.at === "ducts" && load.phase !== "ready" && <p className="status" role="status">{load.phase === "error" ? (load.message === "no-3d" ? "This browser cannot show 3D graphics. The questions and the three other pictures still work." : "The 3D model did not load. Check your connection and reload the page.") : `Loading the organs, ${load.percent}%`}</p>}
       <div className="corner" ref={cornerRef}>
-        {selected && !open && <div className="caption swap" key={selected.id}><h2>{selected.label}</h2><p>{selected.description}</p></div>}
-        {view === "ducts" && !selected && !session && drive.stage === "meet" && <dl className="gauges">{([["Bile made", gauge.bile], ["Gallbladder", gauge.gall], ["Bicarbonate", gauge.juice], ["Enzymes", gauge.enzymes]] as [string, number][]).map(([label, value], index) => <div key={label} className={index === 1 ? (gauge.open > .5 ? "on" : "") : value > .42 ? "on" : ""}><dt>{label}</dt><dd><i style={{ transform: `scaleX(${value.toFixed(2)})` }} /></dd><dd>{index === 1 ? (gauge.open > .5 ? "Emptying" : gauge.gall > .97 ? "Full" : "Filling") : value > .42 ? "High" : index ? "Low" : "Usual"}</dd></div>)}</dl>}
+        {word.apart && !selected && <p className="small apart-note">Small parts are enlarged. Click a part to read about it.</p>}
+        {selected && !open && <div className="caption swap" key={selected.id}><h2>{selected.label}</h2><p><Say>{selected.description}</Say></p></div>}
+        {view === "ducts" && !word.apart && !selected && !session && drive.stage === "meet" && <dl className="gauges">{([["Bile made", gauge.bile], ["Gallbladder", gauge.gall], ["Bicarbonate", gauge.juice], ["Enzymes", gauge.enzymes]] as [string, number][]).map(([label, value], index) => <div key={label} className={index === 1 ? (gauge.open > .5 ? "on" : "") : value > .42 ? "on" : ""}><dt>{label}</dt><dd><i style={{ transform: `scaleX(${value.toFixed(2)})` }} /></dd><dd>{index === 1 ? (gauge.open > .5 ? "Emptying" : gauge.gall > .97 ? "Full" : "Filling") : value > .42 ? "High" : index ? "Low" : "Usual"}</dd></div>)}</dl>}
         <div className="links tools" role="toolbar" aria-label="Picture controls">
+          {word.held && <button className="link" onClick={word.free}>Back</button>}
           <button className="link" onClick={() => { setStill((value) => !value); respond("tap"); }}>{still ? "Play" : "Pause"}</button>
           {view === "ducts" && <>
             <button className="link" aria-label="Zoom out" onClick={() => viewer.current?.zoom(1 / 1.4)}>−</button>
             <button className="link" aria-label="Zoom in" onClick={() => viewer.current?.zoom(1.4)}>+</button>
             <button className="link" onClick={() => viewer.current?.reset()}>Reset</button>
-            {!session && <button className="link" aria-pressed={names} onClick={() => setNames((value) => !value)}>Names</button>}
+            {!session && !word.apart && <button className="link" aria-pressed={names} onClick={() => setNames((value) => !value)}>Names</button>}
+            {!session && load.phase === "ready" && <button className="link" aria-pressed={Boolean(word.apart)} onClick={() => { setFocus([]); word.detach(); }}>{word.apart ? "Put back" : "Detach"}</button>}
           </>}
           {!session && focus.length > 0 && !open && <button className="link" onClick={() => setFocus([])}>Show all</button>}
         </div>
@@ -228,23 +232,24 @@ export default function BileExperience({ lesson }: { lesson: BileLesson }) {
           <div className="swap" key={panel}>
             {panel === "discover" && <>
               <p className="lead">{count ? `${count} of ${all} bets placed.` : "Place a bet first. Then watch the picture and see if you were right."}</p>
+              <p className="hint small"><span className="with-mouse">Point at an underlined name to see it in the picture.</span><span className="with-finger">Tap an underlined name to see it in the picture.</span></p>
               <div className="rows">{lesson.chapters.map((item) => {
                 const done = item.bets.filter((one) => one.id in saved.bets).length;
                 return <Row key={item.id} title={item.title} note={done === item.bets.length ? "Done" : done ? `${done} of ${item.bets.length}` : `${item.bets.length} bets`} open={chapter === item.id} onClick={() => toggleChapter(item.id)}>
                   {chapter === item.id && <div ref={betRef} className="swap bet" key={item.id + at}>
                     {bet ? <>
-                      <p className="ask">{bet.ask}</p>
+                      <p className="ask"><Say>{bet.ask}</Say></p>
                       <div className="choices">{options.map((option, index) => <button key={option} disabled={answer !== null} onClick={() => place(option)}
                         className={"choice" + (answer && option === bet.options[0] ? " good" : answer === option ? " bad" : "")}><span>{index + 1}</span>{option}</button>)}</div>
                       <div aria-live="polite">{answer && <div className="swap why" ref={whyRef}>
-                        <p><b className={answer === bet.options[0] ? "yes" : "no"}>{answer === bet.options[0] ? "You called it." : "Not this time."}</b> {bet.why}</p>
+                        <p><b className={answer === bet.options[0] ? "yes" : "no"}>{answer === bet.options[0] ? "You called it." : "Not this time."}</b> <Say>{bet.why}</Say></p>
                         <button className="btn small" onClick={() => goTo(item.id, at + 1)}>{at + 1 < item.bets.length ? "Next bet" : "What to keep"}</button>
                       </div>}</div>
                     </> : <>
                       <p className="strong">What to keep</p>
-                      <ul className="keep">{item.keep.map((line) => <li key={line}>{line}</li>)}</ul>
-                      {item.exam && <p className="exam"><b>Asked in the exam.</b> {item.exam}</p>}
-                      {item.note && <p className="small">{item.note}</p>}
+                      <ul className="keep">{item.keep.map((line) => <li key={line}><Say>{line}</Say></li>)}</ul>
+                      {item.exam && <p className="exam"><b>Asked in the exam.</b> <Say>{item.exam}</Say></p>}
+                      {item.note && <p className="small"><Say>{item.note}</Say></p>}
                       <div className="cta">{lesson.chapters.indexOf(item) + 1 < lesson.chapters.length
                         ? <button className="btn small" onClick={() => goTo(lesson.chapters[lesson.chapters.indexOf(item) + 1].id)}>Next chapter</button>
                         : <button className="btn small" onClick={() => changePanel("practise")}>Practise it</button>}
@@ -268,7 +273,7 @@ export default function BileExperience({ lesson }: { lesson: BileLesson }) {
               <Chip on={drive.early} onClick={() => part("early", drive.inhibitor ? "Trypsin wakes inside the gland, but the inhibitor blocks it." : "Trypsin wakes inside the gland, and nothing stops it.", "")}>Trypsin wakes too early</Chip>
               <Chip on={drive.inhibitor} onClick={() => part("inhibitor", "The gland has its brake again.", drive.early ? "No brake: the gland digests itself." : "The gland has lost its brake.")}>Trypsin inhibitor</Chip>
             </Chips>)}
-            {panel === "try" && <><div className="say" aria-live="polite">{say && <p key={say}>{say}</p>}</div>
+            {panel === "try" && <><div className="say" aria-live="polite">{say && <p key={say}><Say>{say}</Say></p>}</div>
               <h2 className="part">Missions</h2><ul className="goals">{lesson.goals.map((goal) => {
                 const done = saved.goals.includes(goal.id);
                 return <li key={goal.id} className={done ? "done" : ""}><button onClick={() => { show({ view: goal.view, drive: goal.id === "drop" ? { salts: false, lipase: false, colipase: false } : goal.view === "cascade" ? { enterokinase: false, early: goal.id === "fire", inhibitor: false } : undefined }); setSay(""); respond("tap"); }}><b>{goal.title}</b><span>{done ? goal.done : goal.hint}</span></button><em>{done ? "Done" : ""}</em></li>;
@@ -283,7 +288,7 @@ export default function BileExperience({ lesson }: { lesson: BileLesson }) {
           <p className="credits">A simplified model for learning. Time is shortened, and sizes are not to scale. Cells adapted from the Human Reference Atlas (HuBMAP), Rachel Bajema, CC BY 4.0. <a href="https://github.com/jokojkdtjyt/bams-anatomy-lab/blob/main/ATTRIBUTION.md" target="_blank" rel="noreferrer">Model credits and licences</a></p>
         </div>}
     </div>
-  </div>;
+  </div></TalkContext.Provider>;
 }
 
 function Chips({ title, children }: { title: string; children: React.ReactNode }) {

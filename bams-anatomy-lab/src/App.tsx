@@ -6,6 +6,7 @@ import { bile } from "./bile/content";
 import { gut } from "./gut/content";
 import { transit } from "./transit/content";
 import { principles } from "./principles/content";
+import { named } from "./lesson/lessons/living";
 
 const ThroatExperience = lazy(() => import("./throat/ThroatExperience"));
 const GutExperience = lazy(() => import("./gut/GutExperience"));
@@ -16,12 +17,12 @@ const PhysiologyExperience = lazy(() => import("./physiology/PhysiologyExperienc
 
 export default function App() {
   const id = new URLSearchParams(window.location.search).get("lesson");
-  if (id === throat.id) return <Suspense fallback={<div className="lab" />}><ThroatExperience lesson={throat} /></Suspense>;
-  if (id === gut.id) return <Suspense fallback={<div className="lab" />}><GutExperience lesson={gut} /></Suspense>;
-  if (id === transit.id) return <Suspense fallback={<div className="lab" />}><TransitExperience lesson={transit} /></Suspense>;
-  if (id === principles.id) return <Suspense fallback={<div className="lab" />}><PrinciplesExperience lesson={principles} /></Suspense>;
-  if (id === bile.id) return <Suspense fallback={<div className="lab" />}><BileExperience lesson={bile} /></Suspense>;
+  if (id === throat.id) return <Suspense fallback={<div className="lab" />}><ThroatExperience lesson={named(throat)} /></Suspense>;
+  if (id === gut.id) return <Suspense fallback={<div className="lab" />}><GutExperience lesson={named(gut)} /></Suspense>;
+  if (id === transit.id) return <Suspense fallback={<div className="lab" />}><TransitExperience lesson={named(transit)} /></Suspense>;
+  if (id === principles.id) return <Suspense fallback={<div className="lab" />}><PrinciplesExperience lesson={named(principles)} /></Suspense>;
+  if (id === bile.id) return <Suspense fallback={<div className="lab" />}><BileExperience lesson={named(bile)} /></Suspense>;
   const living = PHYSIOLOGY.find((lesson) => lesson.id === id);
-  if (living) return <Suspense fallback={<div className="lab" />}><PhysiologyExperience lesson={living} /></Suspense>;
+  if (living) return <Suspense fallback={<div className="lab" />}><PhysiologyExperience lesson={named(living)} /></Suspense>;
   return <Lesson7Experience />;
 }

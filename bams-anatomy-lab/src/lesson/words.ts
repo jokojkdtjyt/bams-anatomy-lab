@@ -1,5 +1,6 @@
 import type { Lesson } from "./types";
 import { WORDS } from "./lessons/words";
+import { LIVING } from "./lessons/living";
 
 /** One stretch of a text. With ids, it names something that can be shown on the model. */
 export type Bit = { text: string; ids?: string[] };
@@ -37,7 +38,7 @@ function bookOf(lesson: Lesson): Book {
     for (const form of [...forms(name), ...forms(name.replace(/ (muscles?|bones?)$/, ""))]) if (!entries.has(form)) entries.set(form, [item.id]);
   }
   // The names written by hand win: they know the other names, and which part "the left one" is here.
-  for (const [names, target] of Object.entries(WORDS[lesson.id] ?? {})) for (const name of names.split(" | ")) entries.set(plain(name), target ? target.split(" ") : undefined);
+  for (const [names, target] of Object.entries(WORDS[lesson.id] ?? LIVING[lesson.id]?.words ?? {})) for (const name of names.split(" | ")) entries.set(plain(name), target ? target.split(" ") : undefined);
   // The longest wins: "left gastric artery" before "gastric", a name with its neighbours before the name alone.
   const list = [...entries].sort((a, b) => b[0].length - a[0].length);
   const book = { find: list.length ? new RegExp(list.map(([name]) => pattern(name)).join("|"), "giu") : null, ids: list.map(([, ids]) => ids) };

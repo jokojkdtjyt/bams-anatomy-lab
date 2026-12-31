@@ -8,6 +8,8 @@ export type Nerve = "vagus" | "sympathetic" | "cck" | "motilin" | "secretin" | "
 export type Mod = "secretin" | "vip" | "vagus" | "somatostatin" | "sympathetic";
 export type Hold = "rest" | "stretch" | "wait" | "go";
 export type Drive = {
+  /** Opened for a moment by a name in the text. */
+  warm?: boolean;
   /** The 3D gut. */ act: Act; caecum: boolean; stomach: boolean;
   /** The wall. */ place: Place; move: Move; nerves: Nerve[];
   /** The crypt. */ chyme: boolean; cftr: boolean; villi: boolean; mods: Mod[];

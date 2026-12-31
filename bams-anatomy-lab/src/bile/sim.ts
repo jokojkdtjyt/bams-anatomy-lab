@@ -5,6 +5,8 @@ export type Food = "acid" | "fat" | "peptides";
 export type Signal = "vagus" | "secretin" | "cck" | "gastrin" | "salts" | "somatostatin" | "vip" | "sympathetic";
 export type Stage = "meet" | "cycle";
 export type Drive = {
+  /** Opened for a moment by a name in the text. */
+  warm?: boolean;
   stage: Stage; foods: Food[]; signals: Signal[];
   /** The end of the ileum no longer takes the bile salts back. */
   noIleum?: boolean;
