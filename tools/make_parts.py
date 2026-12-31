@@ -9,7 +9,7 @@ import glob, json, math, os, struct, sys
 import numpy as np
 import trimesh
 from scipy.interpolate import splprep, splev
-from scipy.ndimage import gaussian_filter
+from scipy.ndimage import gaussian_filter, median_filter
 
 FOLDER = sys.argv[1]
 rng = np.random.default_rng(3)
@@ -288,7 +288,7 @@ for P in ([(-.0850, .9570, -.0120), (-.0880, .9750, -.0190), (-.0860, 1.0000, -.
 def on_skin(x, y): return np.array([x, y, .110 - .046*(abs(x)/.118)**2])
 asis = {s: np.array([s*.118, .945]) for s in (1, -1)}; um = np.array([0, 1.018])
 for a, b in ((asis[-1], um), (asis[-1], asis[1])): tube("skin-lines", [on_skin(*(a*(1-t) + b*t)) + [0, 0, .002] for t in np.linspace(0, 1, 13)], .0008, 60, 6)
-blob("mcburney", on_skin(*((asis[-1] + um)/2)) + [0, 0, .002], (.0050, .0050, .0028)); blob("lanz", on_skin(*(asis[-1]*2/3 + asis[1]/3)) + [0, 0, .002], (.0050, .0050, .0028))
+blob("mcburney", on_skin(*(asis[-1]*2/3 + um/3)) + [0, 0, .002], (.0050, .0050, .0028)); blob("lanz", on_skin(*(asis[-1]*2/3 + asis[1]/3)) + [0, 0, .002], (.0050, .0050, .0028))
 for p in (asis[-1], asis[1], um): blob("skin-lines", on_skin(*p) + [0, 0, .001], (.0030, .0030, .0020))
 # attachments
 for side, xa, xb, y0, y1 in ((-1, -.060, -.106, .935, 1.085), (1, .064, .106, .965, 1.090)):
@@ -450,6 +450,86 @@ def glands(s):
     for _ in range(16): blob("minor-glands", np.array([r.uniform(.002, .014), 1.5530 + r.uniform(-.0008, .0008), r.uniform(.034, .062)])*s, (.0009, .0006, .0009), None, 0, 8, 6)
     for k in range(9): a = math.radians(6 + k*9); blob("minor-glands", np.array([.0200*math.sin(a), 1.5250, .0600 + .0160*math.cos(a)])*s, (.0009, .0009, .0009), None, 0, 8, 6); blob("minor-glands", np.array([.0200*math.sin(a), 1.5410, .0600 + .0170*math.cos(a)])*s, (.0009, .0009, .0009), None, 0, 8, 6)
 both("", glands)
+
+
+# ================================================================ second pass on the last four lessons
+def patch(name, G, flip=False):
+    """A grid that keeps its real edge: cells with a miss are left out."""
+    n, m = G.shape[:2]; ok = np.isfinite(G).all(-1); F = [(i*m+j, (i+1)*m+j, (i+1)*m+j+1, i*m+j+1) for i in range(n-1) for j in range(m-1) if ok[i:i+2, j:j+2].all()]
+    used = np.unique(np.array(F)); at_ = -np.ones(n*m, int); at_[used] = np.arange(len(used)); add(name, G.reshape(-1, 3)[used], [tuple(at_[list(f[::-1] if flip else f)]) for f in F])
+def soft(Z, s=1.5):
+    """Smooths a height map without filling its misses."""
+    w = (~np.isnan(Z)).astype(float); q = gaussian_filter(np.nan_to_num(Z)*w, s) / np.maximum(gaussian_filter(w, s), 1e-6); return np.where(w > 0, q, np.nan)
+def drape(name, mesh, xs, ys, z0, dz, off, s=1.5, flip=False):
+    X, Y = np.meshgrid(xs, ys, indexing="ij"); P = shoot(mesh, np.stack([X, Y, X*0 + z0], -1).reshape(-1, 3), np.tile([0, 0, float(dz)], (X.size, 1))).reshape(*X.shape, 3); patch(name, np.stack([X, Y, soft(P[..., 2], s) + off], -1), flip)
+
+def disc(name, mask, height, c, rmax, off, flip=False, na=96, nr=26):
+    """A sheet with a smooth rim. mask(x, z) says where it exists, height(x, z) gives the third coordinate."""
+    a = np.linspace(0, 2*np.pi, na, endpoint=False); r = np.linspace(0, rmax, 90); X = c[0] + r[:, None]*np.cos(a); Z = c[1] + r[:, None]*np.sin(a); ok = mask(X, Z)
+    rim = np.array([r[np.flatnonzero(ok[:, j]).max()] if ok[:, j].any() else 0 for j in range(na)]); rim = gaussian_filter(rim, 2.5, mode="wrap"); a = np.r_[a, a[:1]]; rim = np.r_[rim, rim[:1]]
+    t = np.linspace(.004, 1, nr)[:, None]; X = c[0] + t*rim*np.cos(a); Z = c[1] + t*rim*np.sin(a); H = fill(height(X, Z), 1.2); return X, Z, H
+
+# colon: the grooves between the haustra, where the source's own bowel is narrowest
+right, across, left_ = source("08:Ascending colon"), source("08:Transverse colon"), source("08:Descending colon")
+def grooves(mesh, axis, lo, hi):
+    v = np.linspace(lo, hi, 150); n = np.eye(3)[axis]; size = []; rings = []
+    for x in v:
+        sec = mesh.section(n, n*x); loops = [] if sec is None else [np.array(l) for l in sec.discrete]; loops = [l for l in loops if len(l) > 8]
+        rings.append(max(loops, key=lambda l: np.ptp(l, axis=0).sum()) if loops else None); size.append(np.nan if not loops else np.linalg.norm(np.diff(rings[-1], axis=0), axis=1).sum())
+    size = gaussian_filter(np.nan_to_num(np.array(size), nan=np.nanmean(size)), 1.2)
+    for i in range(3, 147):
+        if rings[i] is not None and size[i] == size[max(0, i-10):i+11].min() and size[i] < size[max(0, i-10):i+11].mean() - .0006:
+            L = along(rings[i], 40); c = L.mean(0); d = L - c; d /= np.linalg.norm(d, axis=1)[:, None]; tube("haustral-grooves", L + d*.0004, .0007, 44, 5)
+grooves(right, 1, .950, 1.095); grooves(across, 0, -.070, .080); grooves(left_, 1, .985, 1.100)
+# colon: wall as a staircase, with its two nerve nets, on the front of the ascending colon
+gx, gy = np.meshgrid(np.linspace(-.099, -.076, 25), np.linspace(1.010, 1.066, 71), indexing="ij"); G = fill(shoot(right, np.stack([gx, gy, gx*0 + .2], -1).reshape(-1, 3), np.tile([0, 0, -1.], (gx.size, 1))).reshape(25, 71, 3), 2.2)
+n = np.cross(np.gradient(G, axis=0), np.gradient(G, axis=1)); n /= np.linalg.norm(n, axis=-1)[..., None]; n *= np.sign(n[..., 2:3]); step = 14
+for k, (name, wave) in enumerate([("colon-mucosa", lambda x, y: .0003*np.sin(y*1500)), ("colon-submucosa", lambda x, y: x*0), ("colon-circular", lambda x, y: .00025*np.sin(y*3600)), ("colon-longitudinal", lambda x, y: .00025*np.sin(x*3600)), ("colon-serosa", lambda x, y: x*0)]):
+    g = G[:, k*step:] + n[:, k*step:]*(.0012 + .0014*k + wave(gx[:, k*step:], gy[:, k*step:]))[..., None]; e = G[:, k*step:] + n[:, k*step:]*(.0001 + .0014*k - .0004)
+    g = np.concatenate([e[:, :1], g, e[:, -1:]], 1); e2 = np.concatenate([e[:, :1], e, e[:, -1:]], 1); grid(name, np.concatenate([e2[:1], g, e2[-1:]], 0))
+for name, k in (("meissner", 1), ("auerbach", 2)):
+    lift = .0012 + .0014*k + .0005; H = G + n*lift; j0, j1 = k*step + 1, (k+1)*step - 1
+    for i in range(1, 24, 4): tube(name, [H[i + (1 if (j//3) % 2 else -1), j] for j in range(j0, j1 + 1, 3)], .00032, 24, 5)
+    for j in range(j0, j1 + 1, 3): tube(name, [H[i, min(j + (i//4) % 2, j1)] for i in range(0, 25, 4)], .00028, 26, 5)
+    for i in range(1, 24, 4):
+        for j in range(j0, j1 + 1, 3): blob(name, H[i, j], (.0006, .0006, .0004), None, 0, 7, 5)
+# colon: arteries of the caecum, and the fold to the gallbladder
+ic = join("05:Ileocolic artery", "05:Ileal branch of ileocolic artery", "05:Colic branch of ileocolic artery").vertices; o = ic[np.argmin(np.linalg.norm(ic - [-.070, .972, .018], axis=1))]; print("caecal start", o.round(4))
+tube("caecal-arteries", np.vstack([[o], onto(right, [(-.074, .968, .040), (-.086, .960, .045), (-.094, .950, .040)], .0010)]), .0010, 26, r2=.0005); tube("caecal-arteries", np.vstack([[o], onto(right, [(-.074, .966, .000), (-.086, .958, -.010), (-.095, .950, -.005)], .0010)]), .0010, 26, r2=.0005)
+gb = source("08:Gallbladder"); q = gb.vertices[np.argsort(gb.vertices[:, 1])[:12]].mean(0); A = onto(gb, [q + [-.006, .004, 0], q + [0, 0, 0], q + [.006, .005, 0]], .0002); ribbon("cystocolic", A, onto(trimesh.util.concatenate([right, across]), A - [0, .012, 0], .0002), 18, 6)
+
+# peritoneum: the back and the roof of the sac, and the fascia of Treitz
+wall_ = join("04:Psoas major.l", "04:Psoas major.r", "04:Iliacus muscle.l", "04:Iliacus muscle.r", "04:Quadratus lumborum muscle.l", "04:Quadratus lumborum muscle.r", "04:Transversus abdominis muscle.l", "04:Transversus abdominis muscle.r", *[f"01:Vertebra {v}" for v in ("L5", "L4", "L3", "L2", "L1", "T12")])
+kid = [trimesh.Trimesh(np.asarray(V), [t for f in F for t in ((f[0], f[1], f[2]), (f[0], f[2], f[3]))], process=False) for V, F in PARTS["kidneys"]]
+wall_ = trimesh.util.concatenate([wall_] + kid + [source("05:Abdominal aorta"), source("05:Inferior vena cava (abdominal part)")])
+X, Y = np.meshgrid(np.linspace(-.100, .100, 61), np.linspace(.935, 1.165, 70), indexing="ij"); P = shoot(wall_, np.stack([X, Y, X*0 + .055], -1).reshape(-1, 3), np.tile([0, 0, -1.], (X.size, 1))).reshape(61, 70, 3); P = fill(P, 2.4); grid("posterior-peritoneum", np.stack([X, Y, P[..., 2] + .0045], -1))
+top = lambda X, Z: shoot(diaphragm, np.stack([X, X*0 + 1.40, Z], -1).reshape(-1, 3), np.tile([0, -1., 0], (X.size, 1))).reshape(*X.shape, 3)
+X, Z, H = disc("", lambda X, Z: np.nan_to_num(top(X, Z)[..., 1]) > 1.150, lambda X, Z: np.where(top(X, Z)[..., 1:2] > 1.150, top(X, Z), np.nan), (0, .020), .14, 0); H = gaussian_filter(median_filter(np.pad(H[:, :-1, 1], ((0, 0), (20, 20)), mode="wrap"), (3, 25), mode="nearest"), 1.4, mode="nearest")[:, 20:-20]; H = np.c_[H, H[:, :1]]; grid("diaphragm-peritoneum", np.stack([X, H - .0048, Z], -1))
+dp = trimesh.util.concatenate([duodenum, pancreas]); rear = lambda X, Y: shoot(dp, np.stack([X, Y, X*0 - .2], -1).reshape(-1, 3), np.tile([0, 0, 1.], (X.size, 1))).reshape(*X.shape, 3)
+X, Y, H = disc("", lambda X, Y: np.isfinite(rear(X, Y)[..., 2]) & (X < .010) & (Y < 1.132), rear, (-.026, 1.090), .07, 0); grid("treitz-fascia", np.stack([X, Y, gaussian_filter(H[..., 2], 1.4) - .0020], -1))
+tilt = np.array([(1, 0, 0), (0, .93, .36), (0, -.36, .93)])
+blob("rectovesical-pouch", (0, .8800, -.0275), (.0170, .0135, .0032), tilt); blob("rectouterine-pouch", (0, .8800, -.0235), (.0125, .0190, .0048), ((1, 0, 0), (0, .86, .50), (0, -.50, .86))); blob("vesicouterine-pouch", (0, .8715, .0105), (.0120, .0052, .0044))
+
+# rectum: ampulla, wall, fasciae and ligaments
+i, A = np.meshgrid(np.linspace(48, canal(-.04), 26), np.linspace(0, 2*np.pi, 49), indexing="ij"); C = spot(i, A, i*0); Q = onto(rectum, spot(i, A, rad(i) + .004).reshape(-1, 3), .0011).reshape(26, 49, 3); r = np.linalg.norm(Q - C, axis=-1)[:, :-1]
+r = gaussian_filter(median_filter(np.pad(r, ((0, 0), (9, 9)), mode="wrap"), 9, mode="nearest")[:, 9:-9].clip(rad(i)[:, :-1] + .002, rad(i)[:, :-1] + .0075), 2.6, mode=("nearest", "wrap")) + .0006; grid("rectal-ampulla", spot(i, A, np.c_[r, r[:, :1]]))
+for k, name in enumerate(("rectum-mucosa", "rectum-submucosa", "rectum-circular", "rectum-longitudinal", "rectum-adventitia")): shell(name, 6, 42, .0030 + .0016*k, .0044 + .0016*k, -12 + 26*k, 192, n=26, m=36)
+for a in np.radians(np.linspace(17, 38, 4)): tube("rectum-submucosa", spot(np.linspace(8, 40, 9), a + .05*np.sin(np.arange(9)*2.), rad(np.linspace(8, 40, 9)) + .0061), .0005, 30, 5)
+grid("rectovaginal-septum", np.stack([np.stack([np.linspace(-w, w, 11), np.full(11, y), np.full(11, z) - 6*np.linspace(-w, w, 11)**2], 1) for y, z, w in zip(np.linspace(.8560, .8180, 14), np.linspace(-.0275, -.0215, 14), np.linspace(.0120, .0085, 14))]))
+v = np.linspace(.850, .966, 46); w = np.interp(v, [.85, .88, .92, .966], [.009, .018, .026, .030]); X = np.linspace(-1, 1, 25)[:, None]*w; Y = np.tile(v, (25, 1)); P = shoot(sacrum, np.stack([X, Y, X*0 + .1], -1).reshape(-1, 3), np.tile([0, 0, -1.], (X.size, 1))).reshape(25, 46, 3); P = fill(P, 1.); m = median_filter(P[..., 2], 9, mode="nearest"); grid("presacral-fascia", np.stack([X, Y, gaussian_filter(m, 2, mode="nearest") + .0030], -1))
+def sides2(s):
+    ribbon("lateral-ligaments", np.array([(.0190, .8600, -.0480), (.0195, .8560, -.0505), (.0185, .8520, -.0520)])*s, np.array([(.0430, .8690, -.0520), (.0440, .8640, -.0545), (.0430, .8590, -.0560)])*s, 12, 9, (0, .0012, 0))
+both("", sides2)
+blob("posterior-fornix", (0, .8600, -.0275), (.0085, .0036, .0024), ((1, 0, 0), (0, .95, .2), (0, -.2, .95)))
+
+# salivary glands: ear canal, parapharyngeal space, sublingual fold
+ear = source("09:Tragus.l").vertices.mean(0); print("tragus", ear.round(4))
+def face(s):
+    tube("ear-canal", np.array([ear + [-.002, .001, -.004], ear + [-.010, .002, -.006], ear + [-.018, .001, -.005], ear + [-.024, -.001, -.003]])*s, [.0042, .0036, .0033, .0036], 26, 22)
+    tube("parapharyngeal-space", np.array([(.0270, 1.5720, .0085), (.0262, 1.5600, .0095), (.0250, 1.5450, .0110), (.0235, 1.5300, .0135), (.0225, 1.5180, .0155)])*s, [.0088, .0086, .0068, .0042, .0012], 34, 16, flat=.55)
+    tube("sympathetic-trunk", np.array([(.0182, 1.5040, -.0055), (.0190, 1.4930, -.0035), (.0190, 1.4810, -.0020), (.0186, 1.4690, -.0015)])*s, .0011, 26, 8)
+    tube("sublingual-fold", np.array([(.0140, 1.5212, .0520), (.0118, 1.5218, .0575), (.0090, 1.5216, .0625), (.0060, 1.5195, .0655)])*s, [.0008, .0015, .0016, .0010], 24, 8)
+both("", face)
 
 
 def write(path):

@@ -444,7 +444,21 @@
     "nodes-central": ["91:nodes-central"],
     "intermesenteric-plexus": ["91:intermesenteric-plexus"],
     "inferior-mesenteric-ganglion": ["91:inferior-mesenteric-ganglion"],
-    "colic-nerves": ["91:colic-nerves"]
+    "colic-nerves": ["91:colic-nerves"],
+    "haustral-grooves": ["91:haustral-grooves"],
+    "colon-serosa": ["91:colon-serosa"],
+    "colon-longitudinal": ["91:colon-longitudinal"],
+    "auerbach": ["91:auerbach"],
+    "colon-circular": ["91:colon-circular"],
+    "meissner": ["91:meissner"],
+    "colon-submucosa": ["91:colon-submucosa"],
+    "colon-mucosa": ["91:colon-mucosa"],
+    "gastrocolic": ["08:Greater omentum | gastrocolic"],
+    "cystocolic": ["91:cystocolic"],
+    "caecal-arteries": ["91:caecal-arteries"],
+    "small-intestine": ["08:Jejunum"],
+    "diaphragm": ["04:Diaphragm"],
+    "iliac-vessels": ["05:Internal iliac artery.l", "05:Internal iliac vein.l"]
   },
   "rectum-anal-canal": {
     "rectum": ["08:Sigmoid colon | rectum"],
@@ -512,7 +526,20 @@
     "ovaries": ["91:ovaries"],
     "broad-ligament": ["91:broad-ligament"],
     "female-bladder": ["91:female-bladder"],
-    "female-peritoneum": ["91:female-peritoneum"]
+    "female-peritoneum": ["91:female-peritoneum"],
+    "rectal-ampulla": ["91:rectal-ampulla"],
+    "rectum-adventitia": ["91:rectum-adventitia"],
+    "rectum-longitudinal": ["91:rectum-longitudinal"],
+    "rectum-circular": ["91:rectum-circular"],
+    "rectum-submucosa": ["91:rectum-submucosa"],
+    "rectum-mucosa": ["91:rectum-mucosa"],
+    "presacral-fascia": ["91:presacral-fascia"],
+    "lateral-ligaments": ["91:lateral-ligaments"],
+    "rectovesical-pouch": ["91:rectovesical-pouch"],
+    "rectouterine-pouch": ["91:rectouterine-pouch"],
+    "rectovaginal-septum": ["91:rectovaginal-septum"],
+    "posterior-fornix": ["91:posterior-fornix"],
+    "bulb-of-penis": ["08:Corpus spongiosum of penis"]
   },
   "peritoneum": {
     "liver": ["08:Liver"],
@@ -579,7 +606,14 @@
     "ovaries": ["91:ovaries"],
     "broad-ligament": ["91:broad-ligament"],
     "female-bladder": ["91:female-bladder"],
-    "female-peritoneum": ["91:female-peritoneum"]
+    "female-peritoneum": ["91:female-peritoneum"],
+    "diaphragm": ["04:Diaphragm"],
+    "diaphragm-peritoneum": ["91:diaphragm-peritoneum"],
+    "posterior-peritoneum": ["91:posterior-peritoneum"],
+    "treitz-fascia": ["91:treitz-fascia"],
+    "rectovesical-pouch": ["91:rectovesical-pouch"],
+    "vesicouterine-pouch": ["91:vesicouterine-pouch"],
+    "rectouterine-pouch": ["91:rectouterine-pouch"]
   },
   "salivary-glands": {
     "parotid": ["08:Parotid gland.l"],
@@ -629,9 +663,19 @@
     "lingual-nerve": ["07:Lingual nerve.l"],
     "chorda-tympani": ["07:Chorda tympani.l"],
     "submandibular-ganglion": ["91:submandibular-ganglion | left-half"],
-    "otic-ganglion": ["91:otic-ganglion | left-half", "91:lesser-petrosal | left-half"],
+    "otic-ganglion": ["91:otic-ganglion | left-half"],
     "external-carotid-plexus": ["91:external-carotid-plexus | left-neck"],
     "sublingual-artery": ["91:sublingual-artery | left-half"],
-    "lingual-vein": ["05:Lingual vein.l"]
+    "lingual-vein": ["05:Lingual vein.l"],
+    "platysma": ["04:Platysma.l"],
+    "cervical-fascia": ["04:Superficial investing cervical fascia.l"],
+    "zygomatic-arch": ["01:Zygomatic bone.l"],
+    "ear-canal": ["91:ear-canal | left-half"],
+    "hyoid": ["01:Hyoid bone | left-half"],
+    "parapharyngeal-space": ["91:parapharyngeal-space | left-half"],
+    "sympathetic-trunk": ["91:sympathetic-trunk | left-half"],
+    "transverse-facial": ["05:Transverse facial artery.l"],
+    "sublingual-fold": ["91:sublingual-fold | left-half"],
+    "lesser-petrosal": ["91:lesser-petrosal | left-half"]
   }
 }
