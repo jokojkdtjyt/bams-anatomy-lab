@@ -8,7 +8,7 @@ type Cell = { id: string; x: number; y: number; w: number; h: number; name: [num
 const CELLS: Cell[] = [
   { id: "mucous-cell", x: 84, y: 242, w: 92, h: 120, name: [84, 330] },
   { id: "chief-cell", x: 204, y: 242, w: 100, h: 120, name: [204, 330] },
-  { id: "parietal-cell", x: 362, y: 246, w: 158, h: 140, name: [362, 254] },
+  { id: "parietal-cell", x: 362, y: 246, w: 158, h: 140, name: [362, 344] },
   { id: "g-cell", x: 556, y: 246, w: 104, h: 116, name: [556, 334] },
   { id: "d-cell", x: 696, y: 246, w: 96, h: 116, name: [696, 334] },
   { id: "ecl-cell", x: 362, y: 456, w: 104, h: 84, name: [362, 526] },
@@ -18,11 +18,26 @@ const ROADS: { id: string; path: string; bar?: string; label: string; short: str
   { id: "ach", path: "M150 520 C200 470 246 400 296 316", label: "Acetylcholine", short: "ACh", at: [196, 418], of: (now) => now.nerve },
   { id: "grp", path: "M168 556 C330 624 520 560 556 352", label: "GRP", short: "GRP", at: [486, 548], of: (now) => now.nerve },
   { id: "gastrin", path: "M500 246 L454 246", label: "Gastrin", short: "Gastrin", at: [478, 212], of: (now) => now.gastrin },
-  { id: "histamine", path: "M362 410 L362 332", label: "Histamine", short: "Histamine", at: [424, 382], of: (now) => now.histamine },
+  { id: "histamine", path: "M362 410 L362 358", label: "Histamine", short: "Histamine", at: [424, 382], of: (now) => now.histamine },
   { id: "somatostatin", path: "M644 246 L618 246", bar: "M614 228 L614 264", label: "Somatostatin", short: "Brake", at: [628, 184], of: (now) => now.brake },
   { id: "acid-d", path: "M696 146 L696 178", label: "", short: "", at: [0, 0], of: (now) => now.brake },
   { id: "duodenum", path: "M660 520 C560 470 480 420 432 330", bar: "M416 340 L446 318", label: "Secretin, CCK", short: "Secretin, CCK", at: [640, 452], of: (now) => now.duodenum },
 ];
+
+const dots = (list: [number, number][], r: number, fill: string, opacity = .9) => list.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={r} fill={fill} opacity={opacity} />);
+const LINE = "#3d2a2c";
+/** What a histologist sees in each cell. x and y go from -1 to 1 inside the cell. */
+function Inside({ id, x, y, w, h, active }: { id: string; x: number; y: number; w: number; h: number; active: number }) {
+  const at = (a: number, b: number): [number, number] => [x + a * w / 2, y + b * h / 2];
+  const nucleus = (a: number, b: number, rx: number, ry: number) => { const [cx, cy] = at(a, b); return <><ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill="#8d4a4a" opacity=".78" stroke={LINE} strokeWidth="1.4" /><circle cx={cx - rx * .25} cy={cy - ry * .2} r={Math.min(rx, ry) * .28} fill={LINE} opacity=".55" /></>; };
+  const grid = (n: number, from: number, to: number, half: number): [number, number][] => Array.from({ length: n }, (_, i) => at(((i * .7549) % 1) * 2 * half - half, from + (to - from) * ((i * .5698 + .13) % 1)));
+  if (id === "mucous-cell") return <>{dots(grid(26, -.82, .3, .58), 6.5, "#fff", .62)}{nucleus(0, .74, 20, 8)}</>;
+  if (id === "chief-cell") return <>{[.34, .46, .58, .7, .82].map((b) => <path key={b} d={`M${at(-.72, b).join(" ")} Q${at(0, b + .1).join(" ")} ${at(.72, b).join(" ")}`} fill="none" stroke={LINE} strokeWidth="1.6" opacity=".28" />)}{dots(grid(24, -.84, .02, .56), 5, "#7a3f66", .85 - .4 * active)}{nucleus(0, .42, 15, 14)}</>;
+  if (id === "parietal-cell") { const roads = [[at(0, -1), at(0, -.62)], [at(0, -.62), at(-.42, -.4), at(-.56, .02), at(-.46, .4)], [at(0, -.62), at(.42, -.4), at(.56, .02), at(.46, .4)]].map((list) => "M" + list.map((p) => p.join(" ")).join(" L")).join(" ");
+    return <>{grid(46, -.62, .86, .82).map(([cx, cy], i) => <ellipse key={i} cx={cx} cy={cy} rx="5.4" ry="2.7" transform={`rotate(${(i * 53) % 180} ${cx} ${cy})`} fill="#7c2d25" opacity=".42" />)}
+      <path d={roads} fill="none" stroke={LINE} strokeWidth={11 + 6 * active} strokeLinecap="round" strokeLinejoin="round" opacity=".5" /><path d={roads} fill="none" stroke="#fff4dc" strokeWidth={8 + 6 * active} strokeLinecap="round" strokeLinejoin="round" />{nucleus(0, .22, 21, 19)}</>; }
+  return <>{dots(grid(id === "ecl-cell" ? 18 : 22, id === "ecl-cell" ? -.5 : .28, .86, .7), 3.6, id === "g-cell" ? "#5c3d00" : LINE, .8 - .45 * active)}{nucleus(0, id === "ecl-cell" ? -.1 : -.12, 14, 13)}</>;
+}
 
 /** The gastric wall as a circuit: who pushes the parietal cell and who brakes it. */
 export default function WallView({ structures, wall, scene, running, onPick, onAcid }: { structures: LessonStructure[]; wall: Wall; scene: Pick<ViewerScene, "mode" | "focus" | "answered" | "wrongId">; running: boolean; onPick: (id: string) => void; onAcid: (level: number) => void }) {
@@ -91,8 +106,8 @@ export default function WallView({ structures, wall, scene, running, onPick, onA
       const { id, x, y, w, h } = cell;
       const active = work[id];
       return <g key={id} className={"cell" + (dim(id) ? " dim" : "")} {...touch(id)}>
-        <path d={`M${x - w * .36} ${y - h / 2} Q${x} ${y - h * .56} ${x + w * .36} ${y - h / 2} Q${x + w * .52} ${y - h * .1} ${x + w * .5} ${y + h * .26} Q${x + w * .46} ${y + h * .52} ${x} ${y + h * .52} Q${x - w * .46} ${y + h * .52} ${x - w * .5} ${y + h * .26} Q${x - w * .52} ${y - h * .1} ${x - w * .36} ${y - h / 2} Z`} fill={colorOf(id)} style={{ transform: `scale(${1 + active * .07})`, transformOrigin: `${x}px ${y}px` }} />
-        <circle cx={x} cy={y + (id === "parietal-cell" ? 40 : 6)} r={w * .13} fill="#14241d" opacity=".22" />
+        <path d={`M${x - w * .36} ${y - h / 2} Q${x} ${y - h * .56} ${x + w * .36} ${y - h / 2} Q${x + w * .52} ${y - h * .1} ${x + w * .5} ${y + h * .26} Q${x + w * .46} ${y + h * .52} ${x} ${y + h * .52} Q${x - w * .46} ${y + h * .52} ${x - w * .5} ${y + h * .26} Q${x - w * .52} ${y - h * .1} ${x - w * .36} ${y - h / 2} Z`} fill={colorOf(id)} stroke={LINE} strokeWidth="2.2" strokeLinejoin="round" style={{ transform: `scale(${1 + active * .07})`, transformOrigin: `${x}px ${y}px` }} />
+<Inside id={id} x={x} y={y} w={w} h={h} active={active} />
         {named && <text x={cell.name[0]} y={cell.name[1]} textAnchor="middle"><tspan className="long">{labelOf(id)}</tspan><tspan className="brief" x={cell.name[0]}>{labelOf(id).replace(/^(Mucous|Chief) cell/, "$1")}</tspan></text>}
       </g>;
     })}

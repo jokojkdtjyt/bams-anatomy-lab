@@ -295,7 +295,7 @@ export default function ThroatExperience({ lesson }: { lesson: ThroatLesson }) {
             </>}
             {panel === "tools" && <StudyTools lesson={lesson} onFocus={(ids) => { setFocus(ids); if (ids.length) goSee(ids[0]); }} />}
           </div>
-          <p className="credits">A simplified model for learning. Swallowing runs at true speed unless you slow it down. <a href="https://github.com/jokojkdtjyt/bams-anatomy-lab/blob/main/ATTRIBUTION.md" target="_blank" rel="noreferrer">Model credits and licences</a></p>
+          <p className="credits">A simplified model for learning. Salivary gland adapted from the Human Reference Atlas (HuBMAP), Rachel Bajema, CC BY 4.0. Swallowing runs at true speed unless you slow it down. <a href="https://github.com/jokojkdtjyt/bams-anatomy-lab/blob/main/ATTRIBUTION.md" target="_blank" rel="noreferrer">Model credits and licences</a></p>
         </div>}
     </div>
   </div>;

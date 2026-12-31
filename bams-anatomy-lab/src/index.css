@@ -398,3 +398,4 @@ textarea { width: 100%; padding: 14px 18px; margin: 4px 0 12px; border: 1px soli
 .duct text { font-size: 18px; fill: var(--soft); }
 .duct .place { font-size: 20px; }
 @media (max-width: 760px) { .bile text { font-size: 23px; } .bile .place { font-size: 23px; } .bile .box { font-size: 19.5px; } .bile .box.tight { font-size: 18px; } }
+@media (max-width: 760px) { .saliva text, .saliva .place { font-size: 22px; } }

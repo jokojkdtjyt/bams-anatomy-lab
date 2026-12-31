@@ -27,7 +27,25 @@ export function Tracing({ body, drive, brief }: { body: Body; drive: Drive; brie
 
 export type Duct = { flow: number; mucous: boolean };
 type DuctProps = { structures: LessonStructure[]; duct: Duct; scene: Pick<ViewerScene, "mode" | "focus" | "answered" | "wrongId">; running: boolean; onPick: (id: string) => void };
-const WALL = "#e6b3a5", NA = "#3f7fb5", K = "#d98a2b", HCO = "#7a62a8";
+const NA = "#3f7fb5", K = "#d98a2b", HCO = "#7a62a8";
+
+/** The atlas drawing of the submandibular gland, turned so that the duct leads to the mouth. Points are in the drawing. */
+const file = (name: string) => import.meta.env.BASE_URL + "cells/" + name + ".webp";
+type Point = [number, number];
+const at = ([x, y]: Point): Point => [24 + (x - 170) * .72, 140 + (y - 155) * .72];
+const MAIN: Point[] = [[498, 518], [600, 531], [760, 556], [850, 572], [1000, 592], [1142, 602]];
+const LUMEN: Point[][] = ([[[362, 262], [392, 350], [440, 420], [480, 470]], [[558, 285], [525, 360], [490, 430], [482, 475]], [[318, 516], [365, 556], [430, 590], [462, 560]], [[680, 785], [600, 768], [530, 738], [462, 690], [452, 612], [468, 548]]] as Point[][]).map((start) => [...start, ...MAIN].map(at));
+const lengths = LUMEN.map((line) => line.map((p, i) => i ? Math.hypot(p[0] - line[i - 1][0], p[1] - line[i - 1][1]) : 0));
+const totals = lengths.map((list) => list.reduce((a, b) => a + b, 0));
+const along = (road: number, s: number): Point => { let left = s * totals[road], i = 1; const line = LUMEN[road], list = lengths[road]; while (i < line.length - 1 && left > list[i]) left -= list[i++]; const k = Math.min(1, left / list[i]); return [line[i - 1][0] + (line[i][0] - line[i - 1][0]) * k, line[i - 1][1] + (line[i][1] - line[i - 1][1]) * k]; };
+const path = (list: Point[]) => "M" + list.map((p) => at(p).map((v) => v.toFixed(1)).join(" ")).join(" L");
+/** Where a click counts for each kind of cell. */
+const AREAS: [string, string, number, string][] = [
+  ["ductal-cell", "duct", 44, path([[400, 380], [450, 450], [462, 560]]) + path([[505, 420], [540, 495], [700, 520], [850, 505], [1140, 512]]) + path([[425, 620], [420, 700]]) + path([[475, 690], [480, 580], [540, 548], [700, 560], [860, 610], [1000, 655], [1140, 672]])],
+  ["mucous-cell", "mucous", 62, path([[310, 330], [310, 240], [360, 210], [415, 250], [420, 310]]) + path([[505, 330], [520, 240], [580, 220], [610, 290], [575, 350]]) + path([[400, 530], [350, 465], [270, 480], [270, 550], [330, 590]]) + path([[620, 745], [700, 725], [730, 770], [690, 815], [620, 815]])],
+  ["zymogen-cell", "serous", 40, path([[405, 480], [360, 430], [260, 420], [215, 480], [225, 540], [265, 590]]) + path([[675, 690], [750, 715], [775, 780], [750, 840], [660, 862]])],
+  ["myoepithelial-cell", "muscle", 20, path([[190, 560], [184, 480], [230, 405], [320, 390], [400, 440]]) + path([[270, 280], [285, 200], [350, 170], [430, 195], [450, 270]]) + path([[475, 260], [510, 195], [590, 195], [638, 270], [610, 350]]) + path([[660, 684], [740, 680], [800, 760], [780, 850], [700, 888], [640, 870]])],
+];
 
 /** From the acinus to the mouth: the primary saliva becomes the final saliva. */
 export function DuctView({ structures, duct, scene, running, onPick }: DuctProps) {
@@ -48,17 +66,15 @@ export function DuctView({ structures, duct, scene, running, onPick }: DuctProps
       const keep = Math.min(1, Math.max(0, (osmolality(flow.current) - 50) / 160));
       dots.forEach((dot, i) => {
         const kind = dot.dataset.ion!, seed = (i * .618) % 1, s = (clock + seed) % 1;
-        const lane = 268 + ((i * 37) % 64);
-        let x = 252 + s * 470, y = lane, show = Math.min(1, s * 12) * Math.min(1, (1 - s) * 12);
+        const road = i % 4, side = i % 2 ? 1 : -1;
+        const place = (u: number, k = 0): Point => { const [px, py] = along(road, u), wide = px > 500 ? 26 : 9; return [px, py + side * (((i * 37) % 10) / 10) * wide * (1 - k)]; };
+        let [x, y] = place(s), show = Math.min(1, s * 12) * Math.min(1, (1 - s) * 12);
+        const door = .74 + .18 * ((i * .37) % 1), wall = 92;
         if (kind === "na") {
-          // Sodium and chloride leave through the wall. In a hurry, many of them stay.
-          const leaves = seed * 1.0 > .12 + .72 * keep, door = .22 + .5 * ((i * .37) % 1);
-          if (leaves && s > door) { const k = Math.min(1, (s - door) * 5); x = 252 + door * 470 + k * 26; y = lane + (lane < 300 ? -1 : 1) * k * 128; show *= 1 - Math.max(0, k - .6) * 2.5; }
-        } else {
-          const door = .16 + .5 * ((i * .41) % 1);
-          if (s < door) show = 0;
-          else { const k = Math.min(1, (s - door) * 6), from = i % 2 ? 412 : 188; y = from + (lane - from) * k; show = Math.min(1, k * 2) * Math.min(1, (1 - s) * 12); }
-        }
+          // Sodium and chloride leave through the wall of the duct. In a hurry, many of them stay.
+          if (seed > .12 + .72 * keep && s > door) { const k = Math.min(1, (s - door) * 9), [dx, dy] = place(door); x = dx + k * 14; y = dy + side * k * wall; show *= 1 - Math.max(0, k - .6) * 2.5; }
+        } else if (s < door) show = 0;
+        else { const k = Math.min(1, (s - door) * 10), [dx, dy] = place(door); y = k < 1 ? dy + side * (1 - k) * wall : y; if (k < 1) x = dx + k * 10; show = Math.min(1, k * 2) * Math.min(1, (1 - s) * 12); }
         dot.setAttribute("cx", x.toFixed(1)); dot.setAttribute("cy", y.toFixed(1)); dot.setAttribute("opacity", Math.max(0, show).toFixed(2));
       });
     };
@@ -66,24 +82,24 @@ export function DuctView({ structures, duct, scene, running, onPick }: DuctProps
     return () => cancelAnimationFrame(raf);
   }, [running]);
   const book = new Map(structures.map((item) => [item.id, item]));
-  const colorOf = (id: string) => scene.wrongId === id ? "#d92d20" : scene.mode === "ask" && !scene.answered && scene.focus.includes(id) ? "#1d9a6c" : book.get(id)?.color ?? WALL;
-  const dim = (id: string) => scene.focus.length > 0 && !(scene.mode === "find" && !scene.answered) && !scene.focus.includes(id);
   const named = scene.mode === "explore" || scene.answered;
-  const touch = (id: string) => ({ className: "cell" + (dim(id) ? " dim" : ""), onClick: () => onPick(id), role: "button", tabIndex: -1, "aria-label": named ? book.get(id)?.label : "A cell" });
-  const wedge = (a: number, wide: number) => { const at = (r: number, d: number) => `${(150 + r * Math.cos(d)).toFixed(1)} ${(300 + r * Math.sin(d)).toFixed(1)}`; return `M${at(34, a - wide)} L${at(112, a - wide)} A112 112 0 0 1 ${at(112, a + wide)} L${at(34, a + wide)} Z`; };
-  const cells: [string, number][] = [["zymogen-cell", 2.2], ["zymogen-cell", 2.85], ["mucous-cell", 3.5], ["zymogen-cell", 4.15], ["mucous-cell", 1.55], ["zymogen-cell", 4.75], ["zymogen-cell", .98], ["mucous-cell", 5.32]];
-  const share = Math.min(1, osm / 260);
-  return <svg ref={host} viewBox="0 104 780 524" className="wall duct" role="group" aria-label="A salivary gland and its duct">
-    <text className="place" x="24" y="132">Acinus</text><text className="place" x="430" y="132">Duct</text><text className="place" x="756" y="132" textAnchor="end">To the mouth</text>
-    <g {...touch("myoepithelial-cell")}><path d="M52 214 Q16 300 58 392 M96 168 Q150 142 214 176 M92 436 Q148 462 212 430" fill="none" stroke={colorOf("myoepithelial-cell")} strokeWidth="13" strokeLinecap="round" /></g>
-    {cells.map(([id, a], i) => <g key={i} {...touch(id)}><path d={wedge(a, .29)} fill={colorOf(id)} stroke="var(--page)" strokeWidth="4" strokeLinejoin="round" /><circle cx={150 + 88 * Math.cos(a)} cy={300 + 88 * Math.sin(a)} r="10" fill="#14241d" opacity=".25" /></g>)}
-    <path d="M150 268 H760 V340 H150 A34 34 0 0 1 150 268 Z" fill={duct.mucous ? "#cdd9c6" : "#bfe0ea"} opacity=".75" />
-    {["M236 206 H756 V262 H262 Z", "M236 394 H756 V346 H262 Z"].map((d, k) => <g key={d} {...touch("ductal-cell")}><path d={d} fill={colorOf("ductal-cell")} />{[340, 440, 540, 640].map((x) => <path key={x} d={k ? `M${x} 346 V394` : `M${x} 206 V262`} stroke="var(--page)" strokeWidth="4" />)}</g>)}
-    {Array.from({ length: 46 }, (_, i) => <circle key={i} data-ion="na" r="6" fill={NA} opacity="0" />)}
-    {Array.from({ length: 20 }, (_, i) => <circle key={"k" + i} data-ion="k" r="6" fill={i % 3 ? K : HCO} opacity="0" />)}
-    <g className="legend"><circle cx="300" cy="466" r="7" fill={NA} /><text x="316" y="472">Na⁺, Cl⁻ go out, without water</text><circle cx="300" cy="498" r="7" fill={K} /><circle cx="318" cy="498" r="7" fill={HCO} /><text x="334" y="504">K⁺, HCO₃⁻ come in</text></g>
-    <g className="scale"><text x="24" y="560">Final saliva</text><text x="756" y="560" textAnchor="end">{osm > 120 ? "More than 120 mOsm/L" : `About ${Math.round(osm / 10) * 10} mOsm/L`}</text>
-      <rect x="24" y="574" width="732" height="12" rx="6" style={{ fill: "var(--line)" }} /><rect x="24" y="574" width={732 * share} height="12" rx="6" style={{ fill: "var(--accent)" }} />
-      <path d="M756 566 V594" style={{ stroke: "var(--ink)" }} strokeWidth="3" /><text x="756" y="620" textAnchor="end">Plasma: never reached</text></g>
+  const touch = (id: string) => ({ onClick: () => onPick(id), role: "button", tabIndex: -1, "aria-label": named ? book.get(id)?.label : "A cell" });
+  const share = Math.min(1, osm / 260), faded = scene.focus.length > 0 && !(scene.mode === "find" && !scene.answered);
+  const mark = (id: string) => scene.wrongId === id ? "#d92d20" : scene.mode === "ask" && !scene.answered && scene.focus.includes(id) ? "#1d9a6c" : undefined;
+  const picture = (name: string) => <image href={file(name)} x="24" y="140" width="705.6" height="532.8" />;
+  return <svg ref={host} viewBox="0 104 780 676" className="wall duct saliva" role="group" aria-label="A salivary gland and its duct">
+    <text className="place" x="24" y="132">Acini</text><text className="place" x="450" y="132" textAnchor="middle">Vessels</text><text className="place" x="756" y="132" textAnchor="end">To the mouth</text>
+    <path d={LUMEN.map((line) => "M" + line.map((p) => p.join(" ")).join(" L")).join(" ")} fill="none" stroke={duct.mucous ? "#cdd9c6" : "#bfe0ea"} strokeWidth="26" strokeLinejoin="round" opacity=".75" />
+    <path d={`M${at([835, 545]).join(" ")} L${at([1142, 545]).join(" ")} L${at([1142, 668]).join(" ")} L${at([835, 600]).join(" ")} Z`} fill={duct.mucous ? "#cdd9c6" : "#bfe0ea"} opacity=".75" />
+    <g opacity={faded ? .28 : 1} style={{ transition: "opacity .45s" }}>{picture("salivary")}</g>
+    {AREAS.map(([id, name, wide, d]) => <g key={id} {...touch(id)} className="cell">
+      {faded && scene.focus.includes(id) && picture("salivary-" + name)}
+      <path d={d} fill="none" stroke={mark(id) ?? "transparent"} strokeOpacity={mark(id) ? .5 : 0} strokeWidth={wide * .72} strokeLinecap="round" strokeLinejoin="round" pointerEvents="stroke" /></g>)}
+    {Array.from({ length: 56 }, (_, i) => <circle key={i} data-ion="na" r="4.8" fill={NA} stroke="#fff" strokeWidth="1" opacity="0" pointerEvents="none" />)}
+    {Array.from({ length: 28 }, (_, i) => <circle key={"k" + i} data-ion="k" r="4.8" fill={i % 3 ? K : HCO} stroke="#fff" strokeWidth="1" opacity="0" pointerEvents="none" />)}
+    <g className="legend"><circle cx="500" cy="614" r="7" fill={NA} /><text x="516" y="620">Na⁺, Cl⁻ go out, no water</text><circle cx="500" cy="646" r="7" fill={K} /><circle cx="518" cy="646" r="7" fill={HCO} /><text x="534" y="652">K⁺, HCO₃⁻ come in</text></g>
+    <g className="scale"><text x="24" y="712">Final saliva</text><text x="756" y="712" textAnchor="end">{osm > 120 ? "More than 120 mOsm/L" : `About ${Math.round(osm / 10) * 10} mOsm/L`}</text>
+      <rect x="24" y="726" width="732" height="12" rx="6" style={{ fill: "var(--line)" }} /><rect x="24" y="726" width={732 * share} height="12" rx="6" style={{ fill: "var(--accent)" }} />
+      <path d="M756 718 V746" style={{ stroke: "var(--ink)" }} strokeWidth="3" /><text x="756" y="770" textAnchor="end">Plasma: never reached</text></g>
   </svg>;
 }
