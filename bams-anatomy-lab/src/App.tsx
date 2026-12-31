@@ -2,13 +2,16 @@ import { lazy, Suspense } from "react";
 import Lesson7Experience from "./Lesson7Experience";
 import { PHYSIOLOGY } from "./physiology/gastric";
 import { throat } from "./throat/content";
+import { bile } from "./bile/content";
 
 const ThroatExperience = lazy(() => import("./throat/ThroatExperience"));
+const BileExperience = lazy(() => import("./bile/BileExperience"));
 const PhysiologyExperience = lazy(() => import("./physiology/PhysiologyExperience"));
 
 export default function App() {
   const id = new URLSearchParams(window.location.search).get("lesson");
   if (id === throat.id) return <Suspense fallback={<div className="lab" />}><ThroatExperience lesson={throat} /></Suspense>;
+  if (id === bile.id) return <Suspense fallback={<div className="lab" />}><BileExperience lesson={bile} /></Suspense>;
   const living = PHYSIOLOGY.find((lesson) => lesson.id === id);
   if (living) return <Suspense fallback={<div className="lab" />}><PhysiologyExperience lesson={living} /></Suspense>;
   return <Lesson7Experience />;

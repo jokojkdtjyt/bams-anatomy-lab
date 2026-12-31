@@ -3,6 +3,7 @@ import { ANATOMY_SYSTEMS } from "@/lesson/content";
 import { LESSONS } from "@/lesson/lessons";
 import { PHYSIOLOGY } from "@/physiology/gastric";
 import { throat } from "@/throat/content";
+import { bile } from "@/bile/content";
 import { Row } from "./Shell";
 
 /** Units that already have a lesson are listed above as links. */
@@ -21,7 +22,7 @@ export default function Library({ onOpen }: { onOpen: (lesson: string) => void }
       <ul className="units">{system.units.filter((unit) => system.status !== "available" || !READY.includes(unit)).map((unit) => <li key={unit}>{unit}</li>)}</ul>
     </Row>)}</div>
     <h2 className="part">Physiology</h2>
-    <div className="rows wide"><Row title={throat.title} note="Living throat" open={false} onClick={() => onOpen(throat.id)} />{PHYSIOLOGY.map((lesson) => <Row key={lesson.id} title={lesson.title} note="Living stomach" open={false} onClick={() => onOpen(lesson.id)} />)}</div>
+    <div className="rows wide"><Row title={throat.title} note="Living throat" open={false} onClick={() => onOpen(throat.id)} />{PHYSIOLOGY.map((lesson) => <Row key={lesson.id} title={lesson.title} note="Living stomach" open={false} onClick={() => onOpen(lesson.id)} />)}<Row title={bile.title} note="Living bile and pancreas" open={false} onClick={() => onOpen(bile.id)} /></div>
     <footer className="foot"><span>BAMS is a study aid, not medical advice</span><a href="https://github.com/jokojkdtjyt/bams-anatomy-lab/blob/main/ATTRIBUTION.md" target="_blank" rel="noreferrer">Model credits and licences</a></footer>
   </main>;
 }

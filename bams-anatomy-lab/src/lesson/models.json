@@ -677,5 +677,21 @@
     "transverse-facial": ["05:Transverse facial artery.l"],
     "sublingual-fold": ["91:sublingual-fold | left-half"],
     "lesser-petrosal": ["91:lesser-petrosal | left-half"]
+  },
+  "bilio-pancreatic": {
+    "liver": ["08:Liver"],
+    "hepatic-ducts": ["91:hepatic-ducts"],
+    "common-hepatic-duct": ["91:common-hepatic-duct"],
+    "cystic-duct": ["91:cystic-duct"],
+    "gallbladder": ["08:Gallbladder"],
+    "bile-duct": ["08:Bile duct"],
+    "sphincter": ["91:sphincter"],
+    "duodenum": ["08:Duodenum"],
+    "stomach": ["08:Stomach"],
+    "pancreas": ["08:Pancreas"],
+    "pancreatic-duct": ["08:Pancreatic duct"],
+    "small-intestine": ["08:Jejunum"],
+    "terminal-ileum": ["91:terminal-ileum"],
+    "portal-vein": ["05:Hepatic portal vein", "05:Superior mesenteric vein", "91:splenomesenteric-trunk"]
   }
 }

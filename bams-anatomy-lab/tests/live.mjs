@@ -183,6 +183,48 @@ try {
   }
   console.log("PASS bucco-oesophageal phase:", placed, "bets, 6 missions, all rounds");
 
+  // Bilio-pancreatic secretion: every bet, the missions and all rounds
+  await page.goto(address.replace(/[?].*$/, "") + "?lesson=bilio-pancreatic");
+  await page.getByRole("heading", { name: "Bilio-pancreatic secretion", exact: true }).waitFor();
+  await page.waitForFunction(() => document.querySelector(".viewer canvas") && !document.querySelector(".stage .status"));
+  await button("Play").click();
+  let bile = 0;
+  for (let i = 0; i < 7; i++) {
+    await page.locator(".row-head").nth(i).click();
+    while (await page.locator(".bet .choice").count()) {
+      await page.locator(".bet .choice").first().click();
+      expect(await page.locator(".bet .choice.good").count() === 1, "A bet without one right answer: " + await page.locator(".bet .ask").innerText());
+      await page.locator(".bet .btn").click();
+      bile++;
+    }
+    await page.getByText("What to keep").waitFor();
+    await page.locator(".row-head").nth(i).click();
+  }
+  expect(await page.locator(".row-head").count() === 7 && bile === 32, `Expected 7 chapters and 32 bets, played ${bile}`);
+  const mission = (text) => page.locator(".goals .done", { hasText: text }).waitFor({ timeout: 120000 });
+  const picture4 = (text) => page.locator(".nav-links").getByRole("button", { name: text, exact: true }).click();
+  await button("Try it").click();
+  await button("Fats").click(); await mission("Empty the gallbladder");
+  await button("VIP").click(); await mission("A meal with a closed gate");
+  await button("End of the ileum").click(); await mission("Break the cycle");
+  await picture4("Pancreas"); await button("Acid").click(); await mission("Fight the acid");
+  await picture4("Fat"); await mission("Digest a whole drop");
+  await picture4("Enzymes"); await mission("Wake every enzyme");
+  await button("Trypsin wakes too early").click(); await mission("Save the gland");
+  await page.locator(".tabs").getByRole("button", { name: "Practise" }).click();
+  for (const level of ["Basics", "Detailed", "Advanced"]) for (const [mode, choices] of [["Predict Rises or falls?", 2], ["Choose Pick from four answers", 4]]) {
+    await button(level).click(); await button(mode).click();
+    const questions = Number((await page.locator(".tally span").first().innerText()).split(" of ")[1]);
+    for (let i = 0; i < questions; i++) {
+      expect(await page.locator(".choice").count() === choices, "Bile: wrong number of choices in " + mode + ", " + level + " " + (i + 1));
+      while (!(await page.locator(".rate").count())) await page.locator(".choice:enabled").first().click();
+      expect(await page.locator(".choice.good").count() === 1, "Bile: no single right answer in " + mode + ", " + level + " " + (i + 1));
+      await button("Solid").click();
+    }
+    await button("Back to the lesson").click();
+  }
+  console.log("PASS bilio-pancreatic secretion:", bile, "bets, 7 missions, all rounds");
+
   // From the liver in 3D to the liver on the CT
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto(address.replace(/[?].*$/, "") + "?lesson=liver");

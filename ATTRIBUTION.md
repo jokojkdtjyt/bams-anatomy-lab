@@ -51,3 +51,11 @@ The small parts missing from Z-Anatomy (ligaments of the liver, layers of the st
 ## Third-party software
 
 React, Three.js, Vite and other dependencies retain their respective upstream licences. Their licences are not replaced by this repository's CC BY-SA licence.
+
+## Cells of the bilio-pancreatic lesson
+
+- **Human Reference Atlas (HRA), 2D functional tissue units, HuBMAP, CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/), https://humanatlas.io/2d-ftu-illustrations
+  - Rachel Bajema, *2D Acinus FTU for Pancreas, v1.0*, https://doi.org/10.48539/HBM627.NNCW.688
+  - Rachel Bajema, *2D Intestinal Villus FTU for Small Intestine, v1.0*, https://doi.org/10.48539/HBM974.XQDB.889
+
+Changes made by BAMS: labels removed, the acinus turned and separated from its granules, a part of the wall of the villus cut out, S and I cells coloured on it, moving grains added. HuBMAP does not endorse BAMS.
