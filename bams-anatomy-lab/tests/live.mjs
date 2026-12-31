@@ -319,6 +319,48 @@ try {
   }
   console.log("PASS intestinal phase:", phase, "bets, 7 missions, all rounds");
 
+  // General principles: every bet, the missions and all rounds
+  await page.goto(address.replace(/[?].*$/, "") + "?lesson=digestive-principles");
+  await page.getByRole("heading", { name: "General principles of digestive physiology", exact: true }).waitFor();
+  await page.waitForFunction(() => document.querySelector(".viewer canvas") && !document.querySelector(".stage .status"));
+  await button("Play").click();
+  let body = 0;
+  for (let i = 0; i < 7; i++) {
+    await page.locator(".row-head").nth(i).click();
+    while (await page.locator(".bet .choice").count()) {
+      await page.locator(".bet .choice").first().click();
+      expect(await page.locator(".bet .choice.good").count() === 1, "A bet without one right answer: " + await page.locator(".bet .ask").innerText());
+      await page.locator(".bet .btn").click();
+      body++;
+    }
+    await page.getByText("What to keep").waitFor();
+    await page.locator(".row-head").nth(i).click();
+  }
+  expect(await page.locator(".row-head").count() === 7 && body === 34, `Expected 7 chapters and 34 bets, played ${body}`);
+  const picture7 = (text) => page.locator(".nav-links").getByRole("button", { name: text, exact: true }).click();
+  await button("Try it").click(); await picture7("Body");
+  await button("Follow a meal").click(); await goal("Follow one meal");
+  await button("Vagovagal reflex").click(); await goal("Make room for the meal");
+  await picture7("Wall"); await button("Cut the extrinsic nerves").click(); await button("Food").click(); await goal("The wall alone");
+  await button("Cut the extrinsic nerves").click();
+  await picture7("Rhythm"); await button("Parasympathetic").click(); await goal("Cross the line");
+  await picture7("Messengers"); await button("Somatostatin").click(); await goal("One molecule, three roads");
+  await picture7("Defence"); await page.locator(".chip", { hasText: "Mucus" }).click(); await page.locator(".chip", { hasText: "Tight junctions" }).click(); await goal("Open the wall");
+  await page.locator(".goals button", { hasText: "Call the antibodies" }).click(); await settle(9000); await page.locator(".chip", { hasText: "M cell" }).click(); await goal("Call the antibodies");
+  await page.locator(".tabs").getByRole("button", { name: "Practise" }).click();
+  for (const level of ["Basics", "Detailed", "Advanced"]) for (const [mode, choices] of [["Predict Up or down?", 2], ["Choose Pick from four answers", 4]]) {
+    await button(level).click(); await button(mode).click();
+    const questions = Number((await page.locator(".tally span").first().innerText()).split(" of ")[1]);
+    for (let i = 0; i < questions; i++) {
+      expect(await page.locator(".choice").count() === choices, "Principles: wrong number of choices in " + mode + ", " + level + " " + (i + 1));
+      while (!(await page.locator(".rate").count())) await page.locator(".choice:enabled").first().click();
+      expect(await page.locator(".choice.good").count() === 1, "Principles: no single right answer in " + mode + ", " + level + " " + (i + 1));
+      await button("Solid").click();
+    }
+    await button("Back to the lesson").click();
+  }
+  console.log("PASS general principles:", body, "bets, 7 missions, all rounds");
+
   // From the liver in 3D to the liver on the CT
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto(address.replace(/[?].*$/, "") + "?lesson=liver");

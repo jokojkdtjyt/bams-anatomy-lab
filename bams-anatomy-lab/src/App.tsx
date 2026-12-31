@@ -5,10 +5,12 @@ import { throat } from "./throat/content";
 import { bile } from "./bile/content";
 import { gut } from "./gut/content";
 import { transit } from "./transit/content";
+import { principles } from "./principles/content";
 
 const ThroatExperience = lazy(() => import("./throat/ThroatExperience"));
 const GutExperience = lazy(() => import("./gut/GutExperience"));
 const TransitExperience = lazy(() => import("./transit/TransitExperience"));
+const PrinciplesExperience = lazy(() => import("./principles/PrinciplesExperience"));
 const BileExperience = lazy(() => import("./bile/BileExperience"));
 const PhysiologyExperience = lazy(() => import("./physiology/PhysiologyExperience"));
 
@@ -17,6 +19,7 @@ export default function App() {
   if (id === throat.id) return <Suspense fallback={<div className="lab" />}><ThroatExperience lesson={throat} /></Suspense>;
   if (id === gut.id) return <Suspense fallback={<div className="lab" />}><GutExperience lesson={gut} /></Suspense>;
   if (id === transit.id) return <Suspense fallback={<div className="lab" />}><TransitExperience lesson={transit} /></Suspense>;
+  if (id === principles.id) return <Suspense fallback={<div className="lab" />}><PrinciplesExperience lesson={principles} /></Suspense>;
   if (id === bile.id) return <Suspense fallback={<div className="lab" />}><BileExperience lesson={bile} /></Suspense>;
   const living = PHYSIOLOGY.find((lesson) => lesson.id === id);
   if (living) return <Suspense fallback={<div className="lab" />}><PhysiologyExperience lesson={living} /></Suspense>;
