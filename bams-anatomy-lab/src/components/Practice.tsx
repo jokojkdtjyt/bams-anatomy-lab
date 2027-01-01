@@ -39,11 +39,12 @@ export default function Practice({ questions, onQuestion, lesson, mode, level, p
   const first = useMemo(() => {
     const list = questions ?? lesson.sets[level];
     if (mode !== "find") return list;
-    const targets = list.filter((item) => item.targetId);
-    if (targets.length) return targets;
-    // A level that asks only about ideas has nothing to find: it plays every part of the lesson instead.
-    const seen = new Set<string>();
-    return shuffled(Object.values(lesson.sets).flat().filter((item) => item.targetId && !seen.has(item.targetId) && seen.add(item.targetId)));
+    if (questions) return list.filter((item) => item.targetId);
+    // Each part is asked once in a round, even when several questions are about it.
+    const once = (items: Question[]) => { const seen = new Set<string>(); return items.filter((item) => item.targetId && !seen.has(item.targetId) && seen.add(item.targetId)); };
+    const targets = once(list);
+    // A level that asks mostly about ideas has too little to find: it plays every part of the lesson instead.
+    return targets.length > 3 ? targets : shuffled(once(Object.values(lesson.sets).flat()));
   }, [questions, lesson, level, mode]);
   const [queue, setQueue] = useState<Question[]>(first);
   const [index, setIndex] = useState(0);
@@ -67,7 +68,10 @@ export default function Practice({ questions, onQuestion, lesson, mode, level, p
   const answered = state === "right" || state === "shown";
   const kind: Mode = mode === "type" && !isTypeable(question) ? "choose" : mode;
   const options = useMemo(() => optionsFor(question, lesson), [question, index]);
-  const prompt = finished ? "" : mode === "find" ? "Find: " + question.answer
+  // A question with choices is about a part, but its answer may be a number or a sentence: ask for the part itself.
+  const part = mode === "find" && question?.options ? lesson.structures.find((item) => item.id === question.targetId)?.label.replace(/ \(.*\)$/, "") : undefined;
+  const asked = part ?? question?.answer;
+  const prompt = finished ? "" : mode === "find" ? "Find: " + asked
     : question.targetId && kind === "choose" ? "Which structure is highlighted?" : question.prompt;
 
   useEffect(() => {
@@ -186,7 +190,7 @@ export default function Practice({ questions, onQuestion, lesson, mode, level, p
       {state === "asking" && mode === "find" && !hint && <p>Click it in the model. Turn and zoom to look behind.</p>}
       {state === "near" && <p><b>Almost.</b> Check the spelling.</p>}
       {state === "wrong" && <p className="bad"><b>Not quite.</b> {mode === "find" && tried[0] ? `That is: ${(lesson.structures.find((item) => item.id === tried[0])?.label ?? "wrong structure")}. Try again.` : "Try again."}</p>}
-      {answered && <p className={state === "right" ? "good" : ""}><b>{state === "right" ? "Correct." : question.answer + "."}</b> <Say>{question.explanation}</Say></p>}
+      {answered && <p className={state === "right" ? "good" : ""}><b>{state === "right" ? "Correct." : asked + "."}</b> <Say>{question.explanation}</Say></p>}
       {hint === 1 && <p>{question.hint}</p>}
       {hint > 1 && <p className="letters" aria-label="Letter clue">{letterPattern(question.answer, hint - 1)}</p>}
     </div>

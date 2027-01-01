@@ -39,7 +39,7 @@ export type Life = {
   /** Returns true when something moved. */
   tick: (delta: number) => boolean;
   /** Which parts fill the screen now, and from which side. The whole model when left out. */
-  view?: () => { ids: string[]; side: [number, number, number] };
+  view?: () => { ids: string[]; side: [number, number, number]; /** How much room to leave around the parts. */ margin?: number };
   /** Firm parts that hide what is behind them, instead of glass. */
   solid?: boolean;
   /** Address of its own model, when it is not the lesson's. */
@@ -317,7 +317,7 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
     framed = ids;
     touched = false;
     const direction = options.keepSide ? (tween?.to.direction.clone() ?? pose().direction) : scene ? new THREE.Vector3(...scene.side).normalize() : naturalSide(ids);
-    fly(fit(ids, direction, scene ? 0.94 : ids.length ? 1.22 : 1.1), options.duration);
+    fly(fit(ids, direction, scene ? scene.margin ?? 0.94 : ids.length ? 1.22 : 1.1), options.duration);
   };
 
   const style = () => {

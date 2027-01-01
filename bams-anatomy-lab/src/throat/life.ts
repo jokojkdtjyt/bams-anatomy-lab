@@ -22,8 +22,8 @@ const FRAMES: Record<Stage, { ids: string[]; side: [number, number, number] }> =
   tube: { ids: ["larynx", "upper-oesophagus", "lower-oesophagus", "los", "stomach"], side: [.8, .06, .62] },
 };
 /** The lower gate from near by, and the floor of the mouth from below the mandible. */
-const CLOSE: Record<NonNullable<Drive["close"]>, { ids: string[]; side: [number, number, number] }> = {
-  gate: { ids: ["los", "stomach"], side: [.8, .06, .62] },
+const CLOSE: Record<NonNullable<Drive["close"]>, { ids: string[]; side: [number, number, number]; margin?: number }> = {
+  gate: { ids: ["los"], side: [.8, .06, .62], margin: .7 },
   floor: { ids: ["mandible", "submandibular"], side: [-1, -.95, -.1] },
 };
 /** How solid each part is while nothing is selected. */
