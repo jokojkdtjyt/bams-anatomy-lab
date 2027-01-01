@@ -654,7 +654,8 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
       if (current.mode === "find" && (book.get(veil)?.rest ?? 1) < 1 && hits[0]?.id === veil) return veil;
       if (living) {
         // A living organ is glass: what shows through it can be touched too, and the asked part wins over the glass in front of it.
-        const seen = hits.filter((part) => part.want.opacity > 0.25), wall = seen.findIndex((part) => part.want.opacity > 0.75);
+        // A part just touched by mistake turns red and solid for a moment. It must not block the next click.
+        const seen = hits.filter((part) => part.want.opacity > 0.25), wall = seen.findIndex((part) => part.want.opacity > 0.75 && part.id !== current.wrongId);
         const near = wall < 0 ? seen : seen.slice(0, wall + 1);
         if (near.some((part) => part.id === veil)) return veil;
         first ??= near[0]?.id ?? null;
