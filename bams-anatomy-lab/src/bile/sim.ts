@@ -7,6 +7,8 @@ export type Stage = "meet" | "cycle";
 export type Drive = {
   /** Opened for a moment by a name in the text. */
   warm?: boolean;
+  /** The fat stays half digested, so that every part can be seen and asked. */
+  mid?: boolean;
   stage: Stage; foods: Food[]; signals: Signal[];
   /** The end of the ileum no longer takes the bile salts back. */
   noIleum?: boolean;
@@ -74,6 +76,7 @@ export function stepFat(fat: Fat, drive: Drive, dt: number): Fat {
   // Bile salts cover the drop and push lipase away. Colipase anchors it again.
   const grip = !drive.lipase ? 0 : drive.colipase ? .03 + .17 * split : .012;
   let done = Math.min(1, fat.done + dt * grip), rest = fat.rest;
+  if (drive.mid) done = Math.min(done, .55);
   if (done >= 1) { rest += dt; if (rest > 4) { done = 0; rest = 0; } }
   return { clock: fat.clock + dt, split, done, rest };
 }

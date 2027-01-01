@@ -305,6 +305,8 @@ try {
   await picture6("Crypt"); await button("Villi").click(); await goal("Flood the intestine");
   await picture6("GLP-1"); await button("Food in the intestine").click(); await page.locator(".chip", { hasText: "DPP-IV" }).click(); await goal("Save GLP-1");
   await picture6("Rectum"); await button("The rectum fills").click(); await page.locator(".chip", { hasText: "Not now" }).click(); await goal("Not now");
+  expect(await page.locator(".face.on .viewer canvas").count() === 1, "The rectum is not in 3D");
+  await button("Detach").click(); await page.waitForFunction(() => document.querySelectorAll(".face.on .viewer-tag.on").length === 12); await button("Put back").click();
   await page.locator(".tabs").getByRole("button", { name: "Practise" }).click();
   for (const level of ["Basics", "Detailed", "Advanced"]) for (const [mode, choices] of [["Predict Up or down?", 2], ["Choose Pick from four answers", 4]]) {
     await button(level).click(); await button(mode).click();
@@ -389,6 +391,24 @@ try {
     await button("Put back").click();
     await page.waitForFunction(() => document.querySelectorAll(".viewer-tag.on").length === 0);
     console.log("PASS names in", id + ":", names);
+    // Find it, played with the mouse: click over the picture until the part is touched. Advanced must open too.
+    for (const level of ["Basics", "Advanced"]) {
+      await page.locator(".tabs").getByRole("button", { name: "Practise" }).click();
+      await button(level).click();
+      await button("Find it Click it in the picture").click();
+      await page.waitForTimeout(900);
+      const area = await page.evaluate(() => { const s = document.querySelector(".stage").getBoundingClientRect(); return { left: document.querySelector(".panel").getBoundingClientRect().right + 20, right: s.right - 10, bottom: s.bottom - 90 }; });
+      let touched = 0, found = false;
+      search: for (const step of [56, 28]) for (let y = 100; y < area.bottom; y += step) for (let x = area.left + step / 2; x < area.right; x += step) {
+        await page.mouse.click(x, y);
+        const said = await page.locator(".say").innerText();
+        if (/^Correct/.test(said)) { found = true; break search; }
+        if (/That is/.test(said)) touched++;
+      }
+      expect(found, id + ", " + level + ": the part cannot be clicked in Find it (" + touched + " other parts answered)");
+      await button("Leave").click();
+    }
+    console.log("PASS find it by mouse in", id);
   }
 
   // Third year prototypes: every bet, the missions, three unknown patients and the questions

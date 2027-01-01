@@ -160,7 +160,7 @@ export default function BileExperience({ lesson }: { lesson: BileLesson }) {
   };
   const exit = () => { setSession(null); show(undefined); };
   /** The state in which a part is best seen. */
-  const driveOf = useCallback((id: string): Drive => { const to = lesson.viewFor[id] ?? "ducts"; void to; return { ...REST, stage: ["portal-vein", "terminal-ileum", "small-intestine", "liver"].includes(id) ? "cycle" : "meet", foods: to === "gland" ? ["acid", "fat"] : [] }; }, [lesson]);
+  const driveOf = useCallback((id: string): Drive => { const to = lesson.viewFor[id] ?? "ducts"; void to; return { ...REST, stage: ["portal-vein", "terminal-ileum", "small-intestine", "liver"].includes(id) ? "cycle" : "meet", foods: to === "gland" ? ["acid", "fat"] : [], mid: to === "fat" }; }, [lesson]);
   const goSee = useCallback((id: string) => { setView(lesson.viewFor[id] ?? "ducts"); setDrive(driveOf(id)); }, [lesson, driveOf]);
   const onScene = useCallback((next: Omit<ViewerScene, "hidden" | "names">) => { setScene(next); if (next.focus.length) goSee(next.focus[0]); }, [goSee]);
   const onQuestion = useCallback((id: string | null, answered: boolean) => {

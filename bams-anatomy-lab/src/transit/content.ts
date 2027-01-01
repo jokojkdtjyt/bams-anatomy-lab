@@ -66,7 +66,8 @@ export const transit: TransitLesson = {
   id: "intestinal-phase", title: "Intestinal phase - small intestine and colon", short: "Intestinal phase", eyebrow: "1 question in the last exam",
   home: ["duodenum", "caecum", "ascending-colon", "transverse-colon", "descending-colon", "sigmoid-colon", "rectum"],
   viewFor: { circular: "wave", longitudinal: "wave", pacemaker: "wave", plexus: "wave", "slow-wave": "wave", spikes: "wave", stem: "crypt", paneth: "crypt", goblet: "crypt", cftr: "crypt", villus: "crypt", mucus: "crypt",
-    "l-cell": "glp", "k-cell": "glp", beta: "glp", alpha: "glp", dpp4: "glp", "internal-sphincter": "rectum", "external-sphincter": "rectum", "levator-ani": "rectum", "stretch-receptors": "rectum", "contact-receptors": "rectum" },
+    "l-cell": "glp", "k-cell": "glp", beta: "glp", alpha: "glp", dpp4: "glp", "internal-sphincter": "rectum", "external-sphincter": "rectum", "levator-ani": "rectum", "stretch-receptors": "rectum", "contact-receptors": "rectum",
+    canal: "rectum", "rectal-lining": "rectum", puborectalis: "rectum", "pectinate-line": "rectum", fat: "rectum", skin: "rectum" },
   structures: [
     { id: "stomach", label: "Stomach", group: PLACE, color: "#dd9a86", description: "When it is distended, it speeds up the ileum and the colon." },
     { id: "duodenum", label: "Duodenum", group: PLACE, color: "#e2a077", description: "About 25 cm. Segmentation at 12 a minute. Its endocrine cells make motilin." },

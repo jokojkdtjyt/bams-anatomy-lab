@@ -1,6 +1,7 @@
 import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import type { Lesson, LessonStructure } from "@/lesson/types";
@@ -41,6 +42,8 @@ export type Life = {
   view?: () => { ids: string[]; side: [number, number, number] };
   /** Firm parts that hide what is behind them, instead of glass. */
   solid?: boolean;
+  /** Address of its own model, when it is not the lesson's. */
+  model?: string;
 };
 
 type Props = {
@@ -75,6 +78,9 @@ type Part = {
   goal: THREE.Vector3;
   /** Place of the name while the part is detached. */
   under: THREE.Vector3;
+  /** In a moving model: the point the name is about, in the units of the model, and the side where the name stands. */
+  live?: () => THREE.Vector3;
+  side?: "left" | "right";
   opacity: number;
   glow: number;
   want: { color: THREE.Color; opacity: number; glow: number };
@@ -190,6 +196,9 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
   const tags = document.createElement("div");
   tags.className = "viewer-tags";
   host.appendChild(tags);
+  const leads = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  leads.setAttribute("class", "leads");
+  tags.appendChild(leads);
 
   const pmrem = new THREE.PMREMGenerator(renderer);
   const room = pmrem.fromScene(new RoomEnvironment(), 0.04);
@@ -223,6 +232,8 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
   /** A structure touched in the model is approached from where the student is already looking. */
   let keepSide = false;
   let framed: string[] = [];
+  /** In a living lesson: the asked part, when the close view of this moment would leave it out. */
+  let also: string[] = [];
   /** What the text points at, and where the camera was before it went to look. */
   let peeked: string[] = [];
   let before: Pose | null = null;
@@ -259,7 +270,9 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
     if (box.isEmpty()) return home.clone();
     // Long vessels run far into the pelvis. Frame the part that belongs to this region.
     const region = home.clone().expandByScalar(size() * 0.06);
-    return region.intersectsBox(box) ? box.intersect(region) : box;
+    const seen = region.intersectsBox(box) ? box.intersect(region) : box;
+    also.forEach((id) => { const part = parts.get(id); if (part && part.box.getSize(new THREE.Vector3()).length() < size()) seen.union(part.box); });
+    return seen;
   };
 
   /** Distance at which a box fills the free part of the screen from a given side. */
@@ -300,6 +313,7 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
     // A living organ is always shown whole: what happens next door matters too.
     const scene = life?.view?.();
     if (life) ids = scene?.ids ?? [];
+    also = life && ids.length && current.mode !== "explore" ? current.focus : [];
     framed = ids;
     touched = false;
     const direction = options.keepSide ? (tween?.to.direction.clone() ?? pose().direction) : scene ? new THREE.Vector3(...scene.side).normalize() : naturalSide(ids);
@@ -502,18 +516,52 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
   };
 
   const point = new THREE.Vector3();
+  /** Names in two columns beside the model, each with a line to its part. Returns the parts named this way. */
+  const beside = (width: number, height: number) => {
+    leads.replaceChildren();
+    const named = new Set<Part>();
+    if (!current.names || current.mode !== "explore" || peeked.length || current.apart || width < 700) return named;
+    const corner = new THREE.Vector3(), across = [Infinity, -Infinity];
+    for (let i = 0; i < 8; i++) {
+      corner.set(i & 1 ? home.max.x : home.min.x, i & 2 ? home.max.y : home.min.y, i & 4 ? home.max.z : home.min.z).project(camera);
+      const x = (corner.x * 0.5 + 0.5) * width; across[0] = Math.min(across[0], x); across[1] = Math.max(across[1], x);
+    }
+    for (const side of ["left", "right"] as const) {
+      const list = [...parts.values()].filter((part) => part.side === side && part.live && part.want.opacity > 0.28).map((part) => {
+        point.copy(part.live!()); root.localToWorld(point); point.project(camera);
+        return { part, x: (point.x * 0.5 + 0.5) * width, y: (-point.y * 0.5 + 0.5) * height, at: 0, w: part.tag.offsetWidth || 120 };
+      }).sort((a, b) => a.y - b.y);
+      const top = inset.top + 14, bottom = height - inset.bottom - 14, step = Math.min(38, (bottom - top) / Math.max(1, list.length));
+      list.forEach((item, i) => { item.at = Math.max(item.y, i ? list[i - 1].at + step : top); });
+      for (let i = list.length - 1; i >= 0; i--) list[i].at = Math.min(list[i].at, i < list.length - 1 ? list[i + 1].at - step : bottom);
+      for (const { part, x, y, at, w } of list) {
+        const left = side === "left";
+        const middle = left ? Math.max(inset.left + w / 2 + 6, across[0] - 22 - w / 2) : Math.min(width - w / 2 - 10, across[1] + 22 + w / 2);
+        part.tag.style.transform = `translate(${Math.round(middle)}px, ${Math.round(at)}px) translate(-50%, -50%)`;
+        part.tag.classList.add("on");
+        const from = left ? middle + w / 2 : middle - w / 2, bend = left ? Math.min(from + 18, x) : Math.max(from - 18, x);
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "path"), dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        line.setAttribute("d", `M${from} ${at} L${bend} ${at} L${x} ${y}`);
+        dot.setAttribute("cx", String(x)); dot.setAttribute("cy", String(y)); dot.setAttribute("r", "3");
+        leads.append(line, dot); named.add(part);
+      }
+    }
+    return named;
+  };
   const drawTags = () => {
     const width = host.clientWidth;
     const height = host.clientHeight;
+    const aside = beside(width, height);
     const taken: { x: number; y: number; w: number }[] = [];
     const single = current.focus.length === 1 ? current.focus[0] : null;
     const rank = (part: Part) => (part.id === hoverId || part.id === single || peeked.includes(part.id) ? 0 : current.focus.includes(part.id) ? 1 : 2);
     [...parts.values()].sort((a, b) => rank(a) - rank(b)).forEach((part) => {
+      if (aside.has(part)) return;
       const exploring = current.mode === "explore";
       const asked = current.answered && current.focus.includes(part.id);
       const apart = current.apart?.includes(part.id);
       const wanted = part.want.opacity > 0.28 && (peeked.length ? peeked.includes(part.id) || apart : asked || apart || (exploring && (current.names || part.id === hoverId)));
-      point.copy(apart ? part.under : part.anchor);
+      if (part.live && !apart) root.localToWorld(point.copy(part.live())); else point.copy(apart ? part.under : part.anchor);
       point.project(camera);
       let x = (point.x * 0.5 + 0.5) * width;
       let y = (-point.y * 0.5 + 0.5) * height;
@@ -596,14 +644,27 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
     const around: [number, number][] = [[0, 0]];
     for (const r of [reach / 2, reach]) for (let i = 0; i < 8; i++) around.push([Math.cos(i * Math.PI / 4) * r, Math.sin(i * Math.PI / 4) * r]);
     let ghost: string | null = null;
+    const living = life && current.mode === "find";
+    let first: string | null = null;
+    // A small part inside a living organ is hard to hit, so its own surroundings count more generously.
+    if (living) for (const r of [10, 15]) for (let i = 0; i < 8; i++) around.push([Math.cos(i * Math.PI / 4) * r, Math.sin(i * Math.PI / 4) * r]);
     for (const [dx, dy] of around) {
       const hits = hitsAt(x + dx, y + dy);
       const veil = current.focus[0];
       if (current.mode === "find" && (book.get(veil)?.rest ?? 1) < 1 && hits[0]?.id === veil) return veil;
+      if (living) {
+        // A living organ is glass: what shows through it can be touched too, and the asked part wins over the glass in front of it.
+        const seen = hits.filter((part) => part.want.opacity > 0.25), wall = seen.findIndex((part) => part.want.opacity > 0.75);
+        const near = wall < 0 ? seen : seen.slice(0, wall + 1);
+        if (near.some((part) => part.id === veil)) return veil;
+        first ??= near[0]?.id ?? null;
+        continue;
+      }
       const solid = hits.find((part) => part.want.opacity > 0.5);
       if (solid) return solid.id;
       ghost ??= hits.find((part) => (book.get(part.id)?.rest ?? 1) >= 1)?.id ?? null;
     }
+    if (living) return first;
     return current.mode === "explore" ? ghost : null;
   };
 
@@ -682,7 +743,7 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
       events.onLoad({ phase: "loading", percent: total ? Math.min(100, Math.round((loaded / total) * 100)) : 0, ids: [] });
     }
     const buffer = await new Blob(chunks).arrayBuffer();
-    return (await new GLTFLoader().parseAsync(buffer, "")).scene;
+    return (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(buffer, "")).scene;
   };
 
   const addPart = (id: string, object: THREE.Object3D) => {
@@ -691,7 +752,7 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
     if (!found.length) return;
     const material = new THREE.MeshPhysicalMaterial({
       color: look(id, current, book, lesson.veil ?? 1).color, roughness: 0.52, clearcoat: 0.35, clearcoatRoughness: 0.45,
-      transparent: true, opacity: 0, side: life && !life.solid ? THREE.FrontSide : THREE.DoubleSide, forceSinglePass: true,
+      vertexColors: Boolean(found[0].geometry.getAttribute("color")), transparent: true, opacity: 0, side: life && !life.solid ? THREE.FrontSide : THREE.DoubleSide, forceSinglePass: true,
     });
     // A part of a moving organ is a slice of one shared surface, cut exactly at its borders.
     const range = object.userData.range as [number, number] | undefined;
@@ -742,7 +803,7 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
     tag.className = "viewer-tag";
     tag.textContent = book.get(id)?.label ?? id;
     tags.appendChild(tag);
-    parts.set(id, { id, meshes: found, material, ghost, box, anchor, tag, object, seat: object.position.clone(), away: new THREE.Vector3(), size: 1, goal: new THREE.Vector3(), under: anchor.clone(), opacity: 0, glow: 0, want: { color: new THREE.Color(), opacity: 0, glow: 0 } });
+    parts.set(id, { id, meshes: found, material, ghost, box, anchor, tag, object, seat: object.position.clone(), away: new THREE.Vector3(), size: 1, goal: new THREE.Vector3(), under: anchor.clone(), live: object.userData.live, side: object.userData.side, opacity: 0, glow: 0, want: { color: new THREE.Color(), opacity: 0, glow: 0 } });
   };
 
   const settle = () => {
@@ -765,7 +826,7 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
   const load = async () => {
     try {
       const base = new URL(import.meta.env.BASE_URL, window.location.href);
-      const model = await fetchModel(new URL(`models/${lesson.id}.glb`, base).href);
+      const model = await fetchModel(new URL(life?.model ?? `models/${lesson.id}.glb`, base).href);
       if (abort.signal.aborted) return;
       root.add(model);
       root.updateMatrixWorld(true);
@@ -773,11 +834,11 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
       const quiet = life ? model.children.filter((child) => book.get(child.name)?.word) : [];
       if (life) model.remove(...quiet);
       // Where each part really lies, before the living organ first opens or closes it.
-      const rest = new Map(model.children.map((child) => [child.name, child.position.clone()]));
+      const rest = new Map(model.children.map((child) => [child, child.position.clone()]));
       const objects = life ? [...life.build(model), ...quiet] : [...model.children];
       if (quiet.length) { model.add(...quiet); root.updateMatrixWorld(true); }
       objects.forEach((object) => { if (book.has(object.name)) addPart(object.name, object); else object.visible = false; });
-      if (life) parts.forEach((part) => { const place = rest.get(part.id); if (place) part.seat.copy(place); });
+      if (life) parts.forEach((part) => { const place = rest.get(part.object); if (place) part.seat.copy(place); });
       settle();
       events.onLoad({ phase: "ready", percent: 100, ids: [...parts.keys()] });
     } catch (error) {

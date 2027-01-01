@@ -485,3 +485,10 @@ textarea { width: 100%; padding: 14px 18px; margin: 4px 0 12px; border: 1px soli
 .side button:hover, .side button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .clinic .row-head > :last-child { white-space: nowrap; }
 .clinic .panel .lead + .cta { margin-bottom: 26px; }
+.leads { position: absolute; inset: 0; width: 100%; height: 100%; }
+.leads path { fill: none; stroke: var(--ink); stroke-width: 1.2; opacity: .45; }
+.leads circle { fill: var(--ink); opacity: .7; }
+.door { display: grid; gap: 4px; justify-items: end; width: 100%; }
+.door p { margin: 0; text-align: right; }
+.gauges.three { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 860px) { .door p { display: none; } }

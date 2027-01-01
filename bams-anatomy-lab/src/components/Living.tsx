@@ -12,7 +12,7 @@ type Living = Lesson & { viewFor?: Record<string, string> };
  * Names that light up, in a lesson with one living 3D model and several flat pictures.
  * Pointing at a name shows the picture that holds it, then gives back the one that was there.
  */
-export function useNames({ lesson, view, solid, load, viewer, moment, tray }: {
+export function useNames({ lesson, view, solid, load, viewer, moment, tray, extra }: {
   lesson: Living;
   view: string;
   /** The view that holds the 3D model. */
@@ -23,6 +23,8 @@ export function useNames({ lesson, view, solid, load, viewer, moment, tray }: {
   moment: string;
   /** The parts to pull apart, when all of them at once would be too many. */
   tray?: string[];
+  /** A second 3D model, in a view of its own. If it cannot load, that view is a flat picture. */
+  extra?: { view: string; load: LoadState; viewer: RefObject<ViewerHandle | null> };
 }) {
   const [spot, setSpot] = useState<Spot | null>(null);
   const [held, setHeld] = useState<string[] | null>(null);
@@ -32,8 +34,11 @@ export function useNames({ lesson, view, solid, load, viewer, moment, tray }: {
   const at = spot?.view ?? view;
   const state = useRef({ at, view, held }); state.current = { at, view, held };
 
+  const second = extra && extra.load.phase !== "error" ? extra : undefined;
+  const is3D = (where: string) => where === solid || where === second?.view;
   const flatOf = useCallback((id: string) => zones[id]?.view ?? lesson.viewFor?.[id], [zones, lesson]);
   const inPicture = (id: string, where: string) => where === solid ? load.ids.includes(id)
+    : where === second?.view ? (second.load.ids.length ? second.load.ids.includes(id) : flatOf(id) === where)
     : flatOf(id) === where || Boolean(document.querySelector(`.face.own [data-part="${id}"]`));
   const has = useCallback((id: string) => load.ids.includes(id) || Boolean(flatOf(id)), [load.ids, flatOf]);
 
@@ -42,12 +47,14 @@ export function useNames({ lesson, view, solid, load, viewer, moment, tray }: {
     const { at: now, view: base } = state.current;
     for (const where of [base, now, solid]) {
       const here = ids.filter((id) => inPicture(id, where));
-      if (here.length) return { view: where, ids: here, fresh: where === base && where !== solid && !here.some((id) => zones[id] || drawn(id)) };
+      if (here.length) return { view: where, ids: here, fresh: where === base && !is3D(where) && !here.some((id) => zones[id] || drawn(id)) };
     }
     const where = flatOf(ids[0]) ?? solid;
     return { view: where, ids: ids.filter((id) => inPicture(id, where)) };
   };
-  const light = (next: Spot | null) => { state.current.at = next?.view ?? state.current.view; setSpot(next); viewer.current?.peek(next?.view === solid ? next.ids : null); };
+  const light = (next: Spot | null) => { state.current.at = next?.view ?? state.current.view; setSpot(next); viewer.current?.peek(next?.view === solid ? next.ids : null); extra?.viewer.current?.peek(next && next.view === second?.view ? next.ids : null); };
+  // A model that was still loading when its name was pointed at.
+  useEffect(() => { if (spot && spot.view === second?.view) second.viewer.current?.peek(spot.ids); }, [second?.load.phase, spot]);
   const peek = (ids: string[] | null) => {
     window.clearTimeout(timer.current);
     if (!ids && state.current.held) ids = state.current.held;
@@ -69,15 +76,17 @@ export function useNames({ lesson, view, solid, load, viewer, moment, tray }: {
 
   const act = useRef({ peek, choose }); act.current = { peek, choose };
   const talk = useMemo(() => ({ lesson, has, peek: (ids: string[] | null) => act.current.peek(ids), choose: (ids: string[]) => act.current.choose(ids) }), [lesson, has]);
-  const whole = useMemo(() => load.ids.filter((id) => tray ? tray.includes(id) : !lesson.structures.find((item) => item.id === id)?.word), [load.ids, lesson, tray]);
+  const whole = useMemo(() => second && view === second.view ? second.load.ids : load.ids.filter((id) => tray ? tray.includes(id) : !lesson.structures.find((item) => item.id === id)?.word), [load.ids, lesson, tray, view, second?.load.ids]);
   return {
     talk,
     /** The view on the screen now: the open one, or the one a name points to. */
     at,
     /** Names lit in a flat picture. */
-    lit: spot && spot.view !== solid ? spot.ids : null,
+    lit: spot && !is3D(spot.view) ? spot.ids : null,
+    /** The first name pointed at. */
+    first: spot?.ids[0],
     /** The flat pictures to draw: the open one stays ready behind the one a name points to. */
-    flats: [{ flat: view, own: true }, ...(spot && (spot.view !== view || spot.fresh) ? [{ flat: spot.view, own: false }] : [])].filter((item) => item.flat !== solid).map((item, _, all) => ({ ...item, front: item.flat === at && item === all[all.length - 1] })),
+    flats: [{ flat: view, own: true }, ...(spot && (spot.view !== view || spot.fresh) ? [{ flat: spot.view, own: false }] : [])].filter((item) => !is3D(item.flat)).map((item, _, all) => ({ ...item, front: item.flat === at && item === all[all.length - 1] })),
     held: Boolean(held),
     free,
     apart: apart ? whole : undefined,

@@ -36,7 +36,15 @@ type Props = {
 };
 
 export default function Practice({ questions, onQuestion, lesson, mode, level, picked, onScene, onProgress, onExit }: Props) {
-  const first = useMemo(() => (questions ?? lesson.sets[level]).filter((item) => mode !== "find" || item.targetId), [questions, lesson, level, mode]);
+  const first = useMemo(() => {
+    const list = questions ?? lesson.sets[level];
+    if (mode !== "find") return list;
+    const targets = list.filter((item) => item.targetId);
+    if (targets.length) return targets;
+    // A level that asks only about ideas has nothing to find: it plays every part of the lesson instead.
+    const seen = new Set<string>();
+    return shuffled(Object.values(lesson.sets).flat().filter((item) => item.targetId && !seen.has(item.targetId) && seen.add(item.targetId)));
+  }, [questions, lesson, level, mode]);
   const [queue, setQueue] = useState<Question[]>(first);
   const [index, setIndex] = useState(0);
   const [state, setState] = useState<State>("asking");

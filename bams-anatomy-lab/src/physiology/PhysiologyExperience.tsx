@@ -305,7 +305,7 @@ export default function PhysiologyExperience({ lesson }: { lesson: PhysiologyLes
             {panel === "practise" && <>
               <div className="links depth" role="group" aria-label="Level">{(["Basics", "Detailed", "Advanced"] as Level[]).map((value) => <button key={value} className="link" aria-pressed={level === value} onClick={() => setLevel(value)}>{value}</button>)}</div>
               <p className="lead">{lesson.levels[level]}</p>
-              <div className="rows">{PLAYS.filter((item) => item.id !== "find" || lesson.sets[level].some((question) => question.targetId)).map((item) => <Row key={item.id} title={item.title} note={item.note} open={false} onClick={() => start(item.id)} />)}</div>
+              <div className="rows">{PLAYS.map((item) => <Row key={item.id} title={item.title} note={item.note} open={false} onClick={() => start(item.id)} />)}</div>
             </>}
             {panel === "tools" && <StudyTools lesson={lesson} onFocus={(ids) => { setFocus(ids); if (ids.length) setView(isCell(ids[0]) ? "wall" : "stomach"); }} />}
           </div>

@@ -12,6 +12,8 @@ import { shuffled } from "@/lesson/answers";
 import { makeTransit } from "./life";
 import { ACTS, MODS, NERVES, newGut, REST, RHYTHM, type Act, type Drive, type Mod, type Move, type Nerve, type Place } from "./sim";
 import { ARROWS, type TransitLesson, type Show, type View } from "./content";
+import { DOOR, doorBody, doorLesson, makeDoor } from "./door";
+import DoorGauges from "./DoorGauges";
 import { CryptView, IncretinView, RectumView, WaveView } from "./Views";
 
 type Panel = "discover" | "try" | "practise" | "tools";
@@ -43,6 +45,8 @@ export default function TransitExperience({ lesson }: { lesson: TransitLesson })
   const [still, setStill] = useState(reducedMotion);
   const [names, setNames] = useState(false);
   const [load, setLoad] = useState<LoadState>({ phase: "loading", percent: 0, ids: [] });
+  const [doorLoad, setDoorLoad] = useState<LoadState>({ phase: "loading", percent: 0, ids: [] });
+  const [doorNames, setDoorNames] = useState(() => window.innerWidth > 860);
   const [inset, setInset] = useState({ left: 0, top: 0, bottom: 0 });
   const [saved, setSaved] = useState<Saved>(readSaved);
   const [chapter, setChapter] = useState<string | null>(null);
@@ -55,6 +59,7 @@ export default function TransitExperience({ lesson }: { lesson: TransitLesson })
   const [scene, setScene] = useState<Omit<ViewerScene, "hidden" | "names">>(NO_SCENE);
   const [picked, setPicked] = useState<{ id: string; at: number } | null>(null);
   const viewer = useRef<ViewerHandle>(null);
+  const doorViewer = useRef<ViewerHandle>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const cornerRef = useRef<HTMLDivElement>(null);
   const betRef = useRef<HTMLDivElement>(null);
@@ -153,7 +158,7 @@ export default function TransitExperience({ lesson }: { lesson: TransitLesson })
   };
   const exit = () => { setSession(null); show(undefined); };
   /** The state in which a part is best seen. */
-  const driveOf = useCallback((id: string): Drive => { const to = lesson.viewFor[id] ?? "map"; void to; return { ...REST, sugar: to === "glp", hold: id === "stretch-receptors" || id === "contact-receptors" ? "stretch" : "rest" }; }, [lesson]);
+  const driveOf = useCallback((id: string): Drive => { const to = lesson.viewFor[id] ?? "map"; void to; return { ...REST, sugar: to === "glp", hold: ["stretch-receptors", "contact-receptors", "canal", "pectinate-line", "rectal-lining"].includes(id) ? "stretch" : "rest" }; }, [lesson]);
   const goSee = useCallback((id: string) => { setView(lesson.viewFor[id] ?? "map"); setDrive(driveOf(id)); }, [lesson, driveOf]);
   const onScene = useCallback((next: Omit<ViewerScene, "hidden" | "names">) => { setScene(next); if (next.focus.length) goSee(next.focus[0]); }, [goSee]);
   const onQuestion = useCallback((id: string | null, answered: boolean) => {
@@ -167,8 +172,21 @@ export default function TransitExperience({ lesson }: { lesson: TransitLesson })
   };
   const current = session ? scene : { ...NO_SCENE, focus };
   const selected = !session && focus.length === 1 ? lesson.structures.find((item) => item.id === focus[0]) : undefined;
-  const word = useNames({ lesson, view, solid: "map", load, viewer, moment: `${chapter} ${at} ${answer} ${panel} ${session?.key} ${scene.focus.join()} ${JSON.stringify(drive)}` });
-  const viewerScene = useMemo<ViewerScene>(() => ({ ...(session ? scene : { ...NO_SCENE, focus }), hidden: [], names: names && !session, apart: word.apart }), [session, scene, focus, names, word.apart]);
+  const word = useNames({ lesson, view, solid: "map", load, viewer, extra: { view: "rectum", load: doorLoad, viewer: doorViewer }, moment: `${chapter} ${at} ${answer} ${panel} ${session?.key} ${scene.focus.join()} ${JSON.stringify(drive)}` });
+  const viewerScene = useMemo<ViewerScene>(() => ({ ...(session ? scene : { ...NO_SCENE, focus }), hidden: [], names: names && !session, apart: view === "map" ? word.apart : undefined }), [session, scene, focus, names, word.apart, view]);
+  /* The rectum has a 3D model of its own. It loads the first time it is needed. */
+  const door = useRef<ReturnType<typeof doorBody> | null>(null);
+  door.current ??= doorBody(lesson);
+  const doorDrive = useRef<Drive>(shown);
+  doorDrive.current = view === "rectum" ? shown : { ...driveOf(word.first ?? ""), paused: still };
+  const doorLife = useRef<ReturnType<typeof makeDoor> | null>(null);
+  doorLife.current ??= makeDoor(door.current, () => doorDrive.current);
+  const doorBook = useMemo(() => doorLesson(lesson), [lesson]);
+  const doorWanted = useRef(false);
+  doorWanted.current ||= word.at === "rectum";
+  const doorOpen = word.at === "rectum" && doorLoad.phase !== "error";
+  const doorScene = useMemo<ViewerScene>(() => ({ ...(session ? scene : { ...NO_SCENE, focus }), hidden: [], names: doorNames && !session && !focus.some((id) => DOOR.includes(id)), apart: view === "rectum" ? word.apart : undefined }), [session, scene, focus, doorNames, word.apart, view]);
+  const inDoor = view === "rectum" && doorLoad.phase !== "error", eye = inDoor ? doorViewer : viewer;
 
   if (library) return <div className="lab scroll"><header className="nav"><button className="logo" onClick={() => setLibrary(false)}>BAMS</button><span /><div className="nav-side"><FeelMenu /></div></header>
     <Library onOpen={(id) => { if (id === lesson.id) setLibrary(false); else window.location.search = "?lesson=" + id; }} /></div>;
@@ -190,6 +208,9 @@ export default function TransitExperience({ lesson }: { lesson: TransitLesson })
       <div className={word.at === "map" ? "face on" : "face"} inert={word.at !== "map"}>
         <ZAnatomyLessonViewer lesson={lesson} life={life.current} ref={viewer} scene={viewerScene} inset={inset} move={false} paused={word.at !== "map"} onPick={pick} onLoad={setLoad} />
       </div>
+      {doorWanted.current && doorLoad.phase !== "error" && <div className={doorOpen ? "face on" : "face"} inert={!doorOpen}>
+        <ZAnatomyLessonViewer lesson={doorBook} life={doorLife.current} ref={doorViewer} scene={doorScene} inset={inset} move={false} paused={!doorOpen} onPick={pick} onLoad={setDoorLoad} />
+      </div>}
       {word.flats.map(({ flat, own, front }) => { const lit = front ? word.lit : null, to: Drive = own ? shown : { ...driveOf(lit?.[0] ?? ""), paused: still, warm: true }, now = lit ? { ...NO_SCENE, focus: lit } : current; return <div key={flat + own} className={"face" + (front ? " on" : "") + (own ? " own" : "")} inert={!front}><div className="wall-box" style={{ left: inset.left ? inset.left + 40 : 14, bottom: inset.bottom + 24 }}>
         {flat === "wave" && <WaveView structures={lesson.structures} drive={to} scene={now} running={!still && front} onPick={pick} onState={onWave} />}
         {flat === "crypt" && <CryptView structures={lesson.structures} drive={to} scene={now} running={!still && front} onPick={pick} onState={onCrypt} />}
@@ -198,19 +219,21 @@ export default function TransitExperience({ lesson }: { lesson: TransitLesson })
       </div>{lit && <Spotlight lesson={lesson} ids={lit} />}</div>; })}
       <div className="fade" />
       {word.at === "map" && load.phase !== "ready" && <p className="status" role="status">{load.phase === "error" ? (load.message === "no-3d" ? "This browser cannot show 3D graphics. The questions and the four other pictures still work." : "The 3D model did not load. Check your connection and reload the page.") : `Loading the gut, ${load.percent}%`}</p>}
+      {doorOpen && doorLoad.phase === "loading" && <p className="status" role="status">{`Loading the rectum, ${doorLoad.percent}%`}</p>}
       <div className="corner" ref={cornerRef}>
         {word.apart && !selected && <p className="small apart-note">Small parts are enlarged. Click a part to read about it.</p>}
         {selected && !open && <div className="caption swap" key={selected.id}><h2>{selected.label}</h2><p><Say>{selected.description}</Say></p></div>}
         {view === "map" && !selected && drive.act !== "rest" && <p className="keys"><span><i style={{ background: "#d9a441" }} />Chyme</span><span><i style={{ background: "#8a5a2f" }} />Content of the colon</span></p>}
+        {inDoor && !word.apart && !session && (!selected || open) && <DoorGauges body={door.current} hold={drive.hold} onState={onRectum} />}
         <div className="links tools" role="toolbar" aria-label="Picture controls">
           {word.held && <button className="link" onClick={word.free}>Back</button>}
           <button className="link" onClick={() => { setStill((value) => !value); respond("tap"); }}>{still ? "Play" : "Pause"}</button>
-          {view === "map" && <>
-            <button className="link" aria-label="Zoom out" onClick={() => viewer.current?.zoom(1 / 1.4)}>−</button>
-            <button className="link" aria-label="Zoom in" onClick={() => viewer.current?.zoom(1.4)}>+</button>
-            <button className="link" onClick={() => viewer.current?.reset()}>Reset</button>
-            {!session && !word.apart && <button className="link" aria-pressed={names} onClick={() => setNames((value) => !value)}>Names</button>}
-            {!session && load.phase === "ready" && <button className="link" aria-pressed={Boolean(word.apart)} onClick={() => { setFocus([]); word.detach(); }}>{word.apart ? "Put back" : "Detach"}</button>}
+          {(view === "map" || inDoor) && <>
+            <button className="link" aria-label="Zoom out" onClick={() => eye.current?.zoom(1 / 1.4)}>−</button>
+            <button className="link" aria-label="Zoom in" onClick={() => eye.current?.zoom(1.4)}>+</button>
+            <button className="link" onClick={() => eye.current?.reset()}>Reset</button>
+            {!session && !word.apart && <button className="link" aria-pressed={inDoor ? doorNames : names} onClick={() => (inDoor ? setDoorNames : setNames)((value) => !value)}>Names</button>}
+            {!session && (inDoor ? doorLoad : load).phase === "ready" && <button className="link" aria-pressed={Boolean(word.apart)} onClick={() => { setFocus([]); word.detach(); }}>{word.apart ? "Put back" : "Detach"}</button>}
           </>}
           {!session && focus.length > 0 && !open && <button className="link" onClick={() => setFocus([])}>Show all</button>}
         </div>
