@@ -647,7 +647,7 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
     const living = life && current.mode === "find";
     let first: string | null = null;
     // A small part inside a living organ is hard to hit, so its own surroundings count more generously.
-    if (living) for (const r of [10, 15]) for (let i = 0; i < 8; i++) around.push([Math.cos(i * Math.PI / 4) * r, Math.sin(i * Math.PI / 4) * r]);
+    if (living) for (const r of [10, 15, 20]) for (let i = 0; i < 8; i++) around.push([Math.cos(i * Math.PI / 4) * r, Math.sin(i * Math.PI / 4) * r]);
     for (const [dx, dy] of around) {
       const hits = hitsAt(x + dx, y + dy);
       const veil = current.focus[0];

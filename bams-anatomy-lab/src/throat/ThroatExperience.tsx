@@ -88,7 +88,7 @@ export default function ThroatExperience({ lesson }: { lesson: ThroatLesson }) {
   life.current ??= makeThroat(lesson.structures, body, () => now.current);
 
   useEffect(() => { try { window.localStorage.setItem(STORE, JSON.stringify(saved)); } catch { /* Optional. */ } }, [saved]);
-  useEffect(() => { viewer.current?.reset(); }, [drive.stage, load.phase]);
+  useEffect(() => { viewer.current?.reset(); }, [drive.stage, drive.close, load.phase]);
 
   useLayoutEffect(() => {
     const measure = () => {
@@ -186,7 +186,7 @@ export default function ThroatExperience({ lesson }: { lesson: ThroatLesson }) {
   const goSee = useCallback((id: string) => {
     if (CELLS.includes(id)) return setView("duct");
     setView("throat");
-    setDrive((value) => ({ ...REST, stage: lesson.stageFor[id] ?? (id ? "throat" : value.stage) }));
+    setDrive((value) => ({ ...REST, stage: lesson.stageFor[id] ?? (id ? "throat" : value.stage), close: id === "submandibular" ? "floor" : id === "los" ? "gate" : undefined }));
   }, [lesson]);
   const onScene = useCallback((next: Omit<ViewerScene, "hidden" | "names">) => { setScene(next); if (next.focus.length) goSee(next.focus[0]); }, [goSee]);
   const onQuestion = useCallback((id: string | null, answered: boolean) => {
@@ -292,8 +292,8 @@ export default function ThroatExperience({ lesson }: { lesson: ThroatLesson }) {
               })}</div>
             </>}
             {panel === "try" && (view === "throat" ? <>
-              <Chips title="Do"><Chip on={drive.act === "chew"} onClick={() => change({ act: "chew", stage: "jaw", faults: [] })}>Chew</Chip><Chip on={drive.act === "swallow"} onClick={() => change({ act: "swallow", stage: drive.stage === "jaw" ? "throat" : drive.stage })}>Swallow</Chip><Chip on={drive.act === "rest"} onClick={() => change({ act: "rest" })}>Rest</Chip></Chips>
-              <Chips title="Look at">{STAGES.map(([id, label]) => <Chip key={id} on={drive.stage === id} onClick={() => { setDrive({ ...drive, stage: id }); respond("tap"); }}>{label}</Chip>)}</Chips>
+              <Chips title="Do"><Chip on={drive.act === "chew"} onClick={() => change({ act: "chew", stage: "jaw", close: undefined, faults: [] })}>Chew</Chip><Chip on={drive.act === "swallow"} onClick={() => change({ act: "swallow", stage: drive.stage === "jaw" ? "throat" : drive.stage })}>Swallow</Chip><Chip on={drive.act === "rest"} onClick={() => change({ act: "rest" })}>Rest</Chip></Chips>
+              <Chips title="Look at">{STAGES.map(([id, label]) => <Chip key={id} on={drive.stage === id} onClick={() => { setDrive({ ...drive, stage: id, close: undefined }); respond("tap"); }}>{label}</Chip>)}</Chips>
               <Chips title="Speed"><Chip on={drive.pace === .2} onClick={() => change({ pace: .2 })}>Slow motion</Chip><Chip on={drive.pace === .5} onClick={() => change({ pace: .5 })}>Half</Chip><Chip on={drive.pace === 1} onClick={() => change({ pace: 1 })}>True speed</Chip></Chips>
               <Chips title="Take away">{(Object.keys(FAULTS) as Fault[]).map((id) => <Chip key={id} on={drive.faults[0] === id} onClick={() => breakIt(id)}>{FAULTS[id].label}</Chip>)}</Chips>
             </> : <Chips title="Send">{(Object.keys(SIGNALS) as Signal[]).map((id) => <Chip key={id} on={signals.includes(id)} onClick={() => toggleSignal(id)}>{SIGNALS[id].label}</Chip>)}</Chips>)}

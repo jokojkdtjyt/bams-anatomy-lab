@@ -21,6 +21,11 @@ const FRAMES: Record<Stage, { ids: string[]; side: [number, number, number] }> =
   throat: { ids: ["maxilla", "mandible", "larynx"], side: [1, .05, .16] },
   tube: { ids: ["larynx", "upper-oesophagus", "lower-oesophagus", "los", "stomach"], side: [.8, .06, .62] },
 };
+/** The lower gate from near by, and the floor of the mouth from below the mandible. */
+const CLOSE: Record<NonNullable<Drive["close"]>, { ids: string[]; side: [number, number, number] }> = {
+  gate: { ids: ["los", "stomach"], side: [.8, .06, .62] },
+  floor: { ids: ["mandible", "submandibular"], side: [-1, -.95, -.1] },
+};
 /** How solid each part is while nothing is selected. */
 const SOLID: Record<string, number> = { pharynx: .62, uos: .92, "upper-oesophagus": .6, "lower-oesophagus": .6, los: .85, stomach: .42, diaphragm: .1, trachea: .42, pons: .9, medulla: .9, trigeminal: .9, vagus: .7, lips: .9, larynx: .8 };
 
@@ -149,7 +154,7 @@ export function makeThroat(structures: LessonStructure[], body: Body, read: () =
 
   return {
     solid: true,
-    view: () => FRAMES[read().stage],
+    view: () => { const { stage, close } = read(); return close ? CLOSE[close] : FRAMES[stage]; },
     build(model) {
       [...model.children].forEach((item) => { if ((item as THREE.Mesh).isMesh) mesh.set(item.name, item as THREE.Mesh); });
       const all = ["upper-oesophagus", "lower-oesophagus", "los"].flatMap((id) => { const a = mesh.get(id)!.geometry.getAttribute("position"); return Array.from({ length: a.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(a, i)); });

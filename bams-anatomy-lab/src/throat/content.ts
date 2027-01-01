@@ -60,7 +60,7 @@ const advanced: Question[] = [
 export const throat: ThroatLesson = {
   id: "bucco-oesophageal", title: "Bucco-oesophageal phase", short: "Bucco-oesophageal phase", eyebrow: "7 questions in the last exam",
   home: ["maxilla", "mandible", "larynx", "upper-oesophagus", "lower-oesophagus", "los", "stomach"],
-  stageFor: { masseter: "jaw", temporalis: "jaw", mandible: "jaw", parotid: "jaw", los: "tube", "lower-oesophagus": "tube", "upper-oesophagus": "tube", stomach: "tube", diaphragm: "tube", vagus: "tube" },
+  stageFor: { masseter: "jaw", temporalis: "jaw", mandible: "jaw", parotid: "jaw", submandibular: "jaw", los: "tube", "lower-oesophagus": "tube", "upper-oesophagus": "tube", stomach: "tube", diaphragm: "tube", vagus: "tube" },
   structures: [
     { id: "maxilla", label: "Upper jaw", group: JAW, color: "#e6d9bd", description: "Does not move. The lower jaw comes to it." },
     { id: "mandible", label: "Mandible", group: JAW, color: "#dfcfa8", description: "It opens, closes and slides, about once per second." },

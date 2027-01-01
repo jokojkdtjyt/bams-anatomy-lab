@@ -7,6 +7,8 @@ export type Stage = "jaw" | "throat" | "tube";
 export type Drive = {
   act: "rest" | "chew" | "swallow";
   stage: Stage;
+  /** A closer look at a part that the wide view hides or makes tiny. */
+  close?: "gate" | "floor";
   /** Shows only one moment of the chewing cycle. */
   bite?: Bite;
   faults: Fault[];

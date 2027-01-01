@@ -65,6 +65,8 @@ In "Intestinal digestion and absorption", the wall of the villus and the capilla
 
 The gastric cells (parietal, chief, mucous, G, D, ECL) are drawn by BAMS.
 
+The rectum and anal canal of "Intestinal phase" (`public/door/rectum.glb`) are drawn by BAMS with `tools/make_rectum.py`. The layout follows the coronal plate of Gray's Anatomy (1918, public domain). No plate was copied. CC BY-SA 4.0.
+
 Changes made by BAMS: labels removed, the acinus turned and separated from its granules, a part of the wall of the villus cut out, S and I cells coloured on it, moving grains added. HuBMAP does not endorse BAMS.
 
 Z-Anatomy names two groups of lymph nodes the other way round: the nodes it calls submandibular lie in the midline under the chin, and the ones it calls submental lie along the mandible. BAMS shows them under the right names.
