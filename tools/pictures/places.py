@@ -22,4 +22,6 @@ for p in json.load(open(pictures)):
     places.setdefault(p["in"].lower(), []).append([p["name"], at, m[1]])
 # made by villus.py: that lesson is not in the list of the anatomy pictures
 if os.path.exists(os.path.join(out, "3d", "3d-ia-wall.json")): places["intestinal digestion and absorption"] = [["3d-ia-wall", "b4", "The wall of the small intestine, cut: villi above, muscles below"], ["3d-ia-villus", "b50", "Inside the villi: sugars go to the capillaries, chylomicrons go to the lacteal"]]
+# made by gland.py
+if os.path.exists(os.path.join(out, "3d", "3d-gp-wall.json")): places["gastric physiology"] = [["3d-gp-wall", "b10", "The wall of the body of the stomach, cut: the fundic glands open at the bottom of the pits"], ["3d-gp-cells", "b11", "Inside a fundic gland: parietal cells make the acid, chief cells make pepsinogen"]]
 json.dump(places, open(to, "w"), ensure_ascii=False, indent=0); print(sum(map(len, places.values())), "pictures in", len(places), "lessons")

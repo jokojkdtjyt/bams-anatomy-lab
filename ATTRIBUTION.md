@@ -84,3 +84,5 @@ Z-Anatomy names two groups of lymph nodes the other way round: the nodes it call
 The folds of the abdominal walls (`tools/make_cloths.py`, file 93), the groin opened in layers, the omental bursa, the ligaments and spaces of the liver, the fusion fasciae, the opened duodenum with its papillae, the walls of the stomach and the colon, the ear canal and the floor of the mouth (`tools/make_atlas_parts.py`, file 96) are drawn by BAMS on the organs of Z-Anatomy, CC BY-SA 4.0. Atlas plates and dissection photos were looked at for shape and position. Nothing was copied from them.
 
 The wall of the small intestine with its opened villi (`public/door/villus.glb`, `tools/make_villus.py`) is drawn entirely by BAMS, CC BY-SA 4.0.
+
+The wall of the stomach with its opened glands (`public/door/gland.glb`, `tools/make_gland.py`) is drawn entirely by BAMS, CC BY-SA 4.0.
