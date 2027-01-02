@@ -5,6 +5,7 @@ import { ZAnatomyLessonViewer, type LoadState, type ViewerHandle, type ViewerSce
 import { FeelMenu, Nav, Row, type Tab } from "@/components/Shell";
 import Practice, { type Mode } from "@/components/Practice";
 import StudyTools from "@/components/StudyTools";
+import Slide from "@/components/Slide";
 import Library from "@/components/Library";
 import Say, { TalkContext } from "@/components/Say";
 import { respond } from "@/lib/feel";
@@ -37,6 +38,8 @@ export default function Lesson7Experience() {
   const [names, setNames] = useState(false);
   const [apart, setApart] = useState<string[] | null>(null);
   const [move, setMove] = useState(false);
+  const [slide, setSlide] = useState(false);
+  const [glance, setGlance] = useState<string[] | null>(null);
   const [picked, setPicked] = useState<{ id: string; at: number } | null>(null);
   const [load, setLoad] = useState<LoadState>({ phase: "loading", percent: 0, ids: [] });
   const [search, setSearch] = useState("");
@@ -107,7 +110,7 @@ export default function Lesson7Experience() {
   const talk = useMemo(() => ({
     lesson,
     has: (id: string) => load.ids.includes(id),
-    peek: (ids: string[] | null) => viewer.current?.peek(ids),
+    peek: (ids: string[] | null) => { viewer.current?.peek(ids); setGlance(ids?.length ? ids : null); },
     choose: (ids: string[]) => {
       if (session) { viewer.current?.peek(ids); return; }
       // The same word again goes back to the whole section.
@@ -133,12 +136,12 @@ export default function Lesson7Experience() {
     const next = lessonById(id);
     setTab("3d"); setLibrary(false); setSession(null);
     if (next === lesson) return;
-    setLesson(next); setFocus([]); setApart(null); setHidden([]); setSection(0); setPanel("lesson"); setSearch("");
+    setLesson(next); setSlide(false); setFocus([]); setApart(null); setHidden([]); setSection(0); setPanel("lesson"); setSearch("");
     setLoad({ phase: "loading", percent: 0, ids: [] });
     window.history.replaceState(null, "", "?lesson=" + next.id);
   };
   const seeOnCt = (id: number) => { setGo({ id, at: Date.now() }); setTab("ct"); respond("tap"); };
-  const changeTab = (next: Tab) => { setTab(next); setLibrary(false); };
+  const changeTab = (next: Tab) => { setTab(next); setSlide(false); setLibrary(false); };
 
   if (library) return <div className="lab scroll"><Nav tab={"" as Tab} onTab={changeTab} onLibrary={() => setLibrary(true)} /><Library onOpen={openLesson} /></div>;
 
@@ -154,17 +157,19 @@ export default function Lesson7Experience() {
       <section className="stage">
         <ZAnatomyLessonViewer key={lesson.id} lesson={lesson} ref={viewer} scene={scene} inset={inset} move={move} paused={tab !== "3d"} onPick={pick} onLoad={setLoad} />
         <div className="fade" />
+        {slide && !session && lesson.slide && <Slide lesson={lesson} focus={glance ?? focus} inset={inset} onPick={pick} />}
         {load.phase !== "ready" && <p className="status" role="status">{load.phase === "error" ? (load.message === "no-3d" ? "This browser cannot show 3D graphics. The lesson still works. To see the model, turn on hardware acceleration in the browser settings or use another device." : "The 3D model did not load. Check your connection and reload the page.") : `Loading the model, ${load.percent}%`}</p>}
         <div className="corner" ref={cornerRef}>
           {apart && !selected && <p className="small apart-note">Small parts are enlarged. Click a part to read about it.</p>}
           {selected && <div className="caption swap" key={selected.id}><h2>{selected.label}</h2><p><Say>{selected.description}</Say></p></div>}
           <div className="links tools" role="toolbar" aria-label="Camera">
-            <span className="views">{VIEWS.map((name) => <button className="link" key={name} onClick={() => viewer.current?.view(name)}>{name.charAt(0).toUpperCase() + name.slice(1)}</button>)}</span>
+            {!session && lesson.slide && <button className="link go" aria-pressed={slide} onClick={() => { setSlide((value) => !value); setApart(null); respond("tap"); }}>{slide ? "Back to 3D" : "Slide"}</button>}
+            {!(slide && !session) && <><span className="views">{VIEWS.map((name) => <button className="link" key={name} onClick={() => viewer.current?.view(name)}>{name.charAt(0).toUpperCase() + name.slice(1)}</button>)}</span>
             <button className="link" aria-label="Zoom out" onClick={() => viewer.current?.zoom(1 / 1.4)}>−</button>
             <button className="link" aria-label="Zoom in" onClick={() => viewer.current?.zoom(1.4)}>+</button>
             <button className="link" onClick={() => viewer.current?.reset()}>Reset</button>
-            <button className="link" aria-pressed={move} onClick={() => setMove((value) => !value)}>Move</button>
-            {!session && <>
+            <button className="link" aria-pressed={move} onClick={() => setMove((value) => !value)}>Move</button></>}
+            {!session && !slide && <>
               {!apart && <button className="link" aria-pressed={names} onClick={() => setNames((value) => !value)}>Names</button>}
               {load.phase === "ready" && <button className="link" aria-pressed={Boolean(apart)} onClick={detach}>{apart ? "Put back" : "Detach"}</button>}
               {selected?.ct && <button className="link go" onClick={() => seeOnCt(selected.ct!)}>See it on the CT</button>}

@@ -492,3 +492,13 @@ textarea { width: 100%; padding: 14px 18px; margin: 4px 0 12px; border: 1px soli
 .door p { margin: 0; text-align: right; }
 .gauges.three { grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 860px) { .door p { display: none; } }
+
+/* A microscope slide, in place of the 3D model. */
+.slide { position: absolute; inset: 0; background: var(--page); display: grid; place-items: center; animation: swap .45s cubic-bezier(.2, .7, .2, 1); }
+.slide figure { margin: 0; padding: 8px 24px; box-sizing: border-box; width: 100%; height: 100%; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+.slide svg { flex: 0 1 auto; min-height: 0; max-width: 100%; max-height: calc(100% - 34px); border-radius: 14px; touch-action: manipulation; }
+.slide .pale { fill: #fff; opacity: .72; pointer-events: none; }
+.slide .edge { fill: none; stroke: #1d7a57; stroke-width: 3; stroke-linejoin: round; pointer-events: none; }
+.slide .zone { fill: transparent; cursor: pointer; }
+.slide figcaption { font-size: 14px; line-height: 1.4; min-height: 20px; text-align: center; color: var(--soft); }
+.slide figcaption b { color: var(--ink); }
