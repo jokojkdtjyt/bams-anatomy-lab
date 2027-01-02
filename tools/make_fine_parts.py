@@ -212,32 +212,175 @@ for s in (1, -1):
     add("ovaries", (np.array([.0335, .8800, -.0108]) + L @ ax) * k, [(p*nu+q, p*nu+(q+1) % nu, (p+1)*nu+(q+1) % nu, (p+1)*nu+q)[::s] for p in range(nv-1) for q in range(nu)])
 
 
-def cloth(name, things, x0, x1, path, lift=.0011, nx=40, ns=110, sag=5., grow=.0, side_up=.010):
-    """The peritoneum: a sheet laid on the organs along the line `path` (its course on the midline), then pushed out of them and relaxed."""
-    F = along(path, ns); X = np.linspace(x0, x1, nx); S = np.stack([np.stack([np.full(ns, x_), F[:, 1] + side_up * (abs(x_) / .05)**2.2, F[:, 2]], 1) for x_ in X], 0)
-    T = np.gradient(F, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]; up = np.stack([T[:, 0]*0, -T[:, 2], T[:, 1]], 1); up *= np.sign((up * [0, .8, .6]).sum(1))[:, None]; up = gaussian_filter1d(up, 5, axis=0, mode="nearest"); up /= np.linalg.norm(up, axis=1)[:, None]
-    tests = []
-    for q in things:
-        pts, tri = trimesh.sample.sample_surface(q, 60000, seed=1); tests.append((cKDTree(pts), pts, q.face_normals[tri]))
-    for _ in range(4):
-        push = np.zeros((nx, ns))
-        for near_, pts, out_ in tests:
-            d, at_ = near_.query(S.reshape(-1, 3)); d = (d * -np.sign(((S.reshape(-1, 3) - pts[at_]) * out_[at_]).sum(1))).reshape(nx, ns); push = np.maximum(push, np.where(d > -lift, d + lift, 0))
-        push = gaussian_filter(push, 1.0, mode="nearest"); S = S + up[None] * push[..., None]; S = np.stack([gaussian_filter(S[..., c], (1.4, 1.4), mode="nearest") for c in range(3)], -1); S[:, :, 0] = X[:, None] + (S[:, :, 0] - X[:, None]) * .5
-    thick = .0007; grid(name, S + up[None] * thick / 2, True); grid(name, S - up[None] * thick / 2); A_, B_ = S + up[None] * thick / 2, S - up[None] * thick / 2
-    for j in (0, -1): grid(name, np.stack([A_[j], B_[j]], 0), j == 0)
-    return S
-
-
 body_ = lambda *names: [trimesh.Trimesh(np.vstack([v for v, _ in PARTS[q]]), np.vstack([np.array([(f[0], f[k], f[k+1]) for f in fs for k in range(1, len(f)-1)]) + sum(len(v) for v, _ in PARTS[q][:z]) for z, (_, fs) in enumerate(PARTS[q])]), process=True) for q in names]
-blad = source("08:Urinary bladder")
-M = cloth("pelvic-peritoneum", [blad, rectum_ := source(REC)], -.0015, .0500, [(0, .9080, .0610), (0, .8940, .0500), (0, .8860, .0300), (0, .8820, .0080), (0, .8760, -.0140), (0, .8680, -.0270), (0, .8635, -.0335), (0, .8690, -.0365), (0, .8820, -.0325), (0, .9000, -.0270), (0, .9260, -.0220)])
-W = cloth("female-peritoneum", body_("uterus", "female-bladder") + [rectum_], -.0015, .0500, [(0, .9080, .0610), (0, .8820, .0520), (0, .8690, .0360), (0, .8660, .0180), (0, .8660, .0040), (0, .8740, .0120), (0, .8800, .0260), (0, .8890, .0360), (0, .9000, .0250), (0, .9020, .0080), (0, .8910, -.0100), (0, .8740, -.0255), (0, .8600, -.0320), (0, .8680, -.0370), (0, .8840, -.0320), (0, .9260, -.0220)], ns=140)
-# the broad ligament: two leaves that hang from the tube to the floor, on each side of the uterus
+
+
+def trim(m, g):
+    """Keeps the side where g is positive, with a clean edge."""
+    V, F = list(m.vertices), []; v = g(m.vertices); new = {}
+    def at(a, b):
+        k_ = (min(a, b), max(a, b))
+        if k_ not in new: t = v[a] / (v[a] - v[b]); new[k_] = len(V); V.append(m.vertices[a] * (1 - t) + m.vertices[b] * t)
+        return new[k_]
+    for f in m.faces:
+        q = []
+        for a, b in ((f[0], f[1]), (f[1], f[2]), (f[2], f[0])):
+            if v[a] >= 0: q.append(a)
+            if (v[a] >= 0) != (v[b] >= 0): q.append(at(a, b))
+        F += [(q[0], q[k_], q[k_+1]) for k_ in range(1, len(q) - 1)]
+    o = trimesh.Trimesh(np.array(V), np.array(F), process=False); o.remove_unreferenced_vertices(); return max(o.split(only_watertight=False), key=lambda q: len(q.faces))
+
+
+def leaf_of(name, m, thick=.0007, pick=None, off=0.):
+    """A surface made into a thin cloth with two faces and a rim."""
+    if pick is not None: m = trim(m, pick)
+    N = m.vertex_normals; A_, B_ = m.vertices + N * (off + thick / 2), m.vertices + N * (off - thick / 2); n = len(A_); F = [tuple(f) for f in m.faces] + [tuple(f[::-1] + n) for f in m.faces]
+    e = np.sort(m.edges, 1); u, c = np.unique(e, axis=0, return_counts=True); rim = {tuple(x) for x in u[c == 1]}; F += [(b, a, a + n, b + n) for a, b in m.edges if (min(a, b), max(a, b)) in rim]
+    add(name, np.vstack([A_, B_]), F)
+
+
+# ---------------------------------------------------------------- fasciae and ligaments around the rectum: soft leaves, never strips
+def leaf(name, centre, half, up_, n=46, m=26, seed=0, thick=.0006):
+    """A leaf with round corners. centre(t) is its middle line, half(t) its half width, up_(t, u) the push towards the front."""
+    t = np.linspace(0, 1, n); u = np.linspace(-1, 1, m); C = np.array([centre(q) for q in t]); round_ = np.clip(1 - np.abs(2 * t - 1)**5, 0, 1)**.5 * .97 + .03; w = np.array([half(q) for q in t]) * round_
+    G_ = np.stack([C[:, None, 0] + w[:, None] * u[None], np.broadcast_to(C[:, None, 1], (n, m)) + .0016 * np.sin(u * 3 + seed)[None], C[:, None, 2] + np.array([[up_(q, x_) for x_ in u] for q in t]) + .0004 * np.sin(t[:, None] * 17 + u[None] * 7 + seed)], -1)
+    f_ = [tuple(q) for q in np.array([(a*m+b, a*m+b+1, (a+1)*m+b+1) for a in range(n-1) for b in range(m-1)] + [(a*m+b, (a+1)*m+b+1, (a+1)*m+b) for a in range(n-1) for b in range(m-1)])]
+    leaf_of(name, trimesh.Trimesh(G_.reshape(-1, 3), np.array(f_), process=False), thick)
+
+
+# sheets that were cut square: same surface, round corners
+def rounded(name, key_="91", power=3.2, up=1):
+    """Cuts the corners of an old sheet along a soft oval."""
+    m = source(key_ + ":" + name); m.merge_vertices(merge_norm=True); c, e = (m.bounds[0] + m.bounds[1]) / 2, (m.bounds[1] - m.bounds[0]) / 2 * .995; ax_ = np.argsort(-e)[:2]
+    wide_ = lambda v: np.interp(v[:, up], *edge_) if up is not None else e[ax_[0]]
+    ys = np.linspace(m.bounds[0][up], m.bounds[1][up], 24); hw = np.array([np.abs(m.vertices[np.abs(m.vertices[:, up] - y) < e[up] / 9][:, 0] - c[0]).max() for y in ys]); edge_ = (ys, gaussian_filter1d(hw, 2, mode="nearest"))
+    leaf_of(name, trim(m, lambda v: 1 - np.abs((v[:, 0] - c[0]) / wide_(v))**power - np.abs((v[:, up] - c[up]) / e[up])**power * .999), .0007)
+
+
+rounded("presacral-fascia")
+
+# the gutters beside the colon: hollow channels between the colon and the side wall, fading at both ends
+for name in ("right-gutter", "left-gutter"):
+    o_ = source("91:" + name).vertices; lo, hi = o_[:, 1].min(), o_[:, 1].max(); s_ = np.sign(o_[:, 0].mean()); ys = np.linspace(lo, hi, 60); near_ = [o_[np.abs(o_[:, 1] - y) < (hi - lo) / 18] for y in ys]
+    a_ = gaussian_filter1d([np.abs(q[:, 0]).min() for q in near_], 3, mode="nearest"); b_ = gaussian_filter1d([np.abs(q[:, 0]).max() for q in near_], 3, mode="nearest"); z_ = gaussian_filter1d([q[:, 2].mean() for q in near_], 3, mode="nearest")
+    u = np.linspace(0, 1, 26); f_ = np.clip(1 - np.abs(np.linspace(-1, 1, 60))**4, 0, 1)**.6; mid_ = (a_ + b_) / 2; h_ = ((b_ - a_) / 2 + .0035) * (.15 + .85 * f_)
+    G_ = np.stack([s_ * (mid_[:, None] + h_[:, None] * (2 * u - 1)[None]), np.broadcast_to(ys[:, None], (60, 26)), z_[:, None] + .013 * f_[:, None] * (np.abs(2 * u - 1)[None]**2.2 - .55) + .0008 * np.sin(ys[:, None] * 160)], -1)
+    fc = [(a*26+b, a*26+b+1, (a+1)*26+b+1) for a in range(59) for b in range(25)] + [(a*26+b, (a+1)*26+b+1, (a+1)*26+b) for a in range(59) for b in range(25)]; leaf_of(name, trimesh.Trimesh(G_.reshape(-1, 3), np.array(fc), process=False), .0012)
+
+# the inside of the anterior wall, as in the plates: one cloth, raised into five folds, with the fossae between them
+front_ = source("91:peritoneum"); front_.merge_vertices(merge_norm=True); front_ = front_.subdivide()
+LOW = lambda v: (v[:, 2] > .012) & (v[:, 1] < 1.035) & (np.abs(v[:, 0]) < .095)
+front_ = front_.subdivide(face_index=np.where(LOW(front_.triangles_center))[0]); front_ = front_.subdivide(face_index=np.where(LOW(front_.triangles_center))[0])
+MEDIAL = lambda y: np.interp(y, [.88, .90, .925, .965, 1.012], [.0420, .0370, .0250, .0135, .0015]); LATERAL = lambda y: np.interp(y, [.88, .908, .924, .955, .985, 1.012], [.0580, .0520, .0470, .0385, .0355, .0345])
+
+
+def crest(v, which):
+    """How near a point is to a fold: 1 on its crest, 0 away from it."""
+    x, y = np.abs(v[:, 0]), v[:, 1]; c = {"median": 0 * y, "medial": MEDIAL(y), "lateral": LATERAL(y)}[which]; w = {"median": .0030, "medial": .0036, "lateral": .0044}[which]
+    return np.exp(-((x - c) / w)**2) * np.clip(({"lateral": .990}.get(which, 1.014) - y) / .020, 0, 1)
+
+
+def fossa(v, which):
+    x, y = np.abs(v[:, 0]), v[:, 1]; a, b = {"s": (.0015 + 0 * y, MEDIAL(y)), "m": (MEDIAL(y), LATERAL(y)), "l": (LATERAL(y), LATERAL(y) + .0270)}[which]; o, h = {"s": (.9080, .0200), "m": (.9230, .0190), "l": (.9230, .0175)}[which]
+    return 1 - np.abs((x - (a + b) / 2) / ((b - a) / 2 - .0030))**2.4 - np.abs((y - o) / h)**2.4
+
+
+V_ = front_.vertices.copy(); on_ = LOW(V_) | (V_[:, 2] > .012); push = on_ * (.0052 * crest(V_, "median") + .0046 * crest(V_, "medial") + .0042 * crest(V_, "lateral") - .0022 * sum(np.clip(fossa(V_, k), 0, 1)**.8 for k in "sml"))
+front_.vertices = V_ + np.stack([0 * push, 0 * push, -push], 1)
+ahead = lambda v: (v[:, 2] - .012) * 50
+leaf_of("anterior-wall-inside", front_, .0008, lambda v: np.minimum(ahead(v), np.minimum(1.030 - .10 * v[:, 0]**2 / .09 - v[:, 1], .092 - np.abs(v[:, 0])) * 50))
+leaf_of("median-fold", front_, .0022, lambda v: np.minimum(crest(v, "median") - .42, ahead(v)))
 for s in (1, -1):
-    k = np.array([s, 1, 1.]); top = line(TUBE[:5], 50); foot = line([(.0125, .8600, -.0150), (.0220, .8560, -.0165), (.0330, .8560, -.0170), (.0430, .8585, -.0165), (.0500, .8640, -.0150)], 50); v = np.linspace(0, 1, 26)[None, :, None]
-    G_ = top[:, None] * (1 - v) + foot[:, None] * v; G_[..., 2] += .0030 * np.sin(np.pi * v[..., 0]) * np.sin(np.linspace(0, 9, 50))[:, None] * .35; d = np.array([0, .35, .93])
-    for o, fl in ((.0006, False), (-.0006, True)): grid("broad-ligament", (G_ + d * o) * k, fl ^ (s < 0))
+    half = lambda v: np.minimum(ahead(v), s * v[:, 0] * 500)
+    for which in ("medial", "lateral"): leaf_of(which + "-folds", front_, .0022, lambda v: np.minimum(crest(v, which) - .42, half(v)))
+    for name in ("supravesical-fossae", "medial-inguinal-fossae", "lateral-inguinal-fossae"): leaf_of(name, front_, .0016, lambda v: np.minimum(fossa(v, name[0]), half(v)))
+tube("median-fold", [(0, .8560, .0420), (0, .8720, .0480), (0, .8880, front_.vertices[np.argmin(np.abs(front_.vertices[:, 0]) + np.abs(front_.vertices[:, 1] - .888) + 9 * (front_.vertices[:, 2] < .01)), 2])], [.0030, .0026, .0030], 20, 14)
+
+
+# ---------------------------------------------------------------- the pelvic peritoneum
+# As in Gray's plates: one cloth. It is the lining of the empty space of the pelvis, so the space is computed first:
+# everything inside the pelvic walls and above the floor, minus the organs. Pouches and fossae then appear by themselves.
+H_ = .0013; GX, GY, GZ = np.arange(-.016, .078, H_), np.arange(.846, .966, H_), np.arange(-.092, .078, H_)
+SPACE = np.stack(np.meshgrid(GX, GY, GZ, indexing="ij"), -1); FLATP = SPACE.reshape(-1, 3)
+bones = trimesh.util.concatenate([source("01:Hip bone.l"), source("01:Hip bone.r")]); sacr = trimesh.util.concatenate([source("01:Sacrum"), source("01:Coccyx")])
+
+
+def depth_in(mesh):
+    """How deep each point of the grid is inside an organ (negative outside), in metres."""
+    pts, tri = trimesh.sample.sample_surface(mesh, 90000, seed=1); d, a = cKDTree(pts).query(FLATP)
+    return (d * -np.sign(((FLATP - pts[a]) * mesh.face_normals[tri][a]).sum(1))).reshape(SPACE.shape[:3])
+
+
+def walls():
+    """The inside of the true pelvis, smoothed: for each height and direction, the distance to the bones, less the muscle that covers them."""
+    c = np.array([0., 0., -.012]); ys = np.linspace(.846, .966, 25); an = np.linspace(0, 2*np.pi, 73)[:-1]; both_ = trimesh.util.concatenate([bones, sacr]); R = np.zeros((25, 72))
+    for a_, y in enumerate(ys):
+        o = np.tile([c[0], y, c[2]], (72, 1)); d = np.stack([np.sin(an), an*0, np.cos(an)], 1); hit = shoot(both_, o, d); R[a_] = np.linalg.norm(hit - o, axis=1)
+    front = np.cos(an) > .55; R[:, front] = np.minimum(np.where(np.isnan(R[:, front]), 1, R[:, front]), (.070 + (ys[:, None] - .86) * .10) / np.cos(an[front])[None])
+    bad = np.isnan(R) | (R > .09); R[bad] = np.nan
+    for r in R: ok = ~np.isnan(r); r[~ok] = np.interp(np.arange(72)[~ok], np.arange(72)[ok], r[ok], period=72)
+    R = np.minimum(R, .066); R = (R + R[:, (-np.arange(72)) % 72]) / 2; R = gaussian_filter(R, (2.5, 2.2), mode=("nearest", "wrap")) - .0065
+    from scipy.interpolate import RegularGridInterpolator
+    f = RegularGridInterpolator((ys, np.linspace(0, 2*np.pi, 73)), np.c_[R, R[:, :1]], bounds_error=False, fill_value=None)
+    X, Y, Z = SPACE[..., 0] - c[0], SPACE[..., 1], SPACE[..., 2] - c[2]
+    return f(np.stack([Y, np.arctan2(X, Z) % (2*np.pi)], -1)) - np.hypot(X, Z)
+
+
+WALL = walls(); RECT = depth_in(source(REC))
+
+
+# behind the rectum there is no peritoneum: the fat of the mesorectum fills the way to the sacrum
+cx, cz, cr = (np.interp(SPACE[..., 1], AX[::-1, 1], a_[::-1]) for a_ in (AX[:, 0], AX[:, 2], RAD)); BEHIND = np.minimum(cr * .92 - np.abs(SPACE[..., 0] - cx), cz + .002 - SPACE[..., 2])
+
+
+def lining(name, organs, floor, right, top, blur=1.5, lift=.0011):
+    """The lining of the space. floor(x, z): the lowest level. It is cut on the patient's right to look inside, as in the plates."""
+    free = np.minimum.reduce([WALL, SPACE[..., 1] - floor(SPACE[..., 0], SPACE[..., 2])] + [-(d + lift) for d in organs])
+    field = gaussian_filter(np.clip(free, -.0035, .0035), blur); V, F, _, _ = marching_cubes(field, 0); V = V * H_ + [GX[0], GY[0], GZ[0]]
+    m = trimesh.Trimesh(V, F, process=False); m = max(m.split(only_watertight=False), key=lambda q: len(q.faces)); trimesh.smoothing.filter_taubin(m, lamb=.5, nu=.53, iterations=14)
+    m = trim(m, lambda v: v[:, 0] - right); m = trim(m, lambda v: top(v[:, 0], v[:, 2]) - v[:, 1]); on = lambda v, a_: np.interp(v[:, 1], AX[::-1, 1], a_[::-1]); m = trim(m, lambda v: np.maximum(v[:, 0] - on(v, AX[:, 0]) - on(v, RAD) * .80, v[:, 2] - on(v, AX[:, 2]) + .003)); trimesh.repair.fix_normals(m)
+    if (m.face_normals * (np.array([.0, .955, -.012]) - m.triangles_center)).sum(1).mean() < 0: m.invert()
+    return m
+
+
+leaf("rectoprostatic-fascia", lambda q: (0, .8640 - .0430 * q, -.0345 + .0016 * q), lambda q: .0165 - .0050 * q, lambda q, x_: -.0030 * x_**2)
+leaf("rectovaginal-septum", lambda q: (0, .8570 - .0400 * q, -.0285 + .0072 * q), lambda q: .0135 - .0035 * q, lambda q, x_: -.0034 * x_**2, seed=2)
+sleeve("rectal-fascia", np.linspace(44, canal(-.10), 60)[:, None], np.radians(np.linspace(-24, 204, 90))[None], .0064 + .0006 * np.sin(np.linspace(0, 9, 60))[:, None], .0071 + .0006 * np.sin(np.linspace(0, 9, 60))[:, None] + .0003 * np.sin(np.linspace(0, 30, 90))[None])
+for s in (1, -1):   # from the rectum to the side wall: wide at the wall, pierced by the middle rectal vessels
+    k = np.array([s, 1, 1.])
+    tube("lateral-ligaments", [np.array((.0175, .8550, -.0500)) * k, np.array((.0290, .8600, -.0515)) * k, np.array((.0440, .8665, -.0535)) * k], [.0042, .0050, .0068, .0105], 40, 26, flat=.24)
+blad = source("08:Urinary bladder"); BLAD = depth_in(blad)
+# men: over the bladder, down to the rectovesical pouch, up the front of the rectum
+floor_m = lambda x, z: .8655 + .020 * np.clip((-z - .040) / .030, 0, 1.6)**1.3 + .010 * np.clip((z - .030) / .03, 0, 1.5) + .004 * np.clip(np.abs(x) / .05, 0, 1)**2
+rim_m = lambda x, z: .936 + .003 * np.sin(z * 90 + x * 60) - .040 * step(z, .002, .050)
+M = lining("m", [BLAD, RECT, BEHIND], floor_m, -.0015, rim_m)
+leaf_of("pelvic-peritoneum", M)
+
+
+def pouch(name, m, z0, z1, rz, ry, rx):
+    """The bottom of a pouch: a patch of the same cloth, around its lowest point on the midline."""
+    v = m.vertices; q = v[(np.abs(v[:, 0]) < .006) & (v[:, 2] > z0) & (v[:, 2] < z1)]; o = q[q[:, 1].argmin()]; print(name, o.round(4))
+    leaf_of(name, m, .0006, lambda v: 1 - ((v[:, 2] - o[2]) / rz)**2 - ((v[:, 1] - o[1]) / ry)**2 - (v[:, 0] / rx)**2, .0005)
+
+
+pouch("rectovesical-pouch", M, -.050, -.022, .015, .013, .022)
+
+# the broad ligament: a real fold, thick at its foot, thin at the tube, from the uterus to the side wall
+for s in (1, -1):
+    k = np.array([s, 1, 1.]); up_ = along([(.0135, .8830, .0120), (.0240, .8895, .0100), (.0330, .8905, .0036), (.0415, .8880, -.0032), (.0475, .8860, -.0060), (.0540, .8870, -.0080)], 60); down_ = along([(.0085, .8590, -.0170), (.0220, .8560, -.0175), (.0330, .8570, -.0185), (.0430, .8600, -.0185), (.0500, .8640, -.0175), (.0560, .8680, -.0160)], 60)
+    v = np.linspace(0, 1, 30)[None, :]; G_ = up_[:, None] * (1 - v[..., None]) + down_[:, None] * v[..., None]; u_ = np.linspace(0, 1, 60)[:, None]
+    G_[..., 2] += .0016 * np.sin(u_ * 16) * np.sin(np.pi * v) + .0030 * np.sin(np.pi * v); d = np.array([0, .42, .91]); half_ = .0007 + .0022 * v**2.5
+    A_, B_ = (G_ + d * half_[..., None]) * k, (G_ - d * half_[..., None]) * k
+    grid("broad-ligament", A_, s > 0); grid("broad-ligament", B_, s < 0); grid("broad-ligament", np.stack([A_[:, 0], B_[:, 0]], 1), s < 0); grid("broad-ligament", np.stack([A_[-1], B_[-1]], 0), s < 0); grid("broad-ligament", np.stack([A_[:, -1], B_[:, -1]], 1), s > 0); grid("broad-ligament", np.stack([A_[0], B_[0]], 0), s > 0)
+# women: over the bladder, the uterus and the tubes, with two pouches; the folds beside the uterus are the broad ligament
+fem = [depth_in(q) for q in body_("uterus", "female-bladder", "uterine-tubes")]; fan = np.full(SPACE.shape[:3], -9.)
+for s in (1, -1):
+    t_ = cKDTree(np.vstack([(up_ * (1 - w_) + down_ * w_ + np.array([0, 0, .0030 * np.sin(np.pi * w_)])) * [s, 1, 1] for w_ in np.linspace(0, 1, 50)])); dd, _ = t_.query(FLATP); fan = np.maximum(fan, .0022 - dd.reshape(fan.shape))
+ova = depth_in(body_("ovaries")[0])
+floor_w = lambda x, z: .8600 + .004 * np.exp(-((z - .004) / .010)**2) + .024 * np.clip((-z - .042) / .030, 0, 1.6)**1.3 + .012 * np.clip((z - .032) / .03, 0, 1.5) + .005 * np.clip(np.abs(x) / .05, 0, 1)**2
+W = lining("w", fem + [fan, ova, RECT, BEHIND], floor_w, -.0015, rim_m, blur=1.25)
+leaf_of("female-peritoneum", W)
+pouch("rectouterine-pouch", W, -.046, -.022, .014, .015, .020); pouch("vesicouterine-pouch", W, -.006, .020, .012, .008, .018)
 
 
 if __name__ == "__main__":
