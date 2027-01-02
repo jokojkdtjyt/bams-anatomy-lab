@@ -422,6 +422,9 @@ try {
       await button("Leave").click();
     }
     console.log("PASS find it by mouse in", id);
+    await page.locator(".tabs").getByRole("button", { name: "Study tools" }).click();
+    await page.getByRole("button", { name: /^Pathways/ }).waitFor();
+    console.log("PASS study tools in", id);
   }
 
   // Third year prototypes: every bet, the missions, three unknown patients and the questions

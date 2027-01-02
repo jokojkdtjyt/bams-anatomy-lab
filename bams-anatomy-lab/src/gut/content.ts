@@ -2,11 +2,12 @@ import type { Question } from "@/lesson/content";
 import type { Lesson } from "@/lesson/types";
 import { name, pick } from "@/lesson/lessons/make";
 import type { Drive } from "./sim";
+import { VILLUS } from "./villus";
 
 // Written from "Intestinal digestion and absorption", Physiology Laboratory, Algiers, Prof. Kadim.
 // The exam questions themselves stay in BAMS.
 
-export type View = "map" | "sugar" | "fat" | "cell";
+export type View = "map" | "villus" | "sugar" | "fat" | "cell";
 export type Show = { view?: View; drive?: Partial<Drive>; focus?: string[] };
 export type Bet = { id: string; ask: string; options: string[]; why: string; before?: Show; after: Show };
 export type Chapter = { id: string; title: string; bets: Bet[]; keep: string[]; exam?: string; note?: string };
@@ -65,7 +66,7 @@ export const gut: GutLesson = {
   id: "intestinal-absorption", title: "Intestinal digestion and absorption", short: "Intestinal absorption", eyebrow: "3 questions in the last exam",
   home: ["duodenum", "jejunum", "ileum"],
   viewFor: { sglt1: "cell", glut5: "cell", glut2: "cell", "amino-gate": "cell", "peptide-gate": "cell", "iron-gate": "cell", "b12-gate": "cell", "sodium-pump": "cell", "tight-junction": "cell", transferrin: "cell",
-    amylase: "sugar", saccharase: "sugar", glucoamylase: "sugar", lactase: "sugar", micelle: "fat", "acyl-transferase": "fat", chylomicron: "fat", vldl: "fat", lymphatic: "fat", capillary: "fat" },
+    amylase: "sugar", saccharase: "sugar", glucoamylase: "sugar", lactase: "sugar", micelle: "fat", "acyl-transferase": "fat", chylomicron: "fat", vldl: "fat", lymphatic: "fat", capillary: "fat", ...Object.fromEntries(VILLUS.map((item) => [item.id, "villus" as View])) },
   structures: [
     { id: "stomach", label: "Stomach", group: PLACE, color: "#dd9a86", description: "Sends the chyme, a little at a time." },
     { id: "duodenum", label: "Duodenum", group: PLACE, color: "#e2a077", description: "Chyme meets bile and pancreatic juice. Fast absorption, by osmosis." },
@@ -96,6 +97,7 @@ export const gut: GutLesson = {
     { id: "vldl", label: "VLDL", group: FATS, color: "#7a8fc0", description: "Leaves by the portal blood. The liver makes them too, with B100." },
     { id: "lymphatic", label: "Lymph vessel", group: FATS, color: "#e6d58a", description: "The road of chylomicrons." },
     { id: "capillary", label: "Portal capillary", group: FATS, color: "#e08f8f", description: "The road of sugars, amino acids, VLDL and short fatty acids." },
+    ...VILLUS,
   ],
   sections: [],
   chapters: [

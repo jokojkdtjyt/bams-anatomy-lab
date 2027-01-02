@@ -10,13 +10,14 @@ import { Spotlight, useNames } from "@/components/Living";
 import { reducedMotion, respond } from "@/lib/feel";
 import { shuffled } from "@/lesson/answers";
 import { makeGut } from "./life";
+import { CLOSER, makeVillus, villusLesson, type Closer } from "./villus";
 import { CARGO, LOADS, newMap, REST, SWEETS, type Cargo, type Drive, type Load, type Sweet } from "./sim";
 import { ARROWS, type GutLesson, type Show, type View } from "./content";
 import { CellView, FatRoad, SugarView } from "./Views";
 
 type Panel = "discover" | "try" | "practise" | "tools";
 type Play = Mode | "predict";
-const VIEWS: [View, string][] = [["map", "Intestine"], ["sugar", "Sugars"], ["cell", "Enterocyte"], ["fat", "Fat"]];
+const VIEWS: [View, string][] = [["map", "Intestine"], ["villus", "Villus"], ["sugar", "Sugars"], ["cell", "Enterocyte"], ["fat", "Fat"]];
 const PANELS: [Panel, string][] = [["discover", "Discover"], ["try", "Try it"], ["practise", "Practise"], ["tools", "Study tools"]];
 const PLAYS: { id: Play; title: string; note: string }[] = [
   { id: "predict", title: "Predict", note: "Rises or falls?" },
@@ -55,6 +56,9 @@ export default function GutExperience({ lesson }: { lesson: GutLesson }) {
   const [scene, setScene] = useState<Omit<ViewerScene, "hidden" | "names">>(NO_SCENE);
   const [picked, setPicked] = useState<{ id: string; at: number } | null>(null);
   const viewer = useRef<ViewerHandle>(null);
+  const villusViewer = useRef<ViewerHandle>(null);
+  const [villusLoad, setVillusLoad] = useState<LoadState>({ phase: "loading", percent: 0, ids: [] });
+  const [closer, setCloser] = useState<Closer>("wall");
   const panelRef = useRef<HTMLDivElement>(null);
   const cornerRef = useRef<HTMLDivElement>(null);
   const betRef = useRef<HTMLDivElement>(null);
@@ -166,8 +170,19 @@ export default function GutExperience({ lesson }: { lesson: GutLesson }) {
   };
   const current = session ? scene : { ...NO_SCENE, focus };
   const selected = !session && focus.length === 1 ? lesson.structures.find((item) => item.id === focus[0]) : undefined;
-  const word = useNames({ lesson, view, solid: "map", load, viewer, moment: `${chapter} ${at} ${answer} ${panel} ${session?.key} ${scene.focus.join()} ${JSON.stringify(drive)}` });
-  const viewerScene = useMemo<ViewerScene>(() => ({ ...(session ? scene : { ...NO_SCENE, focus }), hidden: [], names: names && !session, apart: word.apart }), [session, scene, focus, names, word.apart]);
+  const word = useNames({ lesson, view, solid: "map", load, viewer, extra: { view: "villus", load: villusLoad, viewer: villusViewer }, moment: `${chapter} ${at} ${answer} ${panel} ${session?.key} ${scene.focus.join()} ${JSON.stringify(drive)}` });
+  const viewerScene = useMemo<ViewerScene>(() => ({ ...(session ? scene : { ...NO_SCENE, focus }), hidden: [], names: names && !session, apart: view === "map" ? word.apart : undefined }), [session, scene, focus, names, word.apart, view]);
+  /* The villus has a 3D model of its own. It loads the first time it is needed. */
+  const villusDrive = useRef<Drive>(shown); villusDrive.current = shown;
+  const near = useRef(closer); near.current = closer;
+  const villusLife = useRef<ReturnType<typeof makeVillus> | null>(null);
+  villusLife.current ??= makeVillus(() => villusDrive.current, () => near.current);
+  const villusBook = useMemo(() => villusLesson(lesson), [lesson]);
+  const villusWanted = useRef(false); villusWanted.current ||= word.at === "villus";
+  const villusOpen = word.at === "villus" && villusLoad.phase !== "error";
+  const villusScene = useMemo<ViewerScene>(() => ({ ...(session ? scene : { ...NO_SCENE, focus }), hidden: [], names: names && !session, apart: view === "villus" ? word.apart : undefined }), [session, scene, focus, names, word.apart, view]);
+  const inVillus = view === "villus" && villusLoad.phase !== "error", eye = inVillus ? villusViewer : viewer;
+  useEffect(() => { villusViewer.current?.reset(); }, [closer]);
 
   if (library) return <div className="lab scroll"><header className="nav"><button className="logo" onClick={() => setLibrary(false)}>BAMS</button><span /><div className="nav-side"><FeelMenu /></div></header>
     <Library onOpen={(id) => { if (id === lesson.id) setLibrary(false); else window.location.search = "?lesson=" + id; }} /></div>;
@@ -189,6 +204,9 @@ export default function GutExperience({ lesson }: { lesson: GutLesson }) {
       <div className={word.at === "map" ? "face on" : "face"} inert={word.at !== "map"}>
         <ZAnatomyLessonViewer lesson={lesson} life={life.current} ref={viewer} scene={viewerScene} inset={inset} move={false} paused={word.at !== "map"} onPick={pick} onLoad={setLoad} />
       </div>
+      {villusWanted.current && villusLoad.phase !== "error" && <div className={villusOpen ? "face on" : "face"} inert={!villusOpen}>
+        <ZAnatomyLessonViewer lesson={villusBook} life={villusLife.current} ref={villusViewer} scene={villusScene} inset={inset} move={false} paused={!villusOpen} onPick={pick} onLoad={setVillusLoad} />
+      </div>}
       {word.flats.map(({ flat, own, front }) => { const lit = front ? word.lit : null, to: Drive = own ? shown : { ...driveOf(lit?.[0] ?? ""), paused: still, warm: true }, now = lit ? { ...NO_SCENE, focus: lit } : current; return <div key={flat + own} className={"face" + (front ? " on" : "") + (own ? " own" : "")} inert={!front}><div className="wall-box" style={{ left: inset.left ? inset.left + 40 : 14, bottom: inset.bottom + 24 }}>
         {flat === "sugar" && <SugarView structures={lesson.structures} drive={to} scene={now} running={!still && front} onPick={pick} onState={onSugar} />}
         {flat === "cell" && <CellView structures={lesson.structures} drive={to} scene={now} running={!still && front} onPick={pick} onState={onCell} />}
@@ -196,19 +214,22 @@ export default function GutExperience({ lesson }: { lesson: GutLesson }) {
       </div>{lit && <Spotlight lesson={lesson} ids={lit} />}</div>; })}
       <div className="fade" />
       {word.at === "map" && load.phase !== "ready" && <p className="status" role="status">{load.phase === "error" ? (load.message === "no-3d" ? "This browser cannot show 3D graphics. The questions and the three other pictures still work." : "The 3D model did not load. Check your connection and reload the page.") : `Loading the intestine, ${load.percent}%`}</p>}
+      {word.at === "villus" && villusLoad.phase !== "ready" && <p className="status" role="status">{villusLoad.phase === "error" ? "The villus did not load. Check your connection and reload the page." : `Loading the villus, ${villusLoad.percent}%`}</p>}
       <div className="corner" ref={cornerRef}>
         {word.apart && !selected && <p className="small apart-note">Small parts are enlarged. Click a part to read about it.</p>}
         {selected && !open && <div className="caption swap" key={selected.id}><h2>{selected.label}</h2><p><Say>{selected.description}</Say></p></div>}
+        {view === "villus" && !selected && !word.apart && <p className="keys">{(["sugar", "fat"] as const).filter((id) => !drive.cargo.some((one) => one === "sugar" || one === "fat") || drive.cargo.includes(id)).map((id) => <span key={id}><i style={{ background: CARGO[id].color }} />{id === "sugar" ? "Sugars, to the blood" : "Fats, to the lymph"}</span>)}</p>}
         {view === "map" && !selected && drive.cargo.length > 0 && <p className="keys">{drive.cargo.map((id) => <span key={id}><i style={{ background: CARGO[id].color }} />{CARGO[id].label}</span>)}</p>}
         <div className="links tools" role="toolbar" aria-label="Picture controls">
           {word.held && <button className="link" onClick={word.free}>Back</button>}
           <button className="link" onClick={() => { setStill((value) => !value); respond("tap"); }}>{still ? "Play" : "Pause"}</button>
-          {view === "map" && <>
-            <button className="link" aria-label="Zoom out" onClick={() => viewer.current?.zoom(1 / 1.4)}>−</button>
-            <button className="link" aria-label="Zoom in" onClick={() => viewer.current?.zoom(1.4)}>+</button>
-            <button className="link" onClick={() => viewer.current?.reset()}>Reset</button>
+          {inVillus && !word.apart && CLOSER.map(([id, label]) => <button key={id} className="link" aria-pressed={closer === id} onClick={() => { setCloser(id); setFocus([]); respond("tap"); }}>{label}</button>)}
+          {(view === "map" || inVillus) && <>
+            <button className="link" aria-label="Zoom out" onClick={() => eye.current?.zoom(1 / 1.4)}>−</button>
+            <button className="link" aria-label="Zoom in" onClick={() => eye.current?.zoom(1.4)}>+</button>
+            <button className="link" onClick={() => eye.current?.reset()}>Reset</button>
             {!session && !word.apart && <button className="link" aria-pressed={names} onClick={() => setNames((value) => !value)}>Names</button>}
-            {!session && load.phase === "ready" && <button className="link" aria-pressed={Boolean(word.apart)} onClick={() => { setFocus([]); word.detach(); }}>{word.apart ? "Put back" : "Detach"}</button>}
+            {!session && (inVillus ? villusLoad : load).phase === "ready" && <button className="link" aria-pressed={Boolean(word.apart)} onClick={() => { setFocus([]); word.detach(); }}>{word.apart ? "Put back" : "Detach"}</button>}
           </>}
           {!session && focus.length > 0 && !open && <button className="link" onClick={() => setFocus([])}>Show all</button>}
         </div>
@@ -251,7 +272,9 @@ export default function GutExperience({ lesson }: { lesson: GutLesson }) {
                 </Row>;
               })}</div>
             </>}
-            {panel === "try" && (view === "map" ? <>
+            {panel === "try" && (view === "villus" ? <Chips title="Follow">
+              <Chip on={drive.cargo.includes("sugar")} onClick={() => cargo("sugar")}>Sugars</Chip>
+              <Chip on={drive.cargo.includes("fat")} onClick={() => cargo("fat")}>Fats</Chip></Chips> : view === "map" ? <>
               <Chips title="Send through the intestine">{(Object.keys(CARGO) as Cargo[]).map((id) => <Chip key={id} on={drive.cargo.includes(id)} onClick={() => cargo(id)}>{CARGO[id].label}</Chip>)}</Chips>
               <Chips title="Take away"><Chip on={!drive.factor} onClick={() => part("factor", "", "Without it, vitamin B12 cannot be absorbed.")}>Intrinsic factor</Chip><Chip on={!drive.bile} onClick={() => part("bile", "", "No micelles: most of the fat is lost.")}>Bile</Chip></Chips>
             </> : view === "sugar" ? <>

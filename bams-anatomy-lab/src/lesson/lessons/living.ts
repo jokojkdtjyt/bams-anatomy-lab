@@ -146,6 +146,7 @@ export const LIVING: Record<string, Living> = {
       "disaccharidases": { label: "Disaccharidases", view: "sugar", boxes: [[590, 180, 84, 320]] },
     },
     words: {
+      "villi | villus": "epithelium",
       "small intestine | intestine | gut": "duodenum jejunum ileum", "colon": "colon", "lymph": "lymphatic thoracic-duct", "blood capillaries | portal blood": "capillary", "blood | blood side": "blood",
       "{planted in the} brush border | {} brush border {:}": "edge", "brush border": "brush-border", "lumen": "lumen", "enterocyte": "enterocyte", "saccharase": "saccharase", "disaccharidases": "disaccharidases",
       "pump": "sodium-pump", "{the} cell | {pass the} wall": "enterocyte", "{The} membrane": "brush-border", "pancreatic": "pancreas", "bile salts": "bile-duct", "{Two ways through a} wall": "enterocyte",

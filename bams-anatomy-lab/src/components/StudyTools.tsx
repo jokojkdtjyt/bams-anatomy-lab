@@ -21,7 +21,7 @@ export default function StudyTools({ lesson, onFocus }: { lesson: Lesson; onFocu
   });
   useEffect(() => { try { window.localStorage.setItem(KEY, JSON.stringify(review)); } catch { /* Optional. */ } }, [review]);
 
-  const challenge = lesson.relations[relation];
+  const challenge = lesson.relations.at(relation);
   const pathway = lesson.pathways[path];
   const saved = review[lesson.reviewKey];
   const toggle = (next: Tool) => { setTool((value) => value === next ? null : next); onFocus([]); setStep(null); };
@@ -34,14 +34,14 @@ export default function StudyTools({ lesson, onFocus }: { lesson: Lesson; onFocu
   };
 
   return <div className="rows">
-    <Row title="Relations" note="What lies around it" open={tool === "relations"} onClick={() => toggle("relations")}>
+    {challenge && <Row title="Relations" note="What lies around it" open={tool === "relations"} onClick={() => toggle("relations")}>
       <p className="strong">{challenge.prompt}</p>
       <div className="choices">{challenge.options.map((option, index) => <button key={option} disabled={choice !== null}
         className={"choice" + (choice !== null && index === challenge.answer ? " good" : choice === index ? " bad" : "")}
         onClick={() => { setChoice(index); respond(index === challenge.answer ? "right" : "wrong"); }}><span>{index + 1}</span>{option}</button>)}</div>
       {choice !== null && <><p className="say-in"><b>{choice === challenge.answer ? "Correct." : "Not quite."}</b> <Say>{challenge.why}</Say></p>
         <button className="btn small" onClick={() => { setRelation((value) => (value + 1) % lesson.relations.length); setChoice(null); }}>Next relation</button></>}
-    </Row>
+    </Row>}
     <Row title="Pathways" note="Follow it step by step" open={tool === "pathways"} onClick={() => toggle("pathways")}>
       <div className="links">{lesson.pathways.map((item, index) => <button key={item.id} className="link" aria-pressed={path === index} onClick={() => { setPath(index); setStep(null); onFocus([]); }}>{item.title.split(" ")[0]}</button>)}</div>
       <ol className="path">{pathway.steps.map((item, index) => <li key={item.label}><button className={step === index ? "on" : ""} onClick={() => openStep(index)}><span>{item.label}</span>{item.structureId && <em>Show in 3D</em>}</button></li>)}</ol>
