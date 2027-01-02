@@ -405,9 +405,9 @@
   "section": "Peritoneum and fasciae",
   "in": "Anatomy of the rectum and anal canal",
   "at": 4,
-  "glass": {
-   "pelvic-peritoneum": 0.5
-  }
+  "ghosts": [
+   "sacrum"
+  ]
  },
  {
   "name": "3d-ra-men",
@@ -436,10 +436,6 @@
   "at": 5,
   "replaces": "ra-women",
   "under": "^In front",
-  "glass": {
-   "broad-ligament": 0.35,
-   "female-peritoneum": 0.45
-  },
   "drop": [
    "posterior-fornix"
   ],
@@ -861,7 +857,11 @@
   "lesson": "peritoneum",
   "section": "Two layers and a closed sac",
   "in": "Peritoneum and peritoneal cavity",
-  "at": 1
+  "at": 1,
+  "glass": {
+   "anterior-peritoneum": 0.3,
+   "diaphragm": 0.3
+  }
  },
  {
   "name": "3d-pe-folds",
@@ -869,7 +869,8 @@
   "section": "Folds of the anterior wall",
   "in": "Peritoneum and peritoneal cavity",
   "at": 2,
-  "under": "folds"
+  "under": "folds",
+  "ghosts": []
  },
  {
   "name": "3d-pe-mesos",
@@ -914,7 +915,8 @@
   "in": "Peritoneum and peritoneal cavity",
   "at": 5,
   "replaces": "pe-spaces",
-  "under": "^Below"
+  "under": "^Below",
+  "ghosts": []
  },
  {
   "name": "3d-pe-men",
@@ -923,10 +925,7 @@
   "in": "Peritoneum and peritoneal cavity",
   "at": 5,
   "under": "pelvis",
-  "ghosts": [],
-  "glass": {
-   "pelvic-peritoneum": 0.5
-  }
+  "ghosts": []
  },
  {
   "name": "3d-pe-women",
@@ -935,14 +934,7 @@
   "in": "Peritoneum and peritoneal cavity",
   "at": 5,
   "under": "pelvis",
-  "ghosts": [],
-  "glass": {
-   "broad-ligament": 0.35,
-   "female-peritoneum": 0.45
-  },
-  "drop": [
-   "posterior-fornix"
-  ]
+  "ghosts": []
  },
  {
   "name": "3d-pe-bursa",

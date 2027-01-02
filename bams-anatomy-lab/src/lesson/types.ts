@@ -29,7 +29,7 @@ export type LessonStructure = {
   ct?: number;
 };
 
-export type Section = { title: string; summary: string; detail: string; ids: string[]; side?: [number, number, number]; exam?: string; missing?: string };
+export type Section = { title: string; summary: string; detail: string; ids: string[]; side?: [number, number, number]; exam?: string; missing?: string; /** Only its own parts are drawn: nothing floats in front of them. */ alone?: boolean };
 export type Relation = { prompt: string; options: string[]; answer: number; why: string };
 export type Pathway = { id: string; title: string; steps: { label: string; structureId: string | null }[]; note: string };
 
