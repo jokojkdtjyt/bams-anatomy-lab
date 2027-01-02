@@ -135,17 +135,7 @@
   "section": "Inguinal canal",
   "in": "Abdominal wall",
   "at": 6,
-  "frame": [
-   "inguinal-ligament",
-   "deep-ring",
-   "superficial-ring"
-  ],
-  "ghosts": [
-   "external-oblique",
-   "hip-bones",
-   "rectus"
-  ],
-  "room": 1.05
+  "ghosts": []
  },
  {
   "name": "3d-aw-back",
@@ -203,6 +193,16 @@
   "section": "Outside signs",
   "in": "Anatomy of the colon",
   "at": 2
+ },
+ {
+  "name": "3d-co-wall",
+  "lesson": "colon",
+  "section": "The wall",
+  "in": "Anatomy of the colon",
+  "at": 2,
+  "ghosts": [
+   "ascending-colon"
+  ]
  },
  {
   "name": "3d-co-caecum",
@@ -561,7 +561,8 @@
   "lesson": "stomach",
   "section": "The wall",
   "in": "Anatomy of the stomach",
-  "at": 3
+  "at": 3,
+  "ghosts": []
  },
  {
   "name": "3d-st-ligaments",
@@ -692,7 +693,17 @@
   "section": "The ducts",
   "in": "Duodeno-pancreatic block and spleen",
   "at": 3,
-  "under": "ducts"
+  "under": "ducts",
+  "ghosts": [
+   "d2"
+  ],
+  "frame": [
+   "opened-duodenum",
+   "sphincter",
+   "bile-duct",
+   "papilla-minor"
+  ],
+  "room": 1.15
  },
  {
   "name": "3d-dp-vessels",
@@ -826,7 +837,41 @@
   "lesson": "liver",
   "section": "Attachments",
   "in": "Liver and bile ducts",
-  "at": 3
+  "at": 3,
+  "ids": [
+   "liver",
+   "falciform",
+   "round-ligament",
+   "coronary",
+   "triangular"
+  ],
+  "side": [
+   0.1,
+   0.45,
+   1
+  ],
+  "ghosts": []
+ },
+ {
+  "name": "3d-lv-bare",
+  "lesson": "liver",
+  "section": "Attachments",
+  "in": "Liver and bile ducts",
+  "at": 3,
+  "ids": [
+   "liver",
+   "falciform",
+   "coronary",
+   "triangular",
+   "bare-area",
+   "ivc"
+  ],
+  "side": [
+   0.1,
+   0.9,
+   -1
+  ],
+  "ghosts": []
  },
  {
   "name": "3d-lv-portal",
@@ -887,11 +932,10 @@
   "in": "Peritoneum and peritoneal cavity",
   "at": 3,
   "under": "fusion",
-  "ghosts": [
-   "liver",
-   "stomach",
-   "colon"
-  ]
+  "ghosts": [],
+  "glass": {
+   "liver": 0.55
+  }
  },
  {
   "name": "3d-pe-omenta",
@@ -906,7 +950,8 @@
   "section": "Above the transverse mesocolon",
   "in": "Peritoneum and peritoneal cavity",
   "at": 5,
-  "under": "^Above"
+  "under": "^Above",
+  "ghosts": []
  },
  {
   "name": "3d-pe-below",
@@ -942,7 +987,15 @@
   "section": "Omental bursa",
   "in": "Peritoneum and peritoneal cavity",
   "at": 6,
-  "under": "rooms"
+  "under": "rooms",
+  "ghosts": [
+   "pancreas"
+  ],
+  "side": [
+   -0.15,
+   0.25,
+   1
+  ]
  },
  {
   "name": "3d-sg-glands",

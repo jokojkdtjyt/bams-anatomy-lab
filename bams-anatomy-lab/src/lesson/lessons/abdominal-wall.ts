@@ -15,7 +15,7 @@ const structures: LessonStructure[] = [
   { id: "internal-oblique", label: "Internal oblique", group: "Muscles of the front and sides", description: "The middle broad muscle. From the iliac crest and inguinal ligament, up and toward the midline.", color: "#cf7660", layer: 2 },
   { id: "transversus", label: "Transversus abdominis", group: "Muscles of the front and sides", description: "The deepest broad muscle. It crosses the abdomen like a belt.", color: "#d99078", layer: 3 },
   { id: "rectus", label: "Rectus abdominis", group: "Muscles of the front and sides", description: "Vertical, on each side of the midline, with three or four tendinous bands above the umbilicus.", color: "#b54a42", layer: 1 },
-  { id: "pyramidalis", label: "Pyramidalis", group: "Muscles of the front and sides", description: "A small triangle in front of the lower rectus. It inserts into the linea alba.", color: "#e0a08c", layer: 1 },
+  { id: "pyramidalis", label: "Pyramidalis", group: "Muscles of the front and sides", description: "A small triangle in front of the lower rectus. It inserts into the linea alba.", color: "#e0a08c", layer: 3 },
   { id: "linea-alba", label: "Linea alba", group: "Midline and groin", description: "From the xiphoid process to the pubis, between the two rectus muscles.", color: "#f0e6d2", layer: 1 },
   { id: "inguinal-ligament", label: "Inguinal ligament", group: "Midline and groin", description: "The floor of the inguinal canal. It separates it from the femoral canal below.", color: "#ead9b0", side: GROIN },
   { id: "ductus", label: "Ductus deferens", group: "Midline and groin", description: "Part of the spermatic cord, which crosses the inguinal canal in men.", color: "#8fa6c9", side: GROIN },

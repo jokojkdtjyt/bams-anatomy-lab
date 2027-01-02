@@ -1,7 +1,7 @@
 {
  "3d-aw-arteries": "The arteries of the wall",
  "3d-aw-back": "The muscles behind, and the psoas",
- "3d-aw-canal": "The inguinal canal and its two rings",
+ "3d-aw-canal": "The inguinal canal, opened layer by layer on the left side",
  "3d-aw-edges": "The bones you can touch around the abdomen",
  "3d-aw-nerves": "The nerves of the wall",
  "3d-aw-rectus": "The rectus, the pyramidalis and the linea alba",
@@ -43,7 +43,7 @@
  "3d-oe-vessels": "Its vessels",
  "3d-pe-above": "Above the transverse mesocolon",
  "3d-pe-below": "Below the transverse mesocolon",
- "3d-pe-bursa": "The omental bursa and its two doors",
+ "3d-pe-bursa": "Behind the stomach: the back wall of the omental bursa, and its two doors",
  "3d-pe-fasciae": "The fasciae and the ligaments of the liver",
  "3d-pe-folds": "The folds and the small fossae behind the anterior wall",
  "3d-pe-layers": "The parietal peritoneum in front. Some organs show through it",
@@ -110,5 +110,7 @@
  "3d-te-macrophage": "The macrophage recycles iron",
  "3d-te-ferritin": "Ferritin, opened",
  "3d-te-transferrin": "Transferrin and its two Fe3+",
- "3d-te-copper": "Copper from the gut to the liver"
+ "3d-te-copper": "Copper from the gut to the liver",
+ "3d-co-wall": "The wall of the colon, opened layer by layer",
+ "3d-lv-bare": "The liver from behind and above: the bare area between the two layers of the coronary ligament"
 }

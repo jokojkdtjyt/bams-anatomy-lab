@@ -7,6 +7,8 @@ lessons.json: [{"id", "title", "body"}] read from lesson_articles. Runs insert.p
 """
 import json, os, re, subprocess, sys, tempfile
 lessons, pictures, captions, out, to = sys.argv[1:6]; tmp = tempfile.mkdtemp()
+known = {x["title"] for x in json.load(open(lessons))}; mine = [p for p in json.load(open(pictures)) if p["in"] in known]   # lessons whose text holds its own pictures are left alone
+pictures = tmp + "/pictures.json"; json.dump(mine, open(pictures, "w"))
 subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "insert.py"), lessons, pictures, captions, out, tmp], check=True)
 after = {x["title"]: x for x in json.load(open(tmp + "/after.json"))}; places = {}
 for p in json.load(open(pictures)):
@@ -18,4 +20,6 @@ for p in json.load(open(pictures)):
         before = re.sub(r'<div class="fig"><img alt="[^"]*" src="[^"]*/3d-[^"]*">.*?</div>', "", text[:m.start()])
         at = re.findall(r'<(?:p|h3)[^>]*data-block-id="(b\d+)"[^>]*>(?:(?!</p>|</h3>).)*</(?:p|h3)>$', before, re.S)[-1]
     places.setdefault(p["in"].lower(), []).append([p["name"], at, m[1]])
+# made by villus.py: that lesson is not in the list of the anatomy pictures
+if os.path.exists(os.path.join(out, "3d", "3d-ia-wall.json")): places["intestinal digestion and absorption"] = [["3d-ia-wall", "b4", "The wall of the small intestine, cut: villi above, muscles below"], ["3d-ia-villus", "b50", "Inside the villi: sugars go to the capillaries, chylomicrons go to the lacteal"]]
 json.dump(places, open(to, "w"), ensure_ascii=False, indent=0); print(sum(map(len, places.values())), "pictures in", len(places), "lessons")
