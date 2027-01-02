@@ -744,7 +744,28 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
       events.onLoad({ phase: "loading", percent: total ? Math.min(100, Math.round((loaded / total) * 100)) : 0, ids: [] });
     }
     const buffer = await new Blob(chunks).arrayBuffer();
-    return (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(buffer, "")).scene;
+    const scene = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(buffer, "")).scene;
+    if (life?.model) return scene;
+    // The files are compressed: each part is stored in its own small units. Back to metres, so that every box and distance stays true.
+    scene.updateMatrixWorld(true);
+    const meshes: THREE.Mesh[] = [];
+    scene.traverse((child) => { if ((child as THREE.Mesh).isMesh) meshes.push(child as THREE.Mesh); });
+    for (const mesh of meshes) {
+      const shape = mesh.geometry, points = shape.getAttribute("position");
+      if (points.array instanceof Float32Array && !("isInterleavedBufferAttribute" in points) && mesh.matrixWorld.equals(new THREE.Matrix4())) continue;
+      for (const name of ["position", "normal"]) {
+        const old = shape.getAttribute(name);
+        if (!old) continue;
+        const plain = new Float32Array(old.count * 3);
+        for (let i = 0; i < old.count; i++) { plain[i * 3] = old.getX(i); plain[i * 3 + 1] = old.getY(i); plain[i * 3 + 2] = old.getZ(i); }
+        shape.setAttribute(name, new THREE.BufferAttribute(plain, 3));
+      }
+      shape.applyMatrix4(mesh.matrixWorld);
+      shape.computeBoundingBox(); shape.computeBoundingSphere();
+    }
+    scene.traverse((child) => { child.position.set(0, 0, 0); child.quaternion.identity(); child.scale.set(1, 1, 1); child.updateMatrix(); });
+    scene.updateMatrixWorld(true);
+    return scene;
   };
 
   const addPart = (id: string, object: THREE.Object3D) => {

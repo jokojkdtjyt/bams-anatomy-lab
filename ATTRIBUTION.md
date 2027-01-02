@@ -65,6 +65,8 @@ In "Intestinal digestion and absorption", the wall of the villus and the capilla
 
 The gastric cells (parietal, chief, mucous, G, D, ECL) are drawn by BAMS.
 
+The finer parts in `tools/parts/92 BAMS fine parts.glb` (lymph nodes and their vessels, minor salivary glands, anal canal, sphincters, fat beside the canal, pelvic peritoneum, female organs, parts around the auditory tube) are drawn by BAMS with `tools/make_fine_parts.py`, at the places given by Z-Anatomy. The pictures of the written lessons are made from these 3D lessons with `tools/pictures`. CC BY-SA 4.0.
+
 The rectum and anal canal of "Intestinal phase" (`public/door/rectum.glb`) are drawn by BAMS with `tools/make_rectum.py`. The layout follows the coronal plate of Gray's Anatomy (1918, public domain). No plate was copied. CC BY-SA 4.0.
 
 Changes made by BAMS: labels removed, the acinus turned and separated from its granules, a part of the wall of the villus cut out, S and I cells coloured on it, moving grains added. HuBMAP does not endorse BAMS.
