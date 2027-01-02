@@ -121,7 +121,7 @@ function quickTouch(mesh: THREE.Mesh) {
 const sceneOf = (focus: string[], book: Book) => focus.map((id) => book.get(id)?.scene).find(Boolean) ?? book.values().next().value?.scene;
 
 /** Colour and transparency of one structure for the current moment of the lesson. */
-function look(id: string, scene: ViewerScene, book: Book, veil: number): { color: string; opacity: number; glow: number } {
+function look(id: string, scene: ViewerScene, book: Book, veil: number, own?: string[]): { color: string; opacity: number; glow: number } {
   const item = book.get(id);
   const natural = item?.color ?? "#d9a08f";
   const rest = item?.rest ?? 1;
@@ -150,6 +150,7 @@ function look(id: string, scene: ViewerScene, book: Book, veil: number): { color
     const deep = scene.focus.some((other) => !book.get(other)?.front);
     return { color: natural, opacity: deep && front ? ghost : 1, glow: 0 };
   }
+  if (!focused && own && !own.includes(id)) return { color: natural, opacity: 0, glow: 0 };
   if (!focused) return { color: natural, opacity: ghost, glow: 0 };
   if (scene.mode === "ask" && !scene.answered) return { color: ASKED, opacity: 1, glow: 0.22 };
   return { color: natural, opacity: scene.focus.length > 1 && (rest < 1 || item?.whole) ? Math.min(0.32, rest + 0.12) : 1, glow: 0.12 };
@@ -340,9 +341,11 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
   };
 
   const style = () => {
+    // Pages drawn as a plate of their own: the other organs leave, so that nothing floats in front.
+    const own = lesson.sections.find((item) => item.alone && current.focus.length && current.focus.every((id) => item.ids.includes(id)) && current.focus.some((id) => book.get(id)?.onDemand))?.ids;
     parts.forEach((part) => {
       const plain = !life || current.apart || book.get(part.id)?.word;
-      let next = plain ? look(part.id, current, book, lesson.veil ?? 1) : life.look(part.id, current);
+      let next = plain ? look(part.id, current, book, lesson.veil ?? 1, own) : life.look(part.id, current);
       if (peeked.length) next = peeked.includes(part.id) ? { color: ASKED, opacity: 1, glow: 0.3 } : { ...next, opacity: Math.min(next.opacity, current.apart ? 0.3 : 0.13) };
       part.want.color.set(next.color);
       part.want.opacity = next.opacity;

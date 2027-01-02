@@ -18,7 +18,7 @@ L("salivary-glands","sg","Salivary glands",[("glands","Minor and main glands",1)
 L("small-intestine","si","Small intestine",[("parts","General features",1,),("root","Mesentery & root",3),("relations","Anatomical relations",4),("vessels","Vascularisation",5),("lymph","Lymphatics & innervation",6)])
 L("oral-cavity","oc","The oral cavity",[("limits","Limits and relations",1),("vestibule","Vestibule and dental arches",2),("teeth","Teeth",3),("palate","Palate and throat",4),("floor","Floor of the mouth",5),("tongue","Tongue",6),("nerves","Nerves and vessels of the tongue",6)])
 O=dict(
-aw_arteries=dict(drop=["femoral-artery"]), aw_back=dict(side=[0.25,.05,-1],ghosts=["hip-bones","lumbar-spine","lower-ribs"]), aw_nerves=dict(ghosts=["lower-ribs","cartilages","hip-bones","rectus"]),
+pe_below=dict(ghosts=[]),pe_layers=dict(glass={"anterior-peritoneum":.3,"diaphragm":.3}),pe_folds=dict(ghosts=[]),aw_arteries=dict(drop=["femoral-artery"]), aw_back=dict(side=[0.25,.05,-1],ghosts=["hip-bones","lumbar-spine","lower-ribs"]), aw_nerves=dict(ghosts=["lower-ribs","cartilages","hip-bones","rectus"]),
 aw_canal=dict(frame=["inguinal-ligament","deep-ring","superficial-ring"],ghosts=["external-oblique","hip-bones","rectus"],room=1.05),
 co_fixed=dict(drop=["greater-omentum","gastrocolic"],add=["sigmoid-mesocolon"],ghosts=["caecum","ascending-colon","transverse-colon","descending-colon","iliac-colon","sigmoid-colon","right-angle","left-angle"]),
 co_relations=dict(ids=["liver","stomach","spleen","duodenum","kidneys","ureters","bladder","ascending-colon","transverse-colon","descending-colon","sigmoid-colon","caecum","gallbladder"],ghosts=[]),
@@ -37,10 +37,10 @@ ra_arteries=dict(add=["rectum","anal-canal"],glass={"rectum":.3,"anal-canal":.3}
 ra_veins=dict(add=["rectum","anal-canal"],glass={"rectum":.3,"anal-canal":.3},frame=["internal-pudendal-vein","inferior-rectal-vein","internal-iliac-vein"],ghosts=["sacrum","hip-bones"],room=1.15),
 ra_nerves=dict(ghosts=["rectum","anal-canal","hip-bones","sacrum"],add=["rectum"],glass={"rectum":.3},side=[.5,.1,.85]),
 ra_men=dict(frame=["rectum","bladder","prostate","bulb-of-penis"],ghosts=["sacrum","coccyx","anal-canal"]),
-ra_women=dict(glass={"broad-ligament":.35,"female-peritoneum":.45},drop=["posterior-fornix"],ghosts=["sacrum"]),
-ra_peritoneum=dict(glass={"pelvic-peritoneum":.5}), st_nerves=dict(drop=['vagus'],add=['stomach','right-vagus'],quiet=['right-vagus'],glass={'stomach':.25},frame=['stomach','splenic-nodes','portal-vein','right-gastric-nodes'],ghosts=['spleen','duodenum']),
+ra_women=dict(drop=["posterior-fornix"],ghosts=["sacrum"]),
+ra_peritoneum=dict(ghosts=['sacrum']), st_nerves=dict(drop=['vagus'],add=['stomach','right-vagus'],quiet=['right-vagus'],glass={'stomach':.25},frame=['stomach','splenic-nodes','portal-vein','right-gastric-nodes'],ghosts=['spleen','duodenum']),
 st_arteries=dict(add=['stomach'],glass={'stomach':.25},frame=['stomach','gastroduodenal-artery','coeliac-trunk'],ghosts=['spleen','duodenum']),
-pe_men=dict(ghosts=[],glass={"pelvic-peritoneum":.5}), pe_women=dict(ghosts=[],glass={"broad-ligament":.35,"female-peritoneum":.45},drop=["posterior-fornix"]),
+pe_men=dict(ghosts=[]), pe_women=dict(ghosts=[]),
 pe_fasciae=dict(ghosts=["liver","stomach","colon"]),
 sg_glands=dict(ids=["parotid","submandibular","sublingual","minor-glands","parotid-duct","submandibular-duct","mandible","lips","tongue","palate"],glass={"mandible":.2,"lips":.35,"tongue":.4,"palate":.3},side=[.85,.05,.6],ghosts=[]),
 si_relations=dict(drop=["greater-omentum","sigmoid-colon"],add=["jejunum","duodenum","bladder","liver"],colors={"bladder":"#e3cf6a","duodenum":"#e0a05a","ascending-colon":"#d9a06a","transverse-colon":"#d9a06a","descending-colon":"#d9a06a"},ghosts=[]),
