@@ -10,4 +10,4 @@ export type Show = { view?: "stomach" | "wall"; drive?: Partial<Drive>; wall?: W
 export type Bet = { id: string; ask: string; options: string[]; why: string; before?: Show; after: Show };
 export type Chapter = { id: string; title: string; bets: Bet[]; keep: string[]; exam?: string; note?: string };
 export type Goal = { id: string; title: string; hint: string; done: string; view: "stomach" | "wall" };
-export type PhysiologyLesson = Lesson & { chapters: Chapter[]; goals: Goal[] };
+export type PhysiologyLesson = Lesson & { chapters: Chapter[]; goals: Goal[]; viewFor?: Record<string, string> };

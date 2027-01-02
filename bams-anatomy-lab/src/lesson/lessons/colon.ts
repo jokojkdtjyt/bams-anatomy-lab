@@ -20,7 +20,7 @@ const structures: LessonStructure[] = [
   part("taeniae", "Taeniae coli", "Outside signs", "#f3e2cf", "Bands of longitudinal muscle: three on the colon, two on the iliopelvic part, none on the rectum."),
   part("omental-appendages", "Omental appendages", "Outside signs", "#e8c24a", "Small bags of fat hanging along the bands."),
   part("terminal-ileum", "End of the ileum", "Caecum and appendix", "#ecaa98", "Opens into the inner side of the caecum."),
-  part("ileocaecal-valve", "Valve of Bauhin", "Caecum and appendix", "#7a2a5a", "The ileocaecal valve. It stops the contents from going back into the ileum."),
+  part("ileocaecal-valve", "Valve of Bauhin", "Caecum and appendix", "#c9746a", "The ileocaecal valve. It stops the contents from going back into the ileum."),
   part("appendix-orifice", "Opening of the appendix", "Caecum and appendix", "#2f5f4a", "About 3 cm below the ileocaecal valve, with the small valve of Gerlach."),
   part("meso-appendix", "Meso-appendix", "Caecum and appendix", "#e9c46f", "The fold that ties the appendix to the ileum and carries its artery.", { rest: 0.6 }),
   part("appendix-positions", "Other positions of the appendix", "Positions of the appendix", "#8fc7ac", "Behind, below, in front of, outside the caecum, or going up and inwards.", { onDemand: true }),

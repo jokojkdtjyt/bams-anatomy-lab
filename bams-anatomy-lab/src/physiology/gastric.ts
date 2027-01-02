@@ -1,3 +1,4 @@
+import { GLAND } from "./gland";
 import type { Question } from "@/lesson/content";
 import type { PhysiologyLesson } from "./types";
 
@@ -61,8 +62,10 @@ export const gastric: PhysiologyLesson = {
     { id: "g-cell", label: "G cell", group: CELL, color: "#e2bd6b", description: "Secretes gastrin." },
     { id: "ecl-cell", label: "ECL cell", group: CELL, color: "#c3a3cf", description: "Secretes histamine." },
     { id: "d-cell", label: "D cell", group: CELL, color: "#a9a29a", description: "Secretes somatostatin, the brake." },
+    ...GLAND,
   ],
   sections: [],
+  viewFor: Object.fromEntries(GLAND.map((item) => [item.id, "gland"])),
   chapters: [
     {
       id: "store", title: "Making room", bets: [

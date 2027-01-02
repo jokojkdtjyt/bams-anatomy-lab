@@ -248,4 +248,29 @@ if do("mouth"):
         k_ = np.array([s, 1, 1]); hose("sublingual-caruncle", np.array([[.0026, 1.5142, .0668], [.0027, 1.5162, .0668], [.0029, 1.5177, .0671], [.0031, 1.5186, .0676], [.0031, 1.5181, .0676]]) * k_, [.0026, .0019, .0015, .0009, .0004], 40, 20, lambda t, a: .00010 * np.sin(5 * a + 9 * t), caps=False)
         fold = path(np.array([[.0036, 1.5172, .0660], [.0060, 1.5186, .0636], [.0092, 1.5202, .0600], [.0122, 1.5212, .0555], [.0146, 1.5212, .0505], [.0158, 1.5204, .0455]]) * k_, 90); hose("sublingual-fold", fold, [.0010, .0018, .0023, .0023, .0017, .0008], 120, 18, lambda t, a: 0 * t + .00012 * np.sin(3 * a + 30 * t))
 
+# ================================================================ the last small ones: folds of the spleen, sheets of the pelvis, ileocaecal lips, nerves on the carotid
+def curtain(name, A, B, bow=(0, 0, 0), m=12, n=64, wave=.0012, turns=6, thick=.0009):
+    """A double sheet hung between two edges, with soft pleats."""
+    A, B = path(A, n), path(B, n); t, u = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, m), indexing="ij"); G = A[:, None] * (1 - u[..., None]) + B[:, None] * u[..., None]; nrm = unit(np.cross(np.gradient(A, axis=0), B - A)); G = G + (nrm[:, None] * (wave * np.sin(TAU * turns * t + 2 * u))[..., None] + np.array(bow)) * np.sin(np.pi * u)[..., None]
+    i = np.arange(n * m).reshape(n, m); q = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4); slab(name, G.reshape(-1, 3), np.vstack([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]), thick)
+if do("last"):
+    SP, ST_, DI = dense(source("06:Spleen")), dense(STO), dense(source("04:Diaphragm"), 1); CF = dense(source("08:Descending colon"), 1)
+    def skin_at(m, P, lift=0.): d, i = cKDTree(m.vertices).query(np.array(P, float)); return m.vertices[i] + np.asarray(m.vertex_normals)[i] * lift
+    ys = np.linspace(1.140, 1.196, 7); near = lambda m, y, z: (lambda v: v[np.argmax(v[:, 0] - 40 * np.abs(v[:, 2] - z)**1.2)])(m.vertices[np.abs(m.vertices[:, 1] - y) < .004]); lead = lambda y: (lambda v: v[np.argmax(v[:, 2])])(SP.vertices[np.abs(SP.vertices[:, 1] - y) < .004])
+    curtain("gastrosplenic", gaussian_filter(np.array([near(ST_, y, .052) for y in ys]), (.8, 0)) + [.0006, 0, 0], gaussian_filter(np.array([lead(y) for y in ys]), (.8, 0)) + [.0012, 0, .0004], (.0045, 0, .003), turns=7)
+    curtain("pancreaticosplenic", [[.0690, 1.1350, .0050], [.0725, 1.1420, .0062], [.0720, 1.1500, .0052], [.0690, 1.1560, .0010]], skin_at(SP, [[.0700, 1.1300, -.0120], [.0650, 1.1420, -.0140], [.0600, 1.1540, -.0160], [.0570, 1.1660, -.0180]], .0006), (-.0015, 0, .003), turns=5)
+    top_ = skin_at(SP, [[.066, 1.196, -.046], [.078, 1.198, -.044], [.090, 1.197, -.040], [.100, 1.190, -.034]], -.0005); curtain("phrenosplenic", top_, skin_at(DI, top_ + np.array([.004, .018, -.010])), (0, 0, -.002), turns=5)
+    low_ = skin_at(SP, [[.088, 1.128, .024], [.096, 1.126, .016], [.104, 1.127, .006], [.108, 1.131, -.006]], -.0005); curtain("splenocolic", low_, skin_at(CF, low_ + np.array([-.002, -.020, .002])), (.002, 0, .002), turns=5)
+    gx, gy = np.meshgrid(np.arange(-.036, .0361, .0012), np.arange(.866, .978, .0012), indexing="ij"); z = surface_z(source("01:Sacrum"), gx, gy); ok = ~np.isnan(z); z = gaussian_filter(NearestNDInterpolator(np.stack([gx[ok], gy[ok]], 1), z[ok])(gx, gy), 3.); raw = surface_z(source('01:Sacrum'), gx, gy); z = np.fmax(z, np.nan_to_num(raw, nan=-9)); z = gaussian_filter(z, 2.2) + .0022; i = np.arange(gx.size).reshape(gx.shape); q = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4)
+    slab("presacral-fascia", *trimmed(np.stack([gx, gy, z], -1).reshape(-1, 3), np.vstack([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]), lambda v: np.minimum(.0150 + .0170 * ramp(v[:, 1], .870, .935) + .0010 * np.sin(v[:, 1] * 210) - np.abs(v[:, 0]), np.minimum(v[:, 1] - .8695 - 9 * v[:, 0]**2, .9690 + .0015 * np.sin(v[:, 0] * 160) - v[:, 1]))), .0008)
+    for s in (1, -1):
+        k_ = np.array([s, 1, 1.]); curtain("lateral-ligaments", np.array([[.0172, .8470, -.0500], [.0185, .8530, -.0505], [.0185, .8590, -.0505], [.0172, .8650, -.0500]]) * k_, np.array([[.0440, .8490, -.0560], [.0470, .8600, -.0575], [.0475, .8710, -.0570], [.0450, .8810, -.0530]]) * k_, (0, .002, -.002), wave=.0011, turns=4, thick=.0016)
+        hose("lateral-ligaments", np.array([[.0172, .8560, -.0492], [.0270, .8585, -.0505], [.0380, .8640, -.0530], [.0470, .8690, -.0555]]) * k_, [.0008, .0011, .0013, .0015], 40, 10)
+    v0 = np.array([-.0735, .9665, .0185])
+    def lips(a, t): e = ramp(t, 0, 1); y = np.sin(a) * (.0078 * (1 - e) + .0011 * e); zz = np.cos(a) * (.0098 * (1 - e) + .0088 * e); return v0 + np.stack([.0030 - .0100 * t + .0016 * np.abs(np.sin(a)) * t, y + .0004 * np.sin(5 * a) * (1 - e), zz], -1)
+    V, F = net(np.linspace(0, TAU, 65), np.linspace(0, 1, 22), lips); slab("ileocaecal-valve", V, F, .0016)
+    for s in (1, -1): hose("ileocaecal-valve", v0 + np.array([[-.0062, 0, s * .0086], [-.0070, .0004, s * .0120], [-.0078, .0010, s * .0155], [-.0095, .0018, s * .0185]]), [.0010, .0011, .0009, .0004], 26, 10)
+    ca = source("05:External carotid artery.l").vertices; yy = np.linspace(ca[:, 1].min() + .006, ca[:, 1].max() - .004, 12); eca = path(gaussian_filter(np.array([(ca[np.abs(ca[:, 1] - y) < .006].min(0) + ca[np.abs(ca[:, 1] - y) < .006].max(0)) / 2 * [1, 0, 1] + [0, y, 0] for y in yy]), (.8, 0)), 160); T, N, B = frames(eca); t = np.linspace(0, 1, 160)
+    for j in range(7): w = (1 if j % 2 else -1) * (9 + 1.3 * j); ph = j * TAU / 7 + .5 * np.sin(t * 19 + j); R = .0030 + .0003 * np.sin(t * 40 + j); hose("external-carotid-plexus", eca + (N * np.cos(ph + w * t)[:, None] + B * np.sin(ph + w * t)[:, None]) * R[:, None], .00030, 190, 6)
+
 write(os.path.join(HERE, "parts", "96 BAMS atlas parts.glb"))

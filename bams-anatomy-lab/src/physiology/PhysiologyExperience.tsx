@@ -13,6 +13,7 @@ import { makeLife } from "./life";
 import { BEAT, EFFECTS, MEALS, newBody, REST, serve, total, VARIABLES, type Drive, type Meal, type Phase, type Signal, type Variable } from "./sim";
 import type { Overlay, PhysiologyLesson, Show, Wall } from "./types";
 import WallView from "./WallView";
+import { CLOSER, DROPS, glandLesson, makeGland, type Closer } from "./gland";
 import { Beat, Places, Race } from "./Overlays";
 
 type Panel = "discover" | "try" | "practise" | "tools";
@@ -46,7 +47,10 @@ const readSaved = (): Saved => { try { return { bets: {}, goals: [], ...JSON.par
 export default function PhysiologyExperience({ lesson }: { lesson: PhysiologyLesson }) {
   const [library, setLibrary] = useState(false);
   const [panel, setPanel] = useState<Panel>("discover");
-  const [view, setView] = useState<"stomach" | "wall">("stomach");
+  const [view, setView] = useState<"stomach" | "wall" | "gland">("stomach");
+  const [closer, setCloser] = useState<Closer>("wall");
+  const glandViewer = useRef<ViewerHandle>(null);
+  const [glandLoad, setGlandLoad] = useState<LoadState>({ phase: "loading", percent: 0, ids: [] });
   const [drive, setDrive] = useState<Drive>(REST);
   const [wall, setWall] = useState<Wall>({});
   const [overlay, setOverlay] = useState<Overlay | undefined>();
@@ -192,8 +196,19 @@ export default function PhysiologyExperience({ lesson }: { lesson: PhysiologyLes
   };
   const current = session ? scene : { ...NO_SCENE, focus };
   const selected = !session && focus.length === 1 ? lesson.structures.find((item) => item.id === focus[0]) : undefined;
-  const word = useNames({ lesson, view, solid: "stomach", load, viewer, moment: `${chapter} ${at} ${answer} ${panel} ${session?.key} ${scene.focus.join()} ${JSON.stringify(drive)}` });
-  const viewerScene = useMemo<ViewerScene>(() => ({ ...(session ? scene : { ...NO_SCENE, focus }), hidden: [], names: names && !session, apart: word.apart }), [session, scene, focus, names, word.apart]);
+  const word = useNames({ lesson, view, solid: "stomach", load, viewer, extra: { view: "gland", load: glandLoad, viewer: glandViewer }, moment: `${chapter} ${at} ${answer} ${panel} ${session?.key} ${scene.focus.join()} ${JSON.stringify(drive)}` });
+  const viewerScene = useMemo<ViewerScene>(() => ({ ...(session ? scene : { ...NO_SCENE, focus }), hidden: [], names: names && !session, apart: view === "stomach" ? word.apart : undefined }), [session, scene, focus, names, word.apart, view]);
+  /* The gland has a 3D model of its own. It loads the first time it is needed. */
+  const near = useRef(closer); near.current = closer;
+  const resting = useRef(still); resting.current = still;
+  const glandLife = useRef<ReturnType<typeof makeGland> | null>(null);
+  glandLife.current ??= makeGland(() => resting.current, () => near.current);
+  const glandBook = useMemo(() => glandLesson(lesson), [lesson]);
+  const glandWanted = useRef(false); glandWanted.current ||= word.at === "gland";
+  const glandOpen = word.at === "gland" && glandLoad.phase !== "error";
+  const glandScene = useMemo<ViewerScene>(() => ({ ...(session ? scene : { ...NO_SCENE, focus }), hidden: [], names: names && !session, apart: view === "gland" ? word.apart : undefined }), [session, scene, focus, names, word.apart, view]);
+  const inGland = view === "gland" && glandLoad.phase !== "error", eye = inGland ? glandViewer : viewer;
+  useEffect(() => { glandViewer.current?.reset(); }, [closer]);
   const gauges = view === "stomach" && (trying || drive.signals.length > 0) && !(open && !answer);
 
   if (library) return <div className="lab scroll"><header className="nav"><button className="logo" onClick={() => setLibrary(false)}>BAMS</button><span /><div className="nav-side"><FeelMenu /></div></header>
@@ -207,8 +222,9 @@ export default function PhysiologyExperience({ lesson }: { lesson: PhysiologyLes
       <button className="logo" onClick={session ? exit : () => setLibrary(true)} aria-label={session ? "BAMS, leave" : "BAMS, all lessons"}>BAMS</button>
       {session ? <p className="nav-links nav-now">{PLAYS.find((item) => item.id === session.play)?.title}, {session.level.toLowerCase()}</p>
         : <nav className="nav-links" aria-label="Picture">
-          <button className="link" aria-pressed={view === "stomach"} onClick={() => { setView("stomach"); respond("tap"); }}>Living stomach</button>
-          <button className="link" aria-pressed={view === "wall"} onClick={() => { setView("wall"); respond("tap"); }}>Inside the wall</button>
+          <button className="link" aria-pressed={view === "stomach"} onClick={() => { setView("stomach"); setFocus([]); respond("tap"); }}>Living stomach</button>
+          <button className="link" aria-pressed={view === "wall"} onClick={() => { setView("wall"); setFocus([]); respond("tap"); }}>Inside the wall</button>
+          <button className="link" aria-pressed={view === "gland"} onClick={() => { setView("gland"); setFocus([]); respond("tap"); }}>Gland</button>
         </nav>}
       <div className="nav-side"><FeelMenu />{session ? <button className="btn out nav-btn" onClick={exit}>Leave</button>
         : <button className="btn nav-btn" onClick={() => { setPanel("practise"); start("predict"); }}>Practise</button>}</div>
@@ -225,7 +241,11 @@ export default function PhysiologyExperience({ lesson }: { lesson: PhysiologyLes
         </div>
         {word.lit && <Spotlight lesson={lesson} ids={word.lit} />}
       </div>
+      {glandWanted.current && glandLoad.phase !== "error" && <div className={glandOpen ? "face on" : "face"} inert={!glandOpen}>
+        <ZAnatomyLessonViewer lesson={glandBook} life={glandLife.current} ref={glandViewer} scene={glandScene} inset={inset} move={false} paused={!glandOpen} onPick={pick} onLoad={setGlandLoad} />
+      </div>}
       <div className="fade" />
+      {word.at === "gland" && glandLoad.phase !== "ready" && <p className="status" role="status">{glandLoad.phase === "error" ? "The gland did not load. Check your connection and reload the page." : `Loading the gland, ${glandLoad.percent}%`}</p>}
       {word.at === "stomach" && load.phase !== "ready" && <p className="status" role="status">{load.phase === "error" ? (load.message === "no-3d" ? "This browser cannot show 3D graphics. The questions, the tracings and the wall of the stomach still work." : "The 3D model did not load. Check your connection and reload the page.") : `Loading the stomach, ${load.percent}%`}</p>}
       <div className="corner" ref={cornerRef}>
         {word.apart && !selected && <p className="small apart-note">Small parts are enlarged. Click a part to read about it.</p>}
@@ -234,20 +254,22 @@ export default function PhysiologyExperience({ lesson }: { lesson: PhysiologyLes
           const way = total(drive.signals, id);
           return <div key={id} className={way ? "on" : ""}><dt>{VARIABLES[id]}</dt><dd><i style={{ transform: `scaleX(${way > 0 ? .92 : way < 0 ? .2 : .55})` }} /></dd><dd>{way > 0 ? "Higher" : way < 0 ? "Lower" : "Usual"}</dd></div>;
         })}</dl>}
+        {view === "gland" && !selected && !word.apart && <p className="keys">{Object.values(DROPS).map((item) => <span key={item.label}><i style={{ background: item.color }} />{item.label}</span>)}</p>}
         {view === "stomach" && overlay === "beat" && <Beat body={body} drive={drive} />}
         {view === "stomach" && overlay === "places" && <Places />}
         {view === "stomach" && overlay === "race" && <Race body={body} meal={drive.meal} />}
         <div className="links tools" role="toolbar" aria-label="Picture controls">
           {word.held && <button className="link" onClick={word.free}>Back</button>}
           <button className="link" onClick={() => { setStill((value) => !value); respond("tap"); }}>{still ? "Play" : "Pause"}</button>
-          {view === "stomach" && <>
-            <button className="link" aria-label="Zoom out" onClick={() => viewer.current?.zoom(1 / 1.4)}>−</button>
-            <button className="link" aria-label="Zoom in" onClick={() => viewer.current?.zoom(1.4)}>+</button>
-            <button className="link" onClick={() => viewer.current?.reset()}>Reset</button>
+          {inGland && !word.apart && CLOSER.map(([id, label]) => <button key={id} className="link" aria-pressed={closer === id} onClick={() => { setCloser(id); setFocus([]); respond("tap"); }}>{label}</button>)}
+          {(view === "stomach" || inGland) && <>
+            <button className="link" aria-label="Zoom out" onClick={() => eye.current?.zoom(1 / 1.4)}>−</button>
+            <button className="link" aria-label="Zoom in" onClick={() => eye.current?.zoom(1.4)}>+</button>
+            <button className="link" onClick={() => eye.current?.reset()}>Reset</button>
             {!session && !word.apart && <button className="link" aria-pressed={names} onClick={() => setNames((value) => !value)}>Names</button>}
-            {!session && load.phase === "ready" && <button className="link" aria-pressed={Boolean(word.apart)} onClick={() => { setFocus([]); word.detach(); }}>{word.apart ? "Put back" : "Detach"}</button>}
+            {!session && (inGland ? glandLoad : load).phase === "ready" && <button className="link" aria-pressed={Boolean(word.apart)} onClick={() => { setFocus([]); word.detach(); }}>{word.apart ? "Put back" : "Detach"}</button>}
           </>}
-          {!session && focus.length > 0 && !open && <button className="link" onClick={() => setFocus([])}>{view === "wall" ? "Whole wall" : "Whole stomach"}</button>}
+          {!session && focus.length > 0 && !open && <button className="link" onClick={() => setFocus([])}>{view === "stomach" ? "Whole stomach" : "Whole wall"}</button>}
         </div>
       </div>
     </section>
@@ -288,7 +310,7 @@ export default function PhysiologyExperience({ lesson }: { lesson: PhysiologyLes
                 </Row>;
               })}</div>
             </>}
-            {panel === "try" && (view === "stomach" ? <>
+            {panel === "try" && (view === "gland" ? <div className="say"><p>Acid leaves the parietal cells and pepsinogen leaves the chief cells. Both go up the gland to the stomach, where acid turns pepsinogen into pepsin. To send signals to these cells, open "Inside the wall".</p></div> : view === "stomach" ? <>
               <Chips title="Serve"><Chip on={!drive.meal} onClick={() => giveMeal(null)}>Nothing</Chip>{(Object.keys(MEALS) as Meal[]).map((meal) => <Chip key={meal} on={drive.meal === meal} onClick={() => giveMeal(meal)}>{MEALS[meal]}</Chip>)}</Chips>
               {!drive.meal && <Chips title="Cleaning cycle">{(["I", "II", "III"] as Phase[]).map((phase) => <Chip key={phase} on={drive.phase === phase} onClick={() => { setDrive((value) => ({ ...value, on: true, phase })); respond("tap"); }}>Phase {phase}</Chip>)}</Chips>}
               {(["Nerves", "Hormones"] as const).map((group) => <Chips key={group} title={group}>{SIGNALS.filter((id) => EFFECTS[id].group === group).map((id) => <Chip key={id} on={drive.signals.includes(id)} onClick={() => toggleSignal(id)}>{EFFECTS[id].label}</Chip>)}</Chips>)}

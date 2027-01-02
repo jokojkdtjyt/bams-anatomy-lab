@@ -254,7 +254,7 @@ def frames(C, a0=(1., 0, 0)):
     for t in T[1:]: a = N[-1] - t*(N[-1] @ t); N.append(a/np.linalg.norm(a))
     N = np.array(N); return T, N, np.cross(T, N)
 # the sigmoid loop: from the medial border of the left psoas to S3, with haustra and two bands only
-SIG = along([(.0640, .9330, .0100), (.0470, .9210, .0170), (.0230, .9130, .0260), (-.0040, .9170, .0330), (-.0270, .9370, .0330), (-.0290, .9640, .0290), (-.0060, .9760, .0210), (.0130, .9640, .0080), (.0140, .9440, -.0090), (.0070, .9270, -.0260), (.0040, .9130, -.0400)], 150)
+SIG = along([(.0640, .9330, .0100), (.0520, .9190, .0200), (.0330, .9090, .0300), (.0090, .9110, .0370), (-.0130, .9250, .0380), (-.0240, .9430, .0300), (-.0180, .9560, .0150), (-.0020, .9580, -.0030), (.0070, .9450, -.0170), (.0070, .9290, -.0290), (.0040, .9130, -.0400)], 150)
 ST, SN, SB = frames(SIG); s = np.linspace(0, 1, 150); th = np.linspace(0, 2*np.pi, 20, endpoint=False); size = np.interp(s, [0, .1, .9, 1], [.0195, .0155, .0140, .0150])
 wave = 1 - .13*(1 - np.abs(np.sin(s*np.pi*17))**.6)
 V = SIG[:, None] + (size*wave)[:, None, None]*(np.cos(th)[None, :, None]*SN[:, None] + np.sin(th)[None, :, None]*SB[:, None])
