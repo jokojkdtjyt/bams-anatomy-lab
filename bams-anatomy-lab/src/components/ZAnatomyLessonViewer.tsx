@@ -145,6 +145,7 @@ function look(id: string, scene: ViewerScene, book: Book, veil: number, own?: st
   if (scene.wrongId === id) return { color: WRONG, opacity: 1, glow: 0.35 };
   if (!scene.focus.length) return { color: natural, opacity: rest, glow: 0 };
   if (scene.mode === "find" && !scene.answered) {
+    if (own) return { color: natural, opacity: own.includes(id) ? 1 : 0, glow: 0 };
     if (rest < 1) return { color: natural, opacity: focused ? Math.max(0.34, rest) : Math.min(rest, 0.1), glow: 0 };
     if (item?.layer && scene.focus.some((other) => (book.get(other)?.layer ?? 99) > item.layer!)) return { color: natural, opacity: ghost, glow: 0 };
     const deep = scene.focus.some((other) => !book.get(other)?.front);
@@ -340,9 +341,11 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
     fly(fit(ids, direction, scene ? scene.margin ?? 0.94 : ids.length ? 1.22 : 1.1), options.duration);
   };
 
+  /** Pages drawn as a plate of their own: the other organs leave, so that nothing floats in front. */
+  const plate = () => lesson.sections.find((item) => item.alone && current.focus.length && current.focus.every((id) => item.ids.includes(id)) && current.focus.some((id) => book.get(id)?.onDemand));
+
   const style = () => {
-    // Pages drawn as a plate of their own: the other organs leave, so that nothing floats in front.
-    const own = lesson.sections.find((item) => item.alone && current.focus.length && current.focus.every((id) => item.ids.includes(id)) && current.focus.some((id) => book.get(id)?.onDemand))?.ids;
+    const own = plate()?.ids;
     parts.forEach((part) => {
       const plain = !life || current.apart || book.get(part.id)?.word;
       let next = plain ? look(part.id, current, book, lesson.veil ?? 1, own) : life.look(part.id, current);
@@ -666,7 +669,7 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
     const around: [number, number][] = [[0, 0]];
     for (const r of [reach / 2, reach]) for (let i = 0; i < 8; i++) around.push([Math.cos(i * Math.PI / 4) * r, Math.sin(i * Math.PI / 4) * r]);
     let ghost: string | null = null;
-    const living = life && current.mode === "find";
+    const living = life && current.mode === "find", plated = !life && current.mode === "find" && Boolean(plate());
     let first: string | null = null;
     // A small part inside a living organ is hard to hit, so its own surroundings count more generously.
     if (living) for (const r of [10, 15, 20]) for (let i = 0; i < 8; i++) around.push([Math.cos(i * Math.PI / 4) * r, Math.sin(i * Math.PI / 4) * r]);
@@ -684,10 +687,12 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
         continue;
       }
       const solid = hits.find((part) => part.want.opacity > 0.5);
+      // On a plate the folds are thin: a click just beside the asked one counts.
+      if (plated) { if (solid?.id === veil) return veil; first ??= solid?.id ?? null; continue; }
       if (solid) return solid.id;
       ghost ??= hits.find((part) => (book.get(part.id)?.rest ?? 1) >= 1)?.id ?? null;
     }
-    if (living) return first;
+    if (living || plated) return first;
     return current.mode === "explore" ? ghost : null;
   };
 
@@ -935,7 +940,7 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
       } else if (next.apart) { /* A detached part is looked at where it stands. */ } else if (next.mode === "find") {
         // Never fly to the answer: come back to the whole model, then go in once it is found.
         if (next.answered && !old.answered) frame(next.focus, { keepSide });
-        else if (changed || (!next.answered && old.answered)) frame(lesson.scenes ? lesson.structures.filter((item) => !item.word && item.scene === sceneOf(next.focus, book)).map((item) => item.id) : []);
+        else if (changed || (!next.answered && old.answered)) frame(lesson.scenes ? lesson.structures.filter((item) => !item.word && item.scene === sceneOf(next.focus, book)).map((item) => item.id) : plate()?.ids ?? []);
       } else if (changed) frame(next.focus, { keepSide });
       style();
     },

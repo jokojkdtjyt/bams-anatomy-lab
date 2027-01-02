@@ -12,3 +12,7 @@ Every picture comes from our own 3D lessons, rendered by Blender. No image from 
 Settings of a picture: `ids` or `section`, `add`, `drop`, `side` (x patient's left, y up, z front), `frame` (what fills the picture), `room` (space around), `glass` (`{"stomach": .25}`), `ghosts` (pale parts around), `hide`, `quiet` (shown without a name), `labels`, `colors`, `replaces`, `under` (title it goes under).
 
 In BAMS, any image named `img/3d-*.webp` becomes alive by itself (last block of `src/v9.js`): nothing to write in the lesson.
+
+## Rule for every shape that we draw ourselves
+
+Open the real plates first (Netter, Gray, Kenhub, laparoscopy), then draw, then compare side by side before publishing. A fold, a fossa, a space or a gutter is never an object: it is a region of one continuous tissue (`tools/make_cloths.py`). No tubes, balls, ovals or plates laid on a surface. Natural tissue colours, with the cut edge of the wall around it.
