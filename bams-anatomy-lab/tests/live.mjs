@@ -67,7 +67,7 @@ try {
     ["duodenum-pancreas-spleen", "Duodenum, pancreas and spleen", 43, "Major duodenal papilla"], ["stomach", "The stomach", 46, "Short gastric arteries"], ["abdominal-wall", "The abdominal wall", 38, "Deep inguinal ring"],
     ["pharynx", "The pharynx", 42, "Tubal torus"], ["oesophagus", "The oesophagus", 43, "Thoracic duct"],
     ["colon", "Anatomy of the colon", 78, "Arcade of Riolan"], ["rectum-anal-canal", "Anatomy of the rectum and anal canal", 79, "Pectinate line"], ["peritoneum", "Peritoneum and peritoneal cavity", 72, "Foramen of Winslow"], ["salivary-glands", "Salivary glands", 61, "Stensen's duct"],
-    ["digestive-wall", "Generalities on the digestive tube", 49, "Vitelline duct"]]) {
+    ["digestive-wall", "Generalities on the digestive tube", 31, "Vitelline duct"]]) {
     await page.goto(address.replace(/[?].*$/, "") + "?lesson=" + id);
     await page.getByRole("heading", { name: title, exact: true }).waitFor();
     await page.waitForFunction(() => document.querySelector(".viewer canvas") && !document.querySelector(".stage .status"));
