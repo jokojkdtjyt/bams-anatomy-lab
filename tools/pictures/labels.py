@@ -75,7 +75,7 @@ def one(out, name):
         words, lines = text.split(), [""]
         for word in words:
             t = (lines[-1] + " " + word).strip()
-            if font.getlength(t) > side - 30 and lines[-1]: lines.append(word)
+            if font.getlength(t) > side - 50 and lines[-1]: lines.append(word)
             else: lines[-1] = t
         return lines
     cols = {}
