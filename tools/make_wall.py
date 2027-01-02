@@ -1,6 +1,6 @@
 """The wall of the digestive tract, for the histology lessons: sculpted by BAMS, no picture copied.
 
-Writes parts/93 BAMS wall.glb (models.json points to it with "93:name"). Run after changing a shape:
+Writes parts/95 BAMS wall.glb (models.json points to it with "95:name"). Run after changing a shape:
   python make_wall.py <folder of the unzipped models>
 Five scenes, far from each other so that each one can be looked at alone:
   T  the tube, opened along a quarter, each layer shorter than the one inside it
@@ -333,5 +333,5 @@ solid("embryo-body", melt(melt(body, inner, .016), heartB, .014), lo + o, h, 120
 if __name__ == "__main__":
     for name in PARTS:
         if not np.isfinite(np.vstack([v for v, _ in PARTS[name]])).all(): raise SystemExit("Not finite: " + name)
-    exec(TEXT[TEXT.index("def write(path):"):TEXT.index("\nwrite(os.path")]); p = os.path.join(HERE, "parts", "93 BAMS wall.glb"); write(p)
+    exec(TEXT[TEXT.index("def write(path):"):TEXT.index("\nwrite(os.path")]); p = os.path.join(HERE, "parts", "95 BAMS wall.glb"); write(p)
     print(len(PARTS), "parts", sum(len(f) for q in PARTS.values() for _, f in q), "faces", sorted(((sum(len(f) for _, f in q), n) for n, q in PARTS.items()), reverse=True)[:9], round(os.path.getsize(p) / 1e6, 1), "MB")
