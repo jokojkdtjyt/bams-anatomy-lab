@@ -1,0 +1,12 @@
+import pw from "/opt/npm-tools/node_modules/playwright/index.mjs";
+const b=await pw.chromium.launch({executablePath:process.env.CH,args:["--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
+const p=await b.newPage({viewport:{width:1300,height:760}});p.setDefaultTimeout(90000);p.on("pageerror",e=>console.log("ERR",e.message));await p.emulateMedia({reducedMotion:"reduce"});
+await p.goto("http://127.0.0.1:5211/?lesson=gastric-physiology");await p.waitForFunction(()=>document.querySelector(".viewer canvas")&&!document.querySelector(".stage .status"));
+const B=n=>p.getByRole("button",{name:n,exact:true}).first();
+await B("Gland").click();await p.waitForTimeout(1500);await p.waitForFunction(()=>!document.querySelector(".stage .status"));await p.waitForTimeout(1500);
+await B("Names").click();await p.waitForTimeout(1500);await p.screenshot({path:"/tmp/w0.png"});await B("Names").click();
+await B("Detach").click();await p.waitForTimeout(3000);await p.screenshot({path:"/tmp/w1.png"});await B("Put back").click();await p.waitForTimeout(1500);
+await B("Its cells").click();await p.waitForTimeout(2500);await p.screenshot({path:"/tmp/w2.png"});
+await B("Wall").click();await p.waitForTimeout(2000);await p.mouse.click(1000,300);await p.waitForTimeout(1500);await p.screenshot({path:"/tmp/w3.png"});
+await B("Inside the wall").click();await p.waitForTimeout(1500);await p.screenshot({path:"/tmp/w4.png"});await B("Study tools").click();await p.waitForTimeout(800);await p.screenshot({path:"/tmp/w5.png"});
+await b.close();
