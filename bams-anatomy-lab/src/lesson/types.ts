@@ -51,10 +51,8 @@ export type Lesson = {
   scenes?: Record<string, [number, number, number]>;
   /** The same parts on a microscope slide: a folder of public/ with slide.webp and zones.json. */
   slide?: string;
-  /** A page of its own beside the lesson. "iron": the blood tests of iron. */
-  desk?: "iron";
   /** Anatomy when left out. */
-  module?: "histology" | "biochemistry";
+  module?: "histology";
   sections: Section[];
   sets: Record<Level, Question[]>;
   levels: Record<Level, string>;
