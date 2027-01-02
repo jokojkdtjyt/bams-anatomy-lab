@@ -136,6 +136,25 @@ export default function Practice({ questions, onQuestion, lesson, mode, level, p
     else { setWrongId(picked.id); setTried([picked.id]); fail(); }
   }, [picked]);
 
+  // The flat pictures have small drawings, as small as a transporter: a click beside the asked one counts too, as in the 3D.
+  const near = useRef<(event: MouseEvent) => boolean>(() => false);
+  near.current = (event) => {
+    if (mode !== "find" || answered || finished || !question.targetId || !(event.target as Element).closest?.("svg.wall")) return false;
+    const at = `[data-part="${question.targetId}"]`;
+    for (const r of [0, 6, 12, 18]) for (let i = 0; i < (r ? 12 : 1); i++) {
+      const under = document.elementsFromPoint(event.clientX + Math.cos(i * Math.PI / 6) * r, event.clientY + Math.sin(i * Math.PI / 6) * r);
+      if (under.some((item) => item.closest(at))) return true;
+    }
+    return false;
+  };
+  const right = useRef(() => {});
+  right.current = () => succeed();
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => { if (near.current(event)) { event.stopPropagation(); right.current(); } };
+    window.addEventListener("click", onClick, true);
+    return () => window.removeEventListener("click", onClick, true);
+  }, []);
+
   const reveal = () => { setState("shown"); setHint(0); setStreak(0); respond("tap"); };
   const clear = (next: number, length: number) => {
     setTyped(""); setTried([]); setWrongId(null); setHint(0); setMissed(false); setState("asking"); setIndex(next);
