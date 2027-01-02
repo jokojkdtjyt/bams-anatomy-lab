@@ -67,7 +67,7 @@ try {
     ["duodenum-pancreas-spleen", "Duodenum, pancreas and spleen", 43, "Major duodenal papilla"], ["stomach", "The stomach", 46, "Short gastric arteries"], ["abdominal-wall", "The abdominal wall", 38, "Deep inguinal ring"],
     ["pharynx", "The pharynx", 42, "Tubal torus"], ["oesophagus", "The oesophagus", 43, "Thoracic duct"],
     ["colon", "Anatomy of the colon", 78, "Arcade of Riolan"], ["rectum-anal-canal", "Anatomy of the rectum and anal canal", 79, "Pectinate line"], ["peritoneum", "Peritoneum and peritoneal cavity", 72, "Foramen of Winslow"], ["salivary-glands", "Salivary glands", 61, "Stensen's duct"],
-    ["digestive-wall", "Generalities on the digestive tube", 87, "Gap junctions"]]) {
+    ["digestive-wall", "Generalities on the digestive tube", 49, "Vitelline duct"]]) {
     await page.goto(address.replace(/[?].*$/, "") + "?lesson=" + id);
     await page.getByRole("heading", { name: title, exact: true }).waitFor();
     await page.waitForFunction(() => document.querySelector(".viewer canvas") && !document.querySelector(".stage .status"));
@@ -104,18 +104,6 @@ try {
     }
     console.log("PASS", title + ":", found, "structures");
   }
-
-  // Histology: the slide shows the same parts
-  await page.goto(address.replace(/[?].*$/, "") + "?lesson=digestive-wall");
-  await page.waitForFunction(() => document.querySelector(".viewer canvas") && !document.querySelector(".stage .status"));
-  await button("Slide").click();
-  for (const [zone, label] of [["circular-muscle", "Inner circular muscle"], ["submucosal-artery", "Submucosal arteries"]]) {
-    await page.locator(`.slide [data-zone="${zone}"]`).dispatchEvent("click");
-    await page.locator(".caption h2", { hasText: label }).waitFor();
-    expect(await page.locator(".slide .edge").count() === 1, "The slide does not light " + label);
-  }
-  await button("Back to 3D").click();
-  console.log("PASS slide");
 
   // Gastric physiology: every bet, the predictions, the missions and the questions
   await page.goto(address.replace(/[?].*$/, "") + "?lesson=gastric-physiology");

@@ -49,8 +49,6 @@ export type Lesson = {
   veil?: number;
   /** Scenes that stand far from each other, with the best side to see each one. The first is shown at rest. */
   scenes?: Record<string, [number, number, number]>;
-  /** The same parts on a microscope slide: a folder of public/ with slide.webp and zones.json. */
-  slide?: string;
   /** Anatomy when left out. */
   module?: "histology";
   sections: Section[];
