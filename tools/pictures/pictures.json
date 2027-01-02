@@ -1183,7 +1183,11 @@
   "ghosts": [],
   "quiet": [
    "pharynx"
-  ]
+  ],
+  "glass": {
+   "liver": 0.3,
+   "transverse-right": 0.5
+  }
  },
  {
   "name": "3d-hw-embryo",
