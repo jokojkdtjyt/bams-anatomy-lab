@@ -103,6 +103,9 @@ function around(from: THREE.Vector3, to: THREE.Vector3, k: number) {
 }
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
+/** In a lesson made of several scenes: the one that holds what is studied, or the first one. */
+const sceneOf = (focus: string[], book: Book) => focus.map((id) => book.get(id)?.scene).find(Boolean) ?? book.values().next().value?.scene;
+
 /** Colour and transparency of one structure for the current moment of the lesson. */
 function look(id: string, scene: ViewerScene, book: Book, veil: number): { color: string; opacity: number; glow: number } {
   const item = book.get(id);
@@ -114,6 +117,7 @@ function look(id: string, scene: ViewerScene, book: Book, veil: number): { color
   const pieces = scene.focus.some((other) => book.get(other)?.piece);
 
   if (scene.hidden.includes(id)) return { color: natural, opacity: 0, glow: 0 };
+  if (item?.scene && !focused && item.scene !== sceneOf(scene.focus, book)) return { color: natural, opacity: 0, glow: 0 };
   if (item?.word && !focused) return { color: natural, opacity: 0, glow: 0 };
   if (scene.apart) {
     if (!scene.apart.includes(id)) return { color: natural, opacity: 0, glow: 0 };
@@ -268,6 +272,7 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
     const box = new THREE.Box3();
     ids.forEach((id) => { const part = parts.get(id); if (part) box.union(part.box); });
     if (box.isEmpty()) return home.clone();
+    if (lesson.scenes) return box;
     // Long vessels run far into the pelvis. Frame the part that belongs to this region.
     const region = home.clone().expandByScalar(size() * 0.06);
     const seen = region.intersectsBox(box) ? box.intersect(region) : box;
@@ -300,7 +305,7 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
 
   const naturalSide = (ids: string[]) => {
     const section = lesson.sections.find((item) => item.side && item.ids.join() === ids.join());
-    const side = ids.length === 1 ? book.get(ids[0])?.side : ids.length ? section?.side : lesson.side;
+    const side = (ids.length === 1 ? book.get(ids[0])?.side : ids.length ? section?.side : lesson.side) ?? (ids.length ? lesson.scenes?.[sceneOf(ids, book) ?? ""] : undefined);
     if (side) return new THREE.Vector3(...side).normalize();
     const center = boxOf(ids).getCenter(new THREE.Vector3());
     const wide = home.getSize(new THREE.Vector3()).x / 2 || 1;
@@ -838,8 +843,8 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
     parts.forEach((part) => { part.box.translate(shift); part.anchor.add(shift); });
     // A mouth is much smaller than an abdomen: every distance follows the size of the lesson.
     controls.minDistance = size() * 0.22;
-    controls.maxDistance = size() * 5.5;
-    controls.maxTargetRadius = size() * 0.5;
+    controls.maxDistance = size() * (lesson.scenes ? 10 : 5.5);
+    controls.maxTargetRadius = lesson.scenes ? Infinity : size() * 0.5;
     place(fit(current.focus, naturalSide(current.focus), 1.45));
     frame(current.focus, { duration: 1500 });
     style();
@@ -908,11 +913,11 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
       if (next.apart?.join() !== old.apart?.join()) {
         parts.forEach((part) => { part.goal.set(0, 0, 0); part.size = 1; });
         if (next.apart) { lift(); spread(next.apart); }
-        else { tags.classList.remove("apart"); controls.maxDistance = size() * 5.5; frame(next.focus, { keepSide: next.focus.join() === old.focus.join() }); }
+        else { tags.classList.remove("apart"); controls.maxDistance = size() * (lesson.scenes ? 10 : 5.5); frame(next.focus, { keepSide: next.focus.join() === old.focus.join() }); }
       } else if (next.apart) { /* A detached part is looked at where it stands. */ } else if (next.mode === "find") {
         // Never fly to the answer: come back to the whole model, then go in once it is found.
         if (next.answered && !old.answered) frame(next.focus, { keepSide });
-        else if (changed || (!next.answered && old.answered)) frame([]);
+        else if (changed || (!next.answered && old.answered)) frame(lesson.scenes ? lesson.structures.filter((item) => !item.word && item.scene === sceneOf(next.focus, book)).map((item) => item.id) : []);
       } else if (changed) frame(next.focus, { keepSide });
       style();
     },

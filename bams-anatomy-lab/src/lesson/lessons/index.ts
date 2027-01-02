@@ -1,6 +1,7 @@
 import type { Lesson } from "../types";
 import { abdominalWall } from "./abdominal-wall";
 import { colon } from "./colon";
+import { digestiveWall } from "./digestive-wall";
 import { duodenumPancreasSpleen } from "./duodenum-pancreas-spleen";
 import { liver } from "./liver";
 import { oesophagus } from "./oesophagus";
@@ -14,6 +15,6 @@ import { stomach } from "./stomach";
 import { marksOf } from "./words";
 
 /** To add a lesson: its 3D pieces in ../models.json, its content in a file like liver.ts, then a line here. */
-const WRITTEN: Lesson[] = [oralCavity, salivaryGlands, pharynx, oesophagus, abdominalWall, peritoneum, stomach, duodenumPancreasSpleen, liver, smallIntestine, colon, rectumAnalCanal];
+const WRITTEN: Lesson[] = [oralCavity, salivaryGlands, pharynx, oesophagus, abdominalWall, peritoneum, stomach, duodenumPancreasSpleen, liver, smallIntestine, colon, rectumAnalCanal, digestiveWall];
 export const LESSONS = WRITTEN.map((lesson) => ({ ...lesson, structures: [...lesson.structures, ...marksOf(lesson.id)] }));
 export const lessonById = (id: string | null) => LESSONS.find((lesson) => lesson.id === id) ?? LESSONS.find((lesson) => lesson.id === smallIntestine.id)!;

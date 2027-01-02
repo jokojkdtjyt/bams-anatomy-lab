@@ -2,6 +2,7 @@
 
 Usage: python make_lesson_models.py <folder with the full .glb files> <models.json> <output folder>
 Positions are not changed. Each structure becomes one node named after its id in models.json.
+"93:cells.n % .4 .3 .8" adds a piece with its own tint (it multiplies the colour of the structure): the nucleus of a cell.
 "08:Duodenum | D2" takes only the part D2 of an organ, cut along the planes written in cuts.json next to models.json.
 """
 import glob, json, os, struct, sys
@@ -114,6 +115,14 @@ def cut(v, n, f, planes):
     return v, n, f
 
 
+def tinted(tints, count):
+    """One colour per point, white where no tint was asked."""
+    c = np.ones((count, 3), np.float32)
+    for start, tint in tints:
+        c[start:] = tint
+    return c
+
+
 def main(source, listing, output):
     cuts = json.load(open(os.path.join(os.path.dirname(os.path.abspath(listing)), "cuts.json")))
     files = {os.path.basename(p)[:2]: read(p) for p in glob.glob(os.path.join(source, "**", "*.glb"), recursive=True)}
@@ -133,8 +142,9 @@ def main(source, listing, output):
             return len(doc["accessors"]) - 1
 
         for name, wanted in structures.items():
-            points, normals, faces, count = [], [], [], 0
+            points, normals, faces, count, tints = [], [], [], 0, []
             for item in wanted:
+                item, _, tint = (x.strip() for x in item.partition("%"))
                 item, _, part = (x.strip() for x in item.partition("|"))
                 key, title = item.split(":", 1)
                 own = len(points), count
@@ -155,6 +165,8 @@ def main(source, listing, output):
                         f = f[:, ::-1]
                     points.append(v); normals.append(n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)); faces.append(f + count)
                     count += len(v)
+                if tint or tints:
+                    tints.append((own[1], [float(x) for x in tint.split()] if tint else [1, 1, 1]))
                 grid = cuts["lighter"].get(item) or (cuts["lighter"].get(key) if lesson == "abdominal-wall" else None)
                 if part or grid or item in cuts["close"]:
                     at, before = own
@@ -168,7 +180,7 @@ def main(source, listing, output):
                     points[at:], normals[at:], faces[at:], count = [v], [n / np.linalg.norm(n, axis=1, keepdims=True)], [f + before], before + len(v)
             v, n, f = np.concatenate(points).astype(np.float32), np.concatenate(normals).astype(np.float32), np.concatenate(faces)
             small = count < 65536
-            doc["meshes"].append({"primitives": [{"attributes": {"POSITION": add(v, "VEC3", 5126, 34962, True), "NORMAL": add(n, "VEC3", 5126, 34962)}, "indices": add(f.reshape(-1, 1).astype(np.uint16 if small else np.uint32), "SCALAR", 5123 if small else 5125, 34963)}]})
+            doc["meshes"].append({"primitives": [{"attributes": {"POSITION": add(v, "VEC3", 5126, 34962, True), "NORMAL": add(n, "VEC3", 5126, 34962), **({"COLOR_0": add(tinted(tints, len(v)), "VEC3", 5126, 34962)} if tints else {})}, "indices": add(f.reshape(-1, 1).astype(np.uint16 if small else np.uint32), "SCALAR", 5123 if small else 5125, 34963)}]})
             doc["nodes"].append({"name": name, "mesh": len(doc["meshes"]) - 1})
             doc["scenes"][0]["nodes"].append(len(doc["nodes"]) - 1)
         doc["buffers"] = [{"byteLength": len(out)}]

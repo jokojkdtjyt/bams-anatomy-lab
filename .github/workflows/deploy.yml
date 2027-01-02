@@ -37,7 +37,7 @@ jobs:
           cp ../tools/parts/*.glb /tmp/z-anatomy/unpacked/
           python ../tools/make_lesson_models.py /tmp/z-anatomy/unpacked src/lesson/models.json public/models
           # The anatomy lessons are compressed: four times less to download. The living organs are moved point by point, so they stay as they are.
-          for id in oral-cavity salivary-glands pharynx oesophagus abdominal-wall peritoneum stomach duodenum-pancreas-spleen liver small-intestine colon rectum-anal-canal; do
+          for id in oral-cavity salivary-glands pharynx oesophagus abdominal-wall peritoneum stomach duodenum-pancreas-spleen liver small-intestine colon rectum-anal-canal digestive-wall; do
             npx --yes @gltf-transform/cli@4 meshopt "public/models/$id.glb" /tmp/small.glb
             mv /tmp/small.glb "public/models/$id.glb"
           done

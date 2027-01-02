@@ -25,6 +25,8 @@ export type LessonStructure = {
   word?: boolean;
   /** Best side to look from: x to the patient's left, y up, z toward the viewer. */
   side?: [number, number, number];
+  /** The separate scene this part belongs to, in a lesson made of several. Only one scene is shown at a time. */
+  scene?: string;
   /** Number of the same organ on the CT. */
   ct?: number;
 };
@@ -45,6 +47,10 @@ export type Lesson = {
   side?: [number, number, number];
   /** How visible the unselected structures stay. Lower for crowded regions. 1 when left out. */
   veil?: number;
+  /** Scenes that stand far from each other, with the best side to see each one. The first is shown at rest. */
+  scenes?: Record<string, [number, number, number]>;
+  /** The same parts on a microscope slide: a folder of public/ with slide.webp and zones.json. */
+  slide?: string;
   sections: Section[];
   sets: Record<Level, Question[]>;
   levels: Record<Level, string>;
