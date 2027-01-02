@@ -18,3 +18,5 @@ In BAMS, any image named `img/3d-*.webp` becomes alive by itself (last block of 
 Open the real plates first (Netter, Gray, Kenhub, laparoscopy), then draw, then compare side by side before publishing. A fold, a fossa, a space or a gutter is never an object: it is a region of one continuous tissue (`tools/make_cloths.py`). No tubes, balls, ovals or plates laid on a surface. Natural tissue colours, with the cut edge of the wall around it.
 
 The biochemistry pictures (`3d-te-*`) were made from a lab lesson that is no longer in the lab (owner's choice, 2 January 2027). Its files are in commit 7fe477d: take `trace-elements.ts` and its part of `models.json` from there before rendering them again.
+
+The same holds for the histology pictures (`3d-hw-*`): take `digestive-wall.ts` and its part of `models.json` from commit f305534.
