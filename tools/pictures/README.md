@@ -20,3 +20,5 @@ Open the real plates first (Netter, Gray, Kenhub, laparoscopy), then draw, then 
 The biochemistry pictures (`3d-te-*`) were made from a lab lesson that is no longer in the lab (owner's choice, 2 January 2027). Its files are in commit 7fe477d: take `trace-elements.ts` and its part of `models.json` from there before rendering them again.
 
 The histology pictures of the wall and the cells (`3d-hw-wall`, `-submucosa`, `-mucosa`, `-squamous`, `-outside`, `-cajal`) use parts that are no longer in the lab lesson: take `digestive-wall.ts` and its part of `models.json` from commit f305534 before rendering them again.
+
+Bilio-pancreatic secretion: `bile.py` (organs, bile ducts redrawn as one tree) and `pancreas.py` (lobule and acinus, shape in `tools/make_pancreas.py`). Same way for a salivary gland: acini and ducts.

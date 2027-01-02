@@ -85,4 +85,5 @@ The folds of the abdominal walls (`tools/make_cloths.py`, file 93), the groin op
 
 The wall of the small intestine with its opened villi (`public/door/villus.glb`, `tools/make_villus.py`) is drawn entirely by BAMS, CC BY-SA 4.0.
 
+The lobule of the pancreas (`tools/make_pancreas.py`) is drawn entirely by BAMS, CC BY-SA 4.0. In the pictures `3d-bp-*`, the bile ducts are redrawn by BAMS on the line given by Z-Anatomy.
 The wall of the stomach with its opened glands (`public/door/gland.glb`, `tools/make_gland.py`) is drawn entirely by BAMS, CC BY-SA 4.0.
