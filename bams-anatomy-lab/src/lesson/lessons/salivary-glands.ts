@@ -18,7 +18,7 @@ const structures: LessonStructure[] = [
   part("sublingual", "Sublingual gland", "Sublingual gland", "#cf8a5f", "The smallest of the three. Mostly mucous.", { side: FLOOR }),
   part("rivinus-ducts", "Ducts of Rivinus", "Sublingual gland", "#4fa86a", "Small ducts that open along the sublingual fold.", { side: FLOOR }),
   part("bartholin-duct", "Duct of Bartholin", "Sublingual gland", "#2f6f4f", "The larger sublingual duct. It opens with Wharton's duct.", { side: FLOOR }),
-  part("sublingual-caruncle", "Sublingual caruncle", "Sublingual gland", "#d0648f", "The small bump beside the frenulum where Wharton's duct opens.", { side: TOP }),
+  part("sublingual-caruncle", "Sublingual caruncle", "Sublingual gland", "#dd8f86", "The small bump beside the frenulum where Wharton's duct opens.", { side: TOP }),
   part("minor-glands", "Minor salivary glands", "Minor glands", "#8a5fc0", "Very many small glands in the lips, tongue, cheeks and palate. They work all the time.", { side: TOP, onDemand: true }),
   part("mandible", "Mandible", "Bones", BONE, "Its ramus is in front of the parotid. The three glands are around it.", { front: true, rest: 0.5 }),
   part("temporal-bone", "Temporal bone", "Bones", "#d8c9a2", "Mastoid behind the parotid, ear canal above, styloid process deep.", { front: true, rest: 0.4 }),
@@ -62,12 +62,12 @@ const structures: LessonStructure[] = [
   part("platysma", "Platysma", "Muscles", "#c98a74", "A thin muscle just under the skin of the neck.", { onDemand: true, side: SIDE, front: true }),
   part("cervical-fascia", "Superficial cervical fascia", "Muscles", "#cfd6c4", "A sheath around the neck. It covers the parotid and the submandibular gland.", { onDemand: true, side: SIDE, front: true, rest: 0.35 }),
   part("zygomatic-arch", "Zygomatic bone and arch", "Bones", "#cdbb90", "Above the front of the parotid. Its back part belongs to the temporal bone.", { rest: 0.6, side: SIDE }),
-  part("ear-canal", "External ear canal", "Bones", "#7f6fb5", "Just above the parotid gland.", { side: SIDE }),
+  part("ear-canal", "External ear canal", "Bones", "#e6b79c", "Just above the parotid gland.", { side: SIDE }),
   part("hyoid", "Hyoid bone", "Bones", "#e0cfa0", "The stylohyoid, the mylohyoid and the hyoglossus reach it.", { rest: 0.6 }),
   part("parapharyngeal-space", "Parapharyngeal space", "Behind the styloid curtain", "#8fb0c8", "A space of fat, medial to the deep lobe of the parotid. Shaped like an upside-down pyramid.", { onDemand: true, side: [0.2, 0.05, -1] }),
   part("sympathetic-trunk", "Sympathetic trunk", "Behind the styloid curtain", "#8f9a3a", "It ends above in the superior cervical ganglion.", { onDemand: true, side: BACK }),
   part("transverse-facial", "Transverse facial artery", "Vessels", "#f08a5e", "Runs forwards with Stensen's duct.", { side: SIDE }),
-  part("sublingual-fold", "Sublingual fold", "Sublingual gland", "#e0607a", "The ridge of the floor of the mouth above the gland. The small ducts open on it.", { side: TOP }),
+  part("sublingual-fold", "Sublingual fold", "Sublingual gland", "#e5a396", "The ridge of the floor of the mouth above the gland. The small ducts open on it.", { side: TOP }),
   part("lesser-petrosal", "Lesser petrosal nerve", "Nerves", "#e8c040", "Brings the fibres of the nerve IX to the otic ganglion.", { onDemand: true, side: FLOOR }),
 ];
 

@@ -3,6 +3,9 @@
   "close": ["08:Stomach"],
   "lighter": {"08:Inferior lobe of left lung": 0.0035, "08:Superior lobe of left lung": 0.0035, "08:Inferior lobe of right lung": 0.0035, "08:Middle lobe of right lung": 0.0035, "08:Superior lobe of right lung": 0.0035, "04:Investing abdominal fascia.l": 0.004, "04:Investing abdominal fascia.r": 0.004, "04:External abdominal oblique muscle.l": 0.0016, "04:External abdominal oblique muscle.r": 0.0016, "01": 0.0014},
   "parts": {
+    "before-d2": [[0, 1, 0, 1.1185]],
+    "wirsung-head": [[1, 0, 0, -0.0405]],
+    "santorini-head": [[1, 0, 0, -0.0405]],
     "hard-l": [[0, 1, 0, 1.545], [0, -1, 0, -1.557], [-1, 0, 0, -0.019], [0, 0, -1, -0.082]],
     "hard-r": [[0, 1, 0, 1.545], [0, -1, 0, -1.557], [1, 0, 0, -0.019], [0, 0, -1, -0.082]],
     "lips-only": [[0, 0, 1, 0.066], [0, -1, 0, -1.549]],
