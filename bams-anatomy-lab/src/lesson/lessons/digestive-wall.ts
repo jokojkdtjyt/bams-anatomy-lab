@@ -117,10 +117,10 @@ const structures: LessonStructure[] = [
   ]),
   ...inScene("body", "From the foregut", [
     ["oesophagus", "Oesophagus", FORE, "From the caudal foregut."],
-    ["stomach", "Stomach", "#e8ab62", "From the caudal foregut."],
+    ["stomach", "Stomach", "#e8ab62", "From the caudal foregut.", { front: true }],
     ["upper-duodenum", "Proximal duodenum", "#d17f3a", "The first part of the duodenum still belongs to the foregut."],
-    ["liver", "Liver", "#c27a4a", "From a bud of the foregut."],
-    ["gallbladder", "Gallbladder and bile duct", "#9fa04a", "From the same bud as the liver."],
+    ["liver", "Liver", "#c27a4a", "From a bud of the foregut.", { front: true }],
+    ["gallbladder", "Gallbladder and bile duct", "#9fa04a", "From the same bud as the liver.", { front: true }],
     ["pancreas", "Pancreas", "#eec27e", "From buds of the foregut."],
   ]),
   ...inScene("body", "From the midgut", [
@@ -128,7 +128,7 @@ const structures: LessonStructure[] = [
     ["jejunum", "Jejunum", MID, "From the midgut."],
     ["ileum", "Ileum", "#7cc0a6", "From the midgut."],
     ["right-colon", "Caecum, appendix and ascending colon", "#4f9a7f", "From the midgut."],
-    ["transverse-right", "Right part of the transverse colon", "#6fb598", "From the midgut."],
+    ["transverse-right", "Right part of the transverse colon", "#6fb598", "From the midgut.", { front: true }],
   ]),
   ...inScene("body", "From the hindgut", [
     ["transverse-left", "Left part of the transverse colon", "#7aa0d6", "From the hindgut."],
@@ -184,7 +184,7 @@ const advanced: Question[] = [
 const steps = (items: [string, string][]) => items.map(([label, structureId]) => ({ label, structureId }));
 
 export const digestiveWall: Lesson = {
-  id: "digestive-wall", title: "Generalities on the digestive tube", short: "The digestive wall", eyebrow: "4 questions in the last exam", structures, side: WALL, slide: "slides/wall",
+  id: "digestive-wall", title: "Generalities on the digestive tube", short: "The digestive wall", eyebrow: "4 questions in the last exam", structures, side: WALL, slide: "slides/wall", module: "histology",
   scenes: { wall: WALL, lining: [0.22, 0.3, 1], squamous: [0.22, 0.3, 1], nerves: FLAT, outside: [0.12, 0.5, 1], embryo: SIDE, body: [0, 0.05, 1] },
   home: ["epithelium", "lamina-propria", "submucosa", "circular-muscle", "longitudinal-muscle", "serosa"],
   sections: [
@@ -202,7 +202,7 @@ export const digestiveWall: Lesson = {
     { title: "Serosa or adventitia", ids: ["mesothelium", "serosa-tissue", "adventitia-tissue", "fat-cells", "o-muscle", "o-artery", "o-vein", "o-nerve"], summary: "One slides, the other holds", detail: "Left: the serosa. It is the visceral peritoneum, with a mesothelium on top. It is smooth and shiny, and lets the gut slide. Right: the adventitia. It is a connective tissue with no mesothelium. It is rough and holds the organ to its neighbours. You find it on the oesophagus, the rectum and the anal canal." },
     { title: "The cells of Cajal", ids: ["icc-myenteric", "icc-muscle", "gap-junctions", "nerve-endings", "neurons", "ganglion", "glial-cells", "c-circular", "c-longitudinal", "c-bed"], summary: "The pacemakers of the gut", detail: "The interstitial cells of Cajal start the slow waves, the basic rhythm of the gut. They are not neurons: they come from the mesenchyme. They are long or star-shaped and make a net. Gap junctions join them to each other and to the muscle cells. Nerve endings come very close to them. You find them from the distal oesophagus to the internal anal sphincter: around Auerbach's plexus, inside the muscle, at the edge of the submucosa (mostly in the colon) and under the serosa.", exam: "You cannot tell them apart with ordinary staining. The marker is c-kit, also called CD117.", missing: "Only the cells around the plexus and inside the muscle are drawn. They have been coloured to be seen." },
     { title: "The second brain", ids: ["neurons", "glial-cells", "ganglion", "nerve-endings", "icc-myenteric", "c-circular", "c-longitudinal"], summary: "A nervous system inside the wall", detail: "Meissner's plexus and Auerbach's plexus make the enteric nervous system. It can work by itself. It also talks with the brain in both directions, mostly along the vagus nerve. They share messengers such as serotonin. This is the gut-brain axis." },
-    { title: "Mucus and microbes", ids: ["goblet-mucus", "goblet-cells", "brush-border", "lymphocyte", "plasma-cells", "columnar-cells"], summary: "Good neighbours, kept at a distance", detail: "The gut is home to a very large number of microbes: the microbiota. They help digestion and train the defences. The mucus made by the goblet cells keeps them away from the epithelium. When the balance between the microbes is lost, it is called a dysbiosis." },
+    { title: "Mucus and microbes", ids: ["goblet-mucus", "goblet-cells", "brush-border", "lymphocyte", "plasma-cells", "columnar-cells"], summary: "Good neighbours, kept at a distance", detail: "The gut is home to a very large number of microbes: the microbiota. They help digestion and train the defences. The mucus made by the goblet cells keeps them away from the epithelium. Under it, lymphocytes and plasma cells keep watch. When the balance between the microbes is lost, it is called a dysbiosis." },
   ],
   sets: { Basics: basics, Detailed: detailed, Advanced: advanced },
   levels: { Basics: "Recognise the layers and the main words of the development.", Detailed: "The plexuses, the free cells, the covers and who comes from where.", Advanced: "The cells of Cajal, the three origins, the membranes and the malformations." },

@@ -1174,5 +1174,196 @@
    0,
    1
   ]
+ },
+ {
+  "name": "3d-hw-organs",
+  "lesson": "digestive-wall",
+  "section": "Who gives what",
+  "in": "Generalities on the digestive tube",
+  "ghosts": [],
+  "quiet": [
+   "pharynx"
+  ]
+ },
+ {
+  "name": "3d-hw-embryo",
+  "lesson": "digestive-wall",
+  "section": "The gut of the embryo",
+  "in": "Generalities on the digestive tube",
+  "ghosts": []
+ },
+ {
+  "name": "3d-hw-wall",
+  "lesson": "digestive-wall",
+  "section": "The five layers",
+  "in": "Generalities on the digestive tube",
+  "ghosts": [],
+  "side": [
+   0.55,
+   0.72,
+   1
+  ],
+  "drop": [
+   "lymph-vessel"
+  ]
+ },
+ {
+  "name": "3d-hw-mucosa",
+  "lesson": "digestive-wall",
+  "section": "The mucosa, close up",
+  "in": "Generalities on the digestive tube",
+  "ghosts": []
+ },
+ {
+  "name": "3d-hw-squamous",
+  "lesson": "digestive-wall",
+  "section": "The oesophagus is different",
+  "in": "Generalities on the digestive tube",
+  "ghosts": []
+ },
+ {
+  "name": "3d-hw-submucosa",
+  "lesson": "digestive-wall",
+  "section": "Submucosa",
+  "in": "Generalities on the digestive tube",
+  "ghosts": [
+   "epithelium",
+   "circular-muscle",
+   "longitudinal-muscle",
+   "lamina-propria"
+  ],
+  "side": [
+   0.55,
+   0.55,
+   1
+  ],
+  "room": 1.05
+ },
+ {
+  "name": "3d-hw-outside",
+  "lesson": "digestive-wall",
+  "section": "Serosa or adventitia",
+  "in": "Generalities on the digestive tube",
+  "ghosts": [],
+  "side": [
+   0.1,
+   0.5,
+   1
+  ]
+ },
+ {
+  "name": "3d-hw-cajal",
+  "lesson": "digestive-wall",
+  "section": "The cells of Cajal",
+  "in": "Generalities on the digestive tube",
+  "ghosts": []
+ },
+ {
+  "name": "3d-te-salts",
+  "lesson": "trace-elements",
+  "section": "Two families",
+  "in": "Macro and trace elements",
+  "ghosts": [],
+  "add": [
+   "sodium-pump",
+   "potassium-channel"
+  ]
+ },
+ {
+  "name": "3d-te-enzymes",
+  "lesson": "trace-elements",
+  "section": "What trace elements do",
+  "in": "Macro and trace elements",
+  "ghosts": []
+ },
+ {
+  "name": "3d-te-body",
+  "lesson": "trace-elements",
+  "section": "Iron: where it is",
+  "in": "Macro and trace elements",
+  "ghosts": [],
+  "add": [
+   "pancreas",
+   "bile-duct"
+  ],
+  "quiet": [
+   "bile-duct",
+   "pancreas"
+  ]
+ },
+ {
+  "name": "3d-te-door",
+  "lesson": "trace-elements",
+  "section": "Iron through the gut cell",
+  "in": "Macro and trace elements",
+  "ghosts": [],
+  "quiet": [
+   "gut-cell",
+   "door-vessel"
+  ],
+  "add": [
+   "gut-cell-nucleus",
+   "lysosome",
+   "door-blood"
+  ]
+ },
+ {
+  "name": "3d-te-hepcidin",
+  "lesson": "trace-elements",
+  "section": "Who opens and closes the door",
+  "in": "Macro and trace elements",
+  "ghosts": [],
+  "ids": [
+   "hepcidin",
+   "ferroportin",
+   "lysosome",
+   "basal-membrane",
+   "door-ferritin",
+   "iron-2"
+  ],
+  "add": [
+   "gut-cell",
+   "hephaestin"
+  ],
+  "quiet": [
+   "gut-cell"
+  ],
+  "frame": [
+   "basal-membrane",
+   "lysosome",
+   "hepcidin"
+  ],
+  "room": 1.0
+ },
+ {
+  "name": "3d-te-macrophage",
+  "lesson": "trace-elements",
+  "section": "The macrophage recycles",
+  "in": "Macro and trace elements",
+  "ghosts": []
+ },
+ {
+  "name": "3d-te-ferritin",
+  "lesson": "trace-elements",
+  "section": "Ferritin, the store",
+  "in": "Macro and trace elements",
+  "ghosts": []
+ },
+ {
+  "name": "3d-te-transferrin",
+  "lesson": "trace-elements",
+  "section": "Transferrin, the taxi",
+  "in": "Macro and trace elements",
+  "ghosts": []
+ },
+ {
+  "name": "3d-te-copper",
+  "lesson": "trace-elements",
+  "section": "Copper",
+  "in": "Macro and trace elements",
+  "ghosts": [],
+  "quiet": [
+   "copper-membranes"
+  ]
  }
 ]

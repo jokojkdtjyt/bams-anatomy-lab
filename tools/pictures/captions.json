@@ -93,5 +93,22 @@
  "3d-st-position": "The stomach under the left ribs",
  "3d-st-wall": "The layers of the wall, in steps",
  "3d-ip-rectum": "At rest, everything is closed",
- "3d-ip-rectum-full": "The rectum is full. The stretch receptors feel it, the canal tastes what comes"
+ "3d-ip-rectum-full": "The rectum is full. The stretch receptors feel it, the canal tastes what comes",
+ "3d-hw-organs": "Who gives what: orange from the foregut, green from the midgut, blue from the hindgut",
+ "3d-hw-embryo": "The gut of an embryo of four weeks, from its left side",
+ "3d-hw-wall": "The wall opened, each layer shorter than the one inside it",
+ "3d-hw-mucosa": "The mucosa close up",
+ "3d-hw-squamous": "The lining of the oesophagus",
+ "3d-hw-submucosa": "The submucosa, with its vessels and Meissner's plexus",
+ "3d-hw-outside": "Serosa on the left, adventitia on the right",
+ "3d-hw-cajal": "Between the two muscle layers",
+ "3d-te-salts": "The macro-elements outside (above) and inside (below) a cell",
+ "3d-te-enzymes": "Four proteins that need a metal",
+ "3d-te-body": "Where iron is used, stored and absorbed",
+ "3d-te-door": "Iron through a cell of the duodenum",
+ "3d-te-hepcidin": "Hepcidin under the exit door",
+ "3d-te-macrophage": "The macrophage recycles iron",
+ "3d-te-ferritin": "Ferritin, opened",
+ "3d-te-transferrin": "Transferrin and its two Fe3+",
+ "3d-te-copper": "Copper from the gut to the liver"
 }

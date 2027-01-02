@@ -32,6 +32,7 @@ def look(s, focus, book, veil):
     rest = s.get("rest", 1)
     pieces = any(book[f].get("piece") for f in focus)
     if on: return 1
+    if s.get("scene") and s["scene"] != next((book[f].get("scene") for f in focus if book[f].get("scene")), None): return 0
     if s.get("word"): return 0
     if s.get("onDemand") and not any(book[f].get("onDemand") and book[f]["group"] == s["group"] for f in focus): return 0
     if s.get("onDemand"): return 0
@@ -90,6 +91,11 @@ def flat(name, color):
 
 
 def dress(o, m):
+    # Cells carry a tint for their nucleus: it multiplies the colour of the cell.
+    if len(o.data.color_attributes) and "Principled BSDF" in m.node_tree.nodes:
+        n, l = m.node_tree.nodes, m.node_tree.links; b = n["Principled BSDF"].inputs["Base Color"]; old = b.links[0].from_socket
+        t = n.new("ShaderNodeVertexColor"); t.layer_name = o.data.color_attributes[0].name; mix = n.new("ShaderNodeMix"); mix.data_type = "RGBA"; mix.blend_type = "MULTIPLY"; mix.inputs["Factor"].default_value = 1
+        l.new(old, mix.inputs[6]); l.new(t.outputs["Color"], mix.inputs[7]); l.new(mix.outputs[2], b)
     o.data.materials.clear(); o.data.materials.append(m)
 
 
@@ -163,7 +169,7 @@ def main():
         bad = [i for i in ids if i not in parts]
         if bad: print("NOT IN THE 3D", job["name"], bad); ids = [i for i in ids if i in parts]
         points = [p for i in job.get("frame", ids) for p in cloud[i]]
-        side = job.get("side", section.get("side", [0, 0, 1]))
+        side = job.get("side", section.get("side", (lesson.get("scenes") or {}).get(book[ids[0]].get("scene"), [0, 0, 1])))
         half = aim(cam, lights, side, points, job.get("room", 1.16), job.get("shift", [0, 0]))
         SCALE = 1 / half * 2
         ghosts = job.get("ghosts"); veil = job.get("veil", 1) * lesson.get("veil", 1) ** .5

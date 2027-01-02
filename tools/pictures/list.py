@@ -55,4 +55,10 @@ for j in J:
 T="Intestinal phase - small intestine and colon"
 # made by rectum.py
 J+=[{"name":"3d-ip-rectum","lesson":"door","in":T,"at":14,"replaces":"ip-rectum","side":[0,0,1]},{"name":"3d-ip-rectum-full","lesson":"door","in":T,"at":15,"side":[0,0,1]}]
+# histology and biochemistry: the pictures are written in the lessons themselves
+H,B="Generalities on the digestive tube","Macro and trace elements"
+for n,sec,o in (("organs","Who gives what",dict(quiet=["pharynx"])),("embryo","The gut of the embryo",{}),("wall","The five layers",dict(side=[.55,.72,1],drop=["lymph-vessel"])),("mucosa","The mucosa, close up",{}),("squamous","The oesophagus is different",{}),("submucosa","Submucosa",dict(ghosts=["epithelium","circular-muscle","longitudinal-muscle","lamina-propria"],side=[.55,.55,1],room=1.05)),("outside","Serosa or adventitia",dict(side=[.1,.5,1])),("cajal","The cells of Cajal",{})):
+    J.append({"name":"3d-hw-"+n,"lesson":"digestive-wall","section":sec,"in":H,"ghosts":[],**o})
+for n,sec,o in (("salts","Two families",dict(add=["sodium-pump","potassium-channel"])),("enzymes","What trace elements do",{}),("body","Iron: where it is",dict(add=["pancreas","bile-duct"],quiet=["bile-duct","pancreas"])),("door","Iron through the gut cell",dict(quiet=["gut-cell","door-vessel"],add=["gut-cell-nucleus","lysosome","door-blood"])),("hepcidin","Who opens and closes the door",dict(ids=["hepcidin","ferroportin","lysosome","basal-membrane","door-ferritin","iron-2"],add=["gut-cell","hephaestin"],quiet=["gut-cell"],frame=["basal-membrane","lysosome","hepcidin"],room=1.0)),("macrophage","The macrophage recycles",{}),("ferritin","Ferritin, the store",{}),("transferrin","Transferrin, the taxi",{}),("copper","Copper",dict(quiet=["copper-membranes"]))):
+    J.append({"name":"3d-te-"+n,"lesson":"trace-elements","section":sec,"in":B,"ghosts":[],**o})
 json.dump(J,open("pictures.json","w"),indent=1);print(len(J))

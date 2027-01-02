@@ -502,3 +502,16 @@ textarea { width: 100%; padding: 14px 18px; margin: 4px 0 12px; border: 1px soli
 .slide .zone { fill: transparent; cursor: pointer; }
 .slide figcaption { font-size: 14px; line-height: 1.4; min-height: 20px; text-align: center; color: var(--soft); }
 .slide figcaption b { color: var(--ink); }
+
+/* The blood tests of iron: a pale normal zone and a dot for the patient. */
+.patients { flex-wrap: wrap; row-gap: 2px; margin: 0 0 18px; }
+.report { display: grid; gap: 2px; margin: 0 0 18px; border-top: 1px solid var(--line); }
+.test { display: grid; grid-template-columns: 96px 1fr 104px 56px; align-items: center; gap: 12px; min-height: 42px; border-bottom: 1px solid var(--line); font-size: 15px; }
+.test-name { color: var(--ink); font-weight: 500; }
+.test-bar { position: relative; height: 6px; border-radius: 3px; background: var(--line); }
+.test-bar i { position: absolute; inset: 0 auto; top: 0; bottom: 0; border-radius: 3px; background: var(--edge); opacity: .75; }
+.test-bar b { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--green); transition: left .6s cubic-bezier(.2, .7, .2, 1), background-color .3s; box-shadow: 0 0 0 3px var(--page); }
+.test.low b { background: #3a78c9; } .test.high b { background: var(--bad); }
+.test-value { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; } .test-value small { color: var(--soft); font-size: 12.5px; }
+.test-state { color: var(--soft); font-size: 14px; } .test.low .test-state { color: #3a78c9; font-weight: 600; } .test.high .test-state { color: var(--bad); font-weight: 600; }
+.mix { display: grid; gap: 4px; margin: 14px 0 8px; } .mix label { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 12px; font-size: 15px; } .mix input[type="range"] { width: 100%; }

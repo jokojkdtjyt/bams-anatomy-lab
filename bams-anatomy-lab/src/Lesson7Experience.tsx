@@ -5,6 +5,7 @@ import { ZAnatomyLessonViewer, type LoadState, type ViewerHandle, type ViewerSce
 import { FeelMenu, Nav, Row, type Tab } from "@/components/Shell";
 import Practice, { type Mode } from "@/components/Practice";
 import StudyTools from "@/components/StudyTools";
+import BloodTest from "@/components/BloodTest";
 import Slide from "@/components/Slide";
 import Library from "@/components/Library";
 import Say, { TalkContext } from "@/components/Say";
@@ -27,7 +28,7 @@ export default function Lesson7Experience() {
   const [go, setGo] = useState<{ id: number; at: number } | null>(null);
   const [library, setLibrary] = useState(false);
   const [tab, setTab] = useState<Tab>("3d");
-  const [panel, setPanel] = useState<"lesson" | "practise" | "tools">("lesson");
+  const [panel, setPanel] = useState<"lesson" | "desk" | "practise" | "tools">("lesson");
   const [section, setSection] = useState<number | null>(0);
   const [level, setLevel] = useState<Level>("Basics");
   const [session, setSession] = useState<{ mode: Mode; level: Level; key: number } | null>(null);
@@ -187,7 +188,7 @@ export default function Lesson7Experience() {
             <p className="eye"><button onClick={() => setLibrary(true)}>All systems</button> <span>{lesson.eyebrow}</span></p>
             <h1 className="title">{lesson.title}</h1>
             <div className="links tabs">
-              {([["lesson", "Lesson"], ["practise", "Practise"], ["tools", "Study tools"]] as const).map(([id, label]) => <button key={id} className="link" aria-pressed={panel === id} onClick={() => { setPanel(id); if (id !== "lesson") select([]); }}>{label}</button>)}
+              {([["lesson", "Lesson"], ...(lesson.desk ? [["desk", "Blood test"]] as const : []), ["practise", "Practise"], ["tools", "Study tools"]] as const).map(([id, label]) => <button key={id} className="link" aria-pressed={panel === id} onClick={() => { setPanel(id); if (id !== "lesson") select([]); }}>{label}</button>)}
             </div>
             <div className="swap" key={panel}>
               {panel === "lesson" && <>
@@ -203,6 +204,7 @@ export default function Lesson7Experience() {
                   {item.missing && <p className="small"><Say>{item.missing}</Say></p>}
                 </Row>)}</div>
               </>}
+              {panel === "desk" && <BloodTest onFocus={select} />}
               {panel === "practise" && <>
                 <div className="links depth" role="group" aria-label="Level">{(["Basics", "Detailed", "Advanced"] as Level[]).map((value) => <button key={value} className="link" aria-pressed={level === value} onClick={() => setLevel(value)}>{value}</button>)}</div>
                 <p className="lead">{lesson.levels[level]}</p>

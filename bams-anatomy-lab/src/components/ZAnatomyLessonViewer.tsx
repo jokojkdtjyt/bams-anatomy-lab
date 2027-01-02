@@ -1,4 +1,5 @@
 import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
+import { MeshBVH, acceleratedRaycast } from "three-mesh-bvh";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
@@ -102,6 +103,19 @@ function around(from: THREE.Vector3, to: THREE.Vector3, k: number) {
   return new THREE.Vector3().setFromSphericalCoords(1, a.phi + (b.phi - a.phi) * k, a.theta + turn * k);
 }
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+/** Finding what lies under the finger is a search through every triangle. A tree, built the first time a part is near the finger, makes it quick. */
+function quickTouch(mesh: THREE.Mesh) {
+  mesh.raycast = function (ray, hits) {
+    const shape = this.geometry as THREE.BufferGeometry & { boundsTree?: MeshBVH };
+    if (!shape.boundsTree) {
+      if (!shape.boundingSphere) shape.computeBoundingSphere();
+      if (!ray.ray.intersectsSphere(shape.boundingSphere!.clone().applyMatrix4(this.matrixWorld))) return;
+      shape.boundsTree = new MeshBVH(shape);
+    }
+    acceleratedRaycast.call(this, ray, hits);
+  };
+}
 
 /** In a lesson made of several scenes: the one that holds what is studied, or the first one. */
 const sceneOf = (focus: string[], book: Book) => focus.map((id) => book.get(id)?.scene).find(Boolean) ?? book.values().next().value?.scene;
@@ -812,6 +826,7 @@ function createEngine(host: HTMLDivElement, lesson: Lesson, events: { onPick: (i
         #include <opaque_fragment>`);
     };
     found.forEach((mesh) => { mesh.material = material; mesh.userData.part = id; mesh.visible = false; });
+    if (!life) found.forEach(quickTouch);
     const box = (object.userData.box as THREE.Box3 | undefined)?.clone() ?? new THREE.Box3().setFromObject(object, true);
     // The name sits on the surface itself: the vertex nearest to the middle.
     const middle = box.getCenter(new THREE.Vector3());
