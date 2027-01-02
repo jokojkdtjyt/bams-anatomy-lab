@@ -7,7 +7,7 @@ Every picture comes from our own 3D lessons, rendered by Blender. No image from 
 3. `python3 tools/pictures/render.py /tmp/meta.json tools/pictures/pictures.json OUT --draft --only=3d-x` gives a draft in a few seconds. Look at it. Without `--draft`: about 40 seconds each. Needs the lesson `.glb` files, not compressed (`MODELS=folder`).
 4. `python3 tools/pictures/labels.py OUT` writes the names. "HIDDEN" means that a part cannot be seen: turn the view, or make what hides it glass.
 5. Copy `OUT/3d-*.webp` to `bams/img/` and `OUT/3d/*` to `bams/img/3d/`, and push BAMS first.
-6. `META=/tmp/meta.json python3 tools/pictures/insert.py lessons.json tools/pictures/pictures.json tools/pictures/captions.json OUT SQL` writes one SQL file per lesson. Keep a copy of the lessons before running them.
+6. Read the lessons (`id`, `title`, `body` of `lesson_articles`) into `lessons.json`, then `META=/tmp/meta.json python3 tools/pictures/places.py lessons.json tools/pictures/pictures.json tools/pictures/captions.json OUT bams/img/3d/places.json`. BAMS reads this list and adds the pictures when it shows a lesson. The texts in the database are not changed.
 
 Settings of a picture: `ids` or `section`, `add`, `drop`, `side` (x patient's left, y up, z front), `frame` (what fills the picture), `room` (space around), `glass` (`{"stomach": .25}`), `ghosts` (pale parts around), `hide`, `quiet` (shown without a name), `labels`, `colors`, `replaces`, `under` (title it goes under).
 
